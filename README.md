@@ -24,10 +24,14 @@ python3 build.py
 
 ## Mise en ligne
 
-Hébergé avec GitHub Pages (branche `main`, dossier racine).
-Pour le domaine `bizinsiderht.com` : ajouter un fichier `CNAME` contenant `bizinsiderht.com`,
-remplacer `SITE_URL` dans `build.py` par `https://bizinsiderht.com`, relancer `python3 build.py`
-et configurer le DNS chez le registrar.
+Hébergé avec GitHub Pages (branche `main`, dossier racine), à l'adresse **https://bizinsiderht.com**.
+
+- Le fichier `CNAME` (une ligne : `bizinsiderht.com`) relie le site au domaine. Ne pas le supprimer.
+- L'adresse est aussi écrite dans `build.py` (`SITE_URL`) : elle sert aux adresses canoniques et à l'image de partage.
+- DNS chez Hostinger : quatre enregistrements `A` pour `@` (`185.199.108.153`, `185.199.109.153`,
+  `185.199.110.153`, `185.199.111.153`) et un `CNAME` `www` vers `bizmediaht.github.io`.
+  Les enregistrements `MX` et `TXT` servent à l'e-mail : ne pas les modifier.
+- L'ancienne adresse `bizmediaht.github.io/test` redirige vers le domaine.
 
 ## Billetterie
 

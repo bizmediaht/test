@@ -8,8 +8,8 @@ import json
 from urllib.parse import quote
 from proof_data import proof_html
 
-# Adresse publique actuelle du site. À remplacer par https://bizinsiderht.com quand le domaine sera connecté.
-SITE_URL = "https://bizmediaht.github.io/test"
+# Adresse publique du site (domaine connecté à GitHub Pages par le fichier CNAME).
+SITE_URL = "https://bizinsiderht.com"
 DOMAIN = "bizinsiderht.com"   # affiché dans le pied de page
 CONTACT = {
     "email": "office@bizinsiderht.com",
