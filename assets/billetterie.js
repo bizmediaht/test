@@ -5,6 +5,20 @@
   var SUPABASE_KEY = 'sb_publishable_SSQwmuNgdfpoK-RJdBD0pw_TWgG-uA4';
   var BIZ_WHATSAPP = '50949012257';
 
+  if (!window.supabase) {
+    /* La bibliothèque de la base n'a pas pu se charger (connexion instable) : on le dit, avec un bouton pour réessayer */
+    var english = (document.documentElement.lang || 'fr').slice(0, 2) === 'en';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-reg], #app'), function (m) {
+      var p = document.createElement('p'); p.className = 'note err';
+      p.textContent = english ? 'The form could not load. Check your connection, then ' : 'Le formulaire n’a pas pu se charger. Vérifiez votre connexion, puis ';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn dark';
+      b.textContent = english ? 'reload the page' : 'actualisez la page';
+      b.onclick = function () { location.reload(); };
+      p.appendChild(b); p.appendChild(document.createTextNode('.'));
+      m.replaceChildren(p);
+    });
+    return;
+  }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   var body = document.body;
   var ROOT = body.getAttribute('data-root') || '';
