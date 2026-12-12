@@ -215,8 +215,9 @@
     var freeNote = h('p', { class: 'pay free', text: L.freeNote, hidden: true });
     var lg = ev.organizations && ev.organizations.logo_url;
     app.replaceChildren(
-      preview ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })]) : null,
-      preview ? null : h('a', { class: 'dark-link back', href: './', text: L.back }),
+      preview
+        ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
+        : h('a', { class: 'dark-link back', href: './', text: L.back }),
       h('div', { class: 'shop' }, [
         h('div', { class: 'shop-info' }, [
           h('span', { class: 'eyebrow', text: when(ev.starts_at) }),

@@ -272,7 +272,7 @@
       res.className = 'scan-res ' + m[0];
       res.replaceChildren(h('b', { text: m[1] }),
         d.holder ? h('span', { text: d.holder + ' · ' + d.type }) : h('span', { text: code }),
-        d.checked_in_at ? h('span', { text: 'Pointé le ' + when(d.checked_in_at) }) : null);
+        d.checked_in_at ? h('span', { text: 'Pointé le ' + when(d.checked_in_at) }) : '');
       if (navigator.vibrate) navigator.vibrate(d.result === 'ok' ? 80 : [60, 60, 60]);
     }
     if (window.Html5Qrcode) {
