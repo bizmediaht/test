@@ -53,6 +53,12 @@ Paiement MonCash / NatCash envoyé par le client, vérifié à la main, puis bil
   d'inscription qui portent ces clés (`ticket_types.key` : `candidat`, `stand`, `participant`, `benevole`).
 - Inscription sur candidature (`ticket_types.requires_approval`) : la demande reste dans l'onglet « À vérifier »
   de `admin/` jusqu'à ce qu'un organisateur l'accepte (badge avec QR code) ou la refuse.
+- Ouvrir ou fermer un type d'inscription : `ticket_types.is_open`. Une section dont les types sont fermés
+  annonce « bientôt » ; l'aperçu privé montre tous les types et signale ceux qui sont fermés.
+- Événement sur plusieurs jours : `events.ends_at` (les dates s'affichent alors sans heure).
+- `events.is_listed = false` : l'événement n'apparaît pas dans la liste publique `billetterie/` de BiZ,
+  seulement sur la page de son organisateur.
+- Édition 2027 de Cap Talent Lab : 29 et 30 janvier 2027. Ouvert au public : réservations des participants.
 - Aperçu privé d'un événement non publié : `cap-talent-lab/?e=<slug>&preview=<jeton>`.
 - La page est en `noindex` et hors du menu : à ne rendre publique qu'avec l'accord du client.
 - Photo de fond du haut de page : `hero_img` dans `CLIENTS` (à ajouter avec l'accord du client).

@@ -3,6 +3,19 @@
   'use strict';
   var SUPABASE_URL = 'https://sljzkbcpkecpvvpzskxa.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_SSQwmuNgdfpoK-RJdBD0pw_TWgG-uA4';
+  if (!window.supabase) {
+    /* La bibliothèque de la base n'a pas pu se charger (connexion instable) : on le dit, avec un bouton pour réessayer */
+    var box = document.querySelector('#app');
+    if (box) {
+      var p = document.createElement('p'); p.className = 'note err';
+      p.textContent = 'La page n’a pas pu se charger. Vérifiez votre connexion, puis ';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn dark'; b.textContent = 'actualisez la page';
+      b.onclick = function () { location.reload(); };
+      p.appendChild(b); p.appendChild(document.createTextNode('.'));
+      box.replaceChildren(p);
+    }
+    return;
+  }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   var ROOT = document.body.getAttribute('data-root') || '';
   var PAGE = document.body.getAttribute('data-page');
@@ -20,6 +33,16 @@
   }
   function money(n) { return new Intl.NumberFormat('fr-FR').format(n) + ' HTG'; }
   function when(d) { return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Port-au-Prince' }).format(new Date(d)); }
+  /* Date d'un événement : sur plusieurs jours, les deux dates (sans heure) ; sinon la date et l'heure */
+  function whenEvent(ev) {
+    var tz = 'America/Port-au-Prince';
+    var a = new Date(ev.starts_at), b = ev.ends_at ? new Date(ev.ends_at) : null;
+    var day = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    if (!b || day.format(a) === day.format(b)) return when(ev.starts_at);
+    var f = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
+    try { if (f.formatRange) return f.formatRange(a, b); } catch (_) { /* navigateur ancien */ }
+    return f.format(a) + ' – ' + f.format(b);
+  }
   function url(path) { return new URL(ROOT + path, location.href).href; }
   function normPhone(p) { var d = String(p || '').replace(/\D/g, ''); if (d.length === 8) d = '509' + d; return d; }
   /* Inscription sur candidature (ex. bénévole) : l'organisateur accepte ou refuse, sans paiement */
@@ -29,7 +52,7 @@
     var intro = isReview(o) ? 'votre candidature est acceptée ✅\nVoici votre badge pour '
       : o.amount_htg === 0 ? 'votre inscription est confirmée ✅\nVoici ' + what + ' pour '
       : 'votre paiement est confirmé ✅\nVoici ' + what + ' pour ';
-    return 'Bonjour ' + o.buyer_name + ', ' + intro + o.events.title + ' (' + when(o.events.starts_at) + ') :\n' +
+    return 'Bonjour ' + o.buyer_name + ', ' + intro + o.events.title + ' (' + whenEvent(o.events) + ') :\n' +
       codes.map(function (c) { return url('billet/?c=' + c); }).join('\n') +
       '\nPrésentez le QR code à l’entrée. — BiZ Insider';
   }
@@ -85,13 +108,13 @@
   var state = { event: null, status: 'pending' };
   async function dashboard() {
     if (!(await requireAdmin())) return;
-    var evq = sb.from('events').select('id, title, starts_at, slug, org_id, organizations(name)').order('starts_at', { ascending: false });
+    var evq = sb.from('events').select('id, title, starts_at, ends_at, slug, org_id, organizations(name)').order('starts_at', { ascending: false });
     if (!ACCESS.superadmin) evq = evq.in('org_id', ACCESS.orgs.map(function (o) { return o.id; }));
     var evs = await evq;
     if (evs.error || !evs.data.length) { app.replaceChildren(h('p', { class: 'note', text: 'Aucun événement.' })); return; }
     state.event = state.event || evs.data[0].id;
     var sel = h('select', { 'aria-label': 'Événement', onchange: function () { state.event = sel.value; render(); } },
-      evs.data.map(function (e) { return h('option', { value: e.id, selected: e.id === state.event, text: (e.organizations ? e.organizations.name + ' · ' : '') + e.title + ' — ' + when(e.starts_at) }); }));
+      evs.data.map(function (e) { return h('option', { value: e.id, selected: e.id === state.event, text: (e.organizations ? e.organizations.name + ' · ' : '') + e.title + ' — ' + whenEvent(e) }); }));
     var tabs = h('div', { class: 'tabs', role: 'tablist' }, [['pending', 'À vérifier'], ['paid', 'Confirmées'], ['rejected', 'Refusées'], ['people', 'Participants'], ['profile', 'Profil']].map(function (t) {
       return h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.status === t[0]), 'data-s': t[0], text: t[1], onclick: function () { state.status = t[0]; render(); } });
     }));
@@ -104,7 +127,7 @@
     async function render() {
       tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-s') === state.status)); });
       list.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
-      var all = await sb.from('orders').select('id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
+      var all = await sb.from('orders').select('id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
       var tk = await sb.from('tickets').select('order_id, code, checked_in_at').eq('event_id', state.event);
       if (all.error) { list.replaceChildren(h('p', { class: 'note err', text: all.error.message })); return; }
       var byOrder = {}; (tk.data || []).forEach(function (t) { (byOrder[t.order_id] = byOrder[t.order_id] || []).push(t); });

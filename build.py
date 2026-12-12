@@ -753,18 +753,20 @@ CLIENTS = {
                ("DM Sans", "100 1000", "assets/fonts/dm-sans-latin-wght-normal.woff2")],
         # Textes repris du site du client (captalentlab.com) ; les chiffres sont ceux de sa 1re édition.
         fr=dict(
-            title="Cap Talent Lab — Salon de l’emploi du Cap-Haïtien",
-            desc="Inscrivez-vous au Cap Talent Lab, la plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
+            title="Cap Talent Lab 2027 — Salon de l’emploi du Cap-Haïtien",
+            desc="Cap Talent Lab 2027 : les 29 et 30 janvier à Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
             nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("Inscription", "#inscription"),
-                 ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta="S’inscrire",
-            eyebrow="Prochaine édition · Cap-Haïtien",
+                 ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
+            eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
             meta=("Cap-Haïtien · Grand Nord d’Haïti", "Une initiative de Zero Loss Consulting"),
             hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
-            hero_cta=[("Je suis un talent", "candidat"), ("Je représente une entreprise", "stand")],
-            hero_more=[("Vous venez assister au salon ?", "Réserver ma place", "#participer"),
-                       ("Envie d’aider ?", "Devenir bénévole", "#benevoles")],
+            # Boutons du haut de page : (texte, section, type d'inscription à présélectionner). Le premier est mis en avant :
+            # c'est l'inscription ouverte en ce moment (les réservations des participants).
+            hero_cta=[("Réserver ma place", "#participer", ""), ("Je suis un talent", "#inscription", "candidat"),
+                      ("Je représente une entreprise", "#inscription", "stand")],
+            hero_more=[("Envie d’aider ?", "Devenir bénévole", "#benevoles")],
             stats_label="Bilan de la première édition",
             stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
             stats=[("+200", "Candidatures recueillies"), ("+100", "Candidats présélectionnés"),
@@ -786,13 +788,13 @@ CLIENTS = {
                   ("+", "10", "", "Secteurs d’activité représentés parmi les entreprises", "◆")],
             nums_src="Chiffres de la 1re édition (janvier 2026), publiés par Cap Talent Lab.",
             join_ey="Talents & entreprises", join_h2="Inscrivez-vous.",
-            join_lead="Vous cherchez une opportunité ou vous recrutez : votre inscription se fait ici, en quelques minutes. Votre billet avec QR code vous est envoyé sur WhatsApp.",
+            join_lead="Vous cherchez une opportunité ou vous recrutez : votre inscription se fait ici, en quelques minutes. Vous recevez un billet avec QR code à présenter à l’entrée.",
             join_soon="Les inscriptions pour la prochaine édition ouvriront bientôt.",
             choose="Je m’inscris comme", noscript="Activez JavaScript pour vous inscrire.",
             # Sections ajoutées pour le public et les bénévoles (textes proposés par BiZ, à valider avec le client)
             visit_ey="Participants", visit_h2="Réservez votre place.",
-            visit_lead="Vous venez assister au salon ? Réservez votre place à l’avance : elle est enregistrée à votre nom.",
-            visit_pts=["Remplissez le formulaire : une réservation par personne", "Recevez votre billet avec QR code sur WhatsApp",
+            visit_lead="Le Cap Talent Lab 2027 a lieu les 29 et 30 janvier à Cap-Haïtien. Vous venez assister au salon ? Réservez votre place : l’entrée est gratuite, sur réservation.",
+            visit_pts=["Remplissez le formulaire : une réservation par personne", "Votre billet avec QR code s’affiche tout de suite : gardez-le dans votre téléphone",
                        "Présentez le QR code à l’entrée, le jour du salon"],
             visit_soon="Les réservations ouvriront bientôt.",
             vol_ey="Bénévoles", vol_h2="Rejoignez l’équipe.",
@@ -806,18 +808,18 @@ CLIENTS = {
             f_labels=("E-mail", "Téléphone", "Lieu", "Site officiel"), f_place="Cap-Haïtien, Haïti",
             f_powered="Inscriptions et billetterie propulsées par"),
         en=dict(
-            title="Cap Talent Lab — Cap-Haïtien Job Fair",
-            desc="Register for Cap Talent Lab, the platform connecting talent and companies in Haiti’s Greater North.",
+            title="Cap Talent Lab 2027 — Cap-Haïtien Job Fair",
+            desc="Cap Talent Lab 2027: January 29–30 in Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
             nav=[("About", "#apropos"), ("Impact", "#impact"), ("Registration", "#inscription"),
-                 ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta="Register",
-            eyebrow="Next edition · Cap-Haïtien",
+                 ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
+            eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
             meta=("Cap-Haïtien · Haiti’s Greater North", "An initiative of Zero Loss Consulting"),
             hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
-            hero_cta=[("I’m a candidate", "candidat"), ("I represent a company", "stand")],
-            hero_more=[("Coming to attend the fair?", "Book my place", "#participer"),
-                       ("Want to help?", "Become a volunteer", "#benevoles")],
+            hero_cta=[("Book my place", "#participer", ""), ("I’m a candidate", "#inscription", "candidat"),
+                      ("I represent a company", "#inscription", "stand")],
+            hero_more=[("Want to help?", "Become a volunteer", "#benevoles")],
             stats_label="Results of the first edition",
             stats_cap="Results of the 1st edition · January 23–24, 2026",
             stats=[("+200", "Applications received"), ("+100", "Candidates shortlisted"),
@@ -839,12 +841,12 @@ CLIENTS = {
                   ("+", "10", "", "Business sectors represented among the companies", "◆")],
             nums_src="Figures from the 1st edition (January 2026), published by Cap Talent Lab.",
             join_ey="Talent & companies", join_h2="Register.",
-            join_lead="Looking for an opportunity, or hiring? You register here in a few minutes. Your QR-code ticket is sent to you on WhatsApp.",
+            join_lead="Looking for an opportunity, or hiring? You register here in a few minutes. You receive a QR-code ticket to show at the entrance.",
             join_soon="Registration for the next edition opens soon.",
             choose="I’m registering as", noscript="Enable JavaScript to register.",
             visit_ey="Attendees", visit_h2="Book your place.",
-            visit_lead="Coming to attend the fair? Book your place in advance: it is recorded in your name.",
-            visit_pts=["Fill in the form: one booking per person", "Get your QR-code ticket on WhatsApp",
+            visit_lead="Cap Talent Lab 2027 takes place on January 29 and 30 in Cap-Haïtien. Coming to attend the fair? Book your place: entry is free, by reservation.",
+            visit_pts=["Fill in the form: one booking per person", "Your QR-code ticket appears right away: keep it on your phone",
                        "Show the QR code at the entrance on the day of the fair"],
             visit_soon="Bookings open soon.",
             vol_ey="Volunteers", vol_h2="Join the team.",
@@ -879,8 +881,10 @@ def client_page(slug):
         dots = '<span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         nav = "".join(f'<a class="ct-l" href="{href}">{e(label)}</a>' for label, href in k["nav"])
         foot_nav = "".join(f'<li><a href="{href}">{e(label)}</a></li>' for label, href in k["nav"])
-        cta = "".join(f'<a class="ct-btn {"ct-btn-primary" if i == 0 else "ct-btn-ghost"}" href="#inscription" data-pick="{pick}">{e(label)}</a>'
-                      for i, (label, pick) in enumerate(k["hero_cta"]))
+        def hero_btn(i, label, href, pick):
+            cls = "ct-btn-primary" if i == 0 else "ct-btn-ghost"
+            return f'<a class="ct-btn {cls}" href="{href}"' + (f' data-pick="{pick}"' if pick else "") + f">{e(label)}</a>"
+        cta = "".join(hero_btn(i, *item) for i, item in enumerate(k["hero_cta"]))
         more = " · ".join(f'{e(question)} <a href="{href}">{e(label)}</a>' for question, label, href in k["hero_more"])
         def steps_list(items):
             return '<ol class="ct-pts ct-pts-n">' + "".join(f"<li>{e(item)}</li>" for item in items) + "</ol>"
@@ -931,7 +935,7 @@ def client_page(slug):
 <a href="{fr_href}" lang="fr" hreflang="fr"{' aria-current="true"' if lang == "fr" else ''}>FR</a>
 <a href="{en_href}" lang="en" hreflang="en"{' aria-current="true"' if lang == "en" else ''}>EN</a>
 </span>
-<a class="ct-cta" href="#inscription">{e(k["cta"])}</a>
+<a class="ct-cta" href="{k["cta"][1]}">{e(k["cta"][0])}</a>
 </nav>
 </header>
 <main id="main">

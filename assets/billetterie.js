@@ -57,6 +57,10 @@
       applyAccepted: 'Candidature acceptée — voici votre badge', applyRejected: 'Candidature non retenue',
       waApply: function (o) { return 'Bonjour BiZ Insider, je viens d’envoyer ma candidature : ' + o + '.'; },
       pickEvent: 'Choisissez d’abord un événement dans la section d’inscription.',
+      closedNow: 'Fermé au public pour l’instant',
+      /* Billet confirmé : le garder sous la main jusqu'au jour de l'événement */
+      keepHint: 'Gardez ce lien ou faites une capture d’écran du QR code : il vous sera demandé à l’entrée.',
+      keepWa: 'Garder mon billet dans WhatsApp', waKeep: function (t) { return 'Mon billet — ' + t + ' :'; },
       htg: ' HTG'
     },
     en: {
@@ -86,6 +90,9 @@
       applyAccepted: 'Application accepted — here is your badge', applyRejected: 'Application not selected',
       waApply: function (o) { return 'Hello BiZ Insider, I just sent my application: ' + o + '.'; },
       pickEvent: 'First choose an event in the registration section.',
+      closedNow: 'Not open to the public yet',
+      keepHint: 'Keep this link or take a screenshot of the QR code: you will be asked for it at the entrance.',
+      keepWa: 'Keep my ticket in WhatsApp', waKeep: function (t) { return 'My ticket — ' + t + ':'; },
       htg: ' HTG'
     }
   }[EN ? 'en' : 'fr'];
@@ -106,6 +113,17 @@
   function when(d) {
     return new Intl.DateTimeFormat(EN ? 'en-US' : 'fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Port-au-Prince' }).format(new Date(d));
   }
+  /* Date d'un événement : sur plusieurs jours, on donne les dates (sans heure) ; sinon la date et l'heure */
+  function whenEvent(ev) {
+    var tz = 'America/Port-au-Prince';
+    var a = new Date(ev.starts_at), b = ev.ends_at ? new Date(ev.ends_at) : null;
+    var day = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    if (!b || day.format(a) === day.format(b)) return when(ev.starts_at);
+    var f = new Intl.DateTimeFormat(EN ? 'en-US' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
+    try { if (f.formatRange) return f.formatRange(a, b); } catch (_) { /* navigateur ancien : on écrit les deux dates */ }
+    return f.format(a) + ' – ' + f.format(b);
+  }
+  function isOpen(t) { return t.is_open !== false; }   // inscriptions ouvertes au public pour ce type
   function param(n) { return new URLSearchParams(location.search).get(n); }
   function url(path) { return new URL(ROOT + path, location.href).href; }
   function waLink(phone, text) { return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text); }
@@ -133,9 +151,11 @@
     }
     say(L.loading);
     var slug = param('e');
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
+    /* Liste publique de la billetterie BiZ : seulement les événements qui acceptent d'y figurer */
+    if (!slug && !orgSlug) q = q.eq('is_listed', true);
     var res;
     if (slug && preview) {
       var pr = await sb.rpc('event_preview', { p_slug: slug, p_token: preview });
@@ -145,14 +165,16 @@
     var listed = !slug;
     if (listed) {
       if (orgSlug) res.data = res.data.filter(function (ev) { return ev.organizations && ev.organizations.slug === orgSlug; });
+      /* Un événement dont aucune inscription n'est ouverte n'est pas encore proposé */
+      res.data = res.data.filter(function (ev) { return ev.ticket_types.some(isOpen); });
       if (!res.data.length) return say(orgSlug ? L.noEventsOrg : L.noEvents, '', true);
       /* Page d'un client avec un seul événement ouvert : les formulaires s'affichent directement */
       if (!(INLINE && res.data.length === 1)) {
         app.replaceChildren(h('div', { class: 'ev-list' }, res.data.map(function (ev) {
-          var min = Math.min.apply(null, ev.ticket_types.map(function (t) { return t.price_htg; }));
+          var min = Math.min.apply(null, ev.ticket_types.filter(isOpen).map(function (t) { return t.price_htg; }));
           var qs = '?e=' + encodeURIComponent(ev.slug);
           return h('article', { class: 'ev-card' }, [
-            h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
+            h('span', { class: 'eyebrow', text: whenEvent(ev) }),
             h('h2', { text: ev.title }), h('p', { class: 'lead', text: ev.venue || '' }),
             h('p', { class: 'ev-price', text: min === 0 ? L.free : (EN ? 'From ' : 'À partir de ') + money(min) }),
             h('a', { class: 'btn btn-gold', href: INLINE ? location.pathname + qs + '#inscription' : url((EN ? 'en/tickets/' : 'billetterie/') + qs), text: min === 0 ? L.register : L.buy })
@@ -170,9 +192,10 @@
     var left = {};
     if (preview) ev.ticket_types.forEach(function (t) { left[t.id] = t.seats_left; });
     else { var av = await sb.rpc('event_availability', { p_slug: ev.slug }); (av.data || []).forEach(function (r) { left[r.ticket_type_id] = r.seats_left; }); }
-    var types = ev.ticket_types.slice().sort(function (a, b) { return a.sort - b.sort; });
+    /* L'aperçu privé montre tous les types ; le public ne voit que ceux dont les inscriptions sont ouvertes */
+    var types = ev.ticket_types.filter(function (t) { return preview || isOpen(t); }).sort(function (a, b) { return a.sort - b.sort; });
     var ctx = { ev: ev, left: left, preview: preview, listed: listed };
-    if (!mounts.length) return renderShop(app, types, ctx, true);
+    if (!mounts.length) return types.length ? renderShop(app, types, ctx, true) : msg(app, L.noEventsOrg);
     mounts.forEach(function (m, i) {
       var keys = m.getAttribute('data-reg').split(',').map(function (k) { return k.trim(); });
       var sub = types.filter(function (t) { return keys.indexOf(t.key) >= 0; });
@@ -203,7 +226,7 @@
         h('span', { class: 'tt-main' }, [h('b', { text: t.name }), h('small', { text: t.description || '' })]),
         h('span', { class: 'tt-side' }, [
           h('b', { text: review && t.price_htg === 0 ? L.onApplication : money(t.price_htg) }),
-          h('small', { text: review && n > 0 ? '' : L.seatsLeft(n) })
+          h('small', { text: [review && n > 0 ? '' : L.seatsLeft(n), preview && !isOpen(t) ? L.closedNow : ''].filter(Boolean).join(' · ') })
         ])
       ]);
     }));
@@ -306,7 +329,7 @@
         ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
         : (INLINE && ctx.listed ? null : h('a', { class: 'dark-link back', href: INLINE ? location.pathname + '#inscription' : './', text: L.back }));
       info = h('div', { class: 'shop-info' }, [
-        h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
+        h('span', { class: 'eyebrow', text: whenEvent(ev) }),
         h(INLINE ? 'h3' : 'h1', { class: 'ev-title', text: ev.title }),
         h('p', { class: 'lead', text: ev.venue || '' }),
         h('p', { class: 'organizer' }, [lg ? h('img', { src: url(lg), alt: '', width: 40, height: 40 }) : null, L.organizer + org]),
@@ -314,7 +337,7 @@
       ]);
     } else {
       /* Autres sections de la page : un simple rappel de la date et du lieu */
-      info = h('p', { class: 'shop-when', text: when(ev.starts_at) + (ev.venue ? ' · ' + ev.venue : '') });
+      info = h('p', { class: 'shop-when', text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') });
     }
     var shop = h('div', { class: 'shop' }, [
       info,
@@ -348,7 +371,7 @@
         h('div', null, [h('dt', { text: L.holder }), h('dd', { text: o.buyer_name })]),
         h('div', null, [h('dt', { text: L.type }), h('dd', { text: o.quantity + ' × ' + o.ticket_type })]),
         review && o.amount_htg === 0 ? null : h('div', null, [h('dt', { text: L.amount }), h('dd', { text: money(o.amount_htg) })]),
-        h('div', null, [h('dt', { text: L.date }), h('dd', { text: when(o.event.starts_at) })])
+        h('div', null, [h('dt', { text: L.date }), h('dd', { text: whenEvent(o.event) })])
       ])
     ];
     if (o.status === 'pending') {
@@ -365,6 +388,11 @@
         var link = url((EN ? 'en/ticket/' : 'billet/') + '?c=' + code);
         return h('a', { class: 'tk-mini', href: link }, [qr(link, 160), h('b', { text: code }), h('span', { text: L.openTicket + ' →' })]);
       })));
+      /* Le billet doit rester retrouvable jusqu'au jour J : un bouton l'envoie dans une conversation WhatsApp au choix (soi-même, par exemple) */
+      kids.push(h('p', { class: 'lead', text: L.keepHint }));
+      kids.push(h('div', { class: 'actions' }, [
+        h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.keepWa })
+      ]));
     }
     if (o.consent_biz) {
       var wd = h('button', { class: 'linkbtn dark', type: 'button', text: L.withdraw, onclick: async function () {
@@ -390,7 +418,7 @@
       ]),
       h('h1', { text: t.event.title }),
       h('dl', { class: 'meta' }, [
-        h('div', null, [h('dt', { text: L.date }), h('dd', { text: when(t.event.starts_at) })]),
+        h('div', null, [h('dt', { text: L.date }), h('dd', { text: whenEvent(t.event) })]),
         h('div', null, [h('dt', { text: L.venue }), h('dd', { text: t.event.venue || '' })]),
         h('div', null, [h('dt', { text: L.holder }), h('dd', { text: t.holder })])
       ]),
