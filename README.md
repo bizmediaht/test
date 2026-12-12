@@ -46,8 +46,13 @@ Paiement MonCash / NatCash envoyé par le client, vérifié à la main, puis bil
 
 - Contenu et thème : dictionnaire `CLIENTS` dans `build.py` · mise en page : `assets/client.css`.
 - Polices hébergées sur le site : `assets/fonts/` (licence SIL OFL, voir les fichiers `LICENSE-*.txt`).
-- Le formulaire d'inscription s'affiche dans la page dès que l'événement du client est publié ;
-  avant, la page indique que les inscriptions ouvriront bientôt.
+- Les formulaires d'inscription s'affichent dans la page dès que l'événement du client est publié ;
+  avant, chaque section indique que ses inscriptions ouvriront bientôt.
+- Trois sections d'inscription, chacune avec son formulaire : talents et entreprises, participants (réservation),
+  bénévoles (candidature). Dans la page, un bloc `data-reg="clé,clé"` affiche le formulaire des types
+  d'inscription qui portent ces clés (`ticket_types.key` : `candidat`, `stand`, `participant`, `benevole`).
+- Inscription sur candidature (`ticket_types.requires_approval`) : la demande reste dans l'onglet « À vérifier »
+  de `admin/` jusqu'à ce qu'un organisateur l'accepte (badge avec QR code) ou la refuse.
 - Aperçu privé d'un événement non publié : `cap-talent-lab/?e=<slug>&preview=<jeton>`.
 - La page est en `noindex` et hors du menu : à ne rendre publique qu'avec l'accord du client.
 - Photo de fond du haut de page : `hero_img` dans `CLIENTS` (à ajouter avec l'accord du client).

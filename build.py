@@ -756,12 +756,15 @@ CLIENTS = {
             title="Cap Talent Lab — Salon de l’emploi du Cap-Haïtien",
             desc="Inscrivez-vous au Cap Talent Lab, la plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
-            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("Inscription", "#inscription")], cta="S’inscrire",
+            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("Inscription", "#inscription"),
+                 ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta="S’inscrire",
             eyebrow="Prochaine édition · Cap-Haïtien",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
             meta=("Cap-Haïtien · Grand Nord d’Haïti", "Une initiative de Zero Loss Consulting"),
             hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
-            hero_cta=[("Je suis un talent", 0), ("Je représente une entreprise", 1)],
+            hero_cta=[("Je suis un talent", "candidat"), ("Je représente une entreprise", "stand")],
+            hero_more=[("Vous venez assister au salon ?", "Réserver ma place", "#participer"),
+                       ("Envie d’aider ?", "Devenir bénévole", "#benevoles")],
             stats_label="Bilan de la première édition",
             stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
             stats=[("+200", "Candidatures recueillies"), ("+100", "Candidats présélectionnés"),
@@ -782,9 +785,21 @@ CLIENTS = {
                   ("", "30", "–45%", "Des candidats ont obtenu une opportunité professionnelle", "+"),
                   ("+", "10", "", "Secteurs d’activité représentés parmi les entreprises", "◆")],
             nums_src="Chiffres de la 1re édition (janvier 2026), publiés par Cap Talent Lab.",
-            join_ey="Rejoignez la prochaine édition", join_h2="Réservez votre place.",
-            join_lead="Que vous soyez un talent ou une entreprise, votre inscription se fait ici, en quelques minutes. Votre billet avec QR code vous est envoyé sur WhatsApp.",
+            join_ey="Talents & entreprises", join_h2="Inscrivez-vous.",
+            join_lead="Vous cherchez une opportunité ou vous recrutez : votre inscription se fait ici, en quelques minutes. Votre billet avec QR code vous est envoyé sur WhatsApp.",
+            join_soon="Les inscriptions pour la prochaine édition ouvriront bientôt.",
             choose="Je m’inscris comme", noscript="Activez JavaScript pour vous inscrire.",
+            # Sections ajoutées pour le public et les bénévoles (textes proposés par BiZ, à valider avec le client)
+            visit_ey="Participants", visit_h2="Réservez votre place.",
+            visit_lead="Vous venez assister au salon ? Réservez votre place à l’avance : elle est enregistrée à votre nom.",
+            visit_pts=["Remplissez le formulaire : une réservation par personne", "Recevez votre billet avec QR code sur WhatsApp",
+                       "Présentez le QR code à l’entrée, le jour du salon"],
+            visit_soon="Les réservations ouvriront bientôt.",
+            vol_ey="Bénévoles", vol_h2="Rejoignez l’équipe.",
+            vol_lead="Envie de contribuer au Cap Talent Lab ? Rejoignez l’équipe de bénévoles : accueil, orientation des participants, logistique. Proposez votre candidature pour la prochaine édition.",
+            vol_pts=["Envoyez votre candidature avec le formulaire", "L’équipe examine chaque candidature et vous répond sur WhatsApp",
+                     "Si votre candidature est retenue, vous recevez votre badge avec QR code"],
+            vol_soon="Les candidatures de bénévoles ouvriront bientôt.",
             f_tag="Salon de l’emploi · Grand Nord d’Haïti",
             f_desc="La première plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
             f_init="Une initiative de", f_nav="Navigation", f_contact="Contact",
@@ -794,12 +809,15 @@ CLIENTS = {
             title="Cap Talent Lab — Cap-Haïtien Job Fair",
             desc="Register for Cap Talent Lab, the platform connecting talent and companies in Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
-            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Registration", "#inscription")], cta="Register",
+            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Registration", "#inscription"),
+                 ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta="Register",
             eyebrow="Next edition · Cap-Haïtien",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
             meta=("Cap-Haïtien · Haiti’s Greater North", "An initiative of Zero Loss Consulting"),
             hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
-            hero_cta=[("I’m a candidate", 0), ("I represent a company", 1)],
+            hero_cta=[("I’m a candidate", "candidat"), ("I represent a company", "stand")],
+            hero_more=[("Coming to attend the fair?", "Book my place", "#participer"),
+                       ("Want to help?", "Become a volunteer", "#benevoles")],
             stats_label="Results of the first edition",
             stats_cap="Results of the 1st edition · January 23–24, 2026",
             stats=[("+200", "Applications received"), ("+100", "Candidates shortlisted"),
@@ -820,9 +838,20 @@ CLIENTS = {
                   ("", "30", "–45%", "Of candidates obtained a professional opportunity", "+"),
                   ("+", "10", "", "Business sectors represented among the companies", "◆")],
             nums_src="Figures from the 1st edition (January 2026), published by Cap Talent Lab.",
-            join_ey="Join the next edition", join_h2="Book your place.",
-            join_lead="Whether you are a candidate or a company, you register here in a few minutes. Your QR-code ticket is sent to you on WhatsApp.",
+            join_ey="Talent & companies", join_h2="Register.",
+            join_lead="Looking for an opportunity, or hiring? You register here in a few minutes. Your QR-code ticket is sent to you on WhatsApp.",
+            join_soon="Registration for the next edition opens soon.",
             choose="I’m registering as", noscript="Enable JavaScript to register.",
+            visit_ey="Attendees", visit_h2="Book your place.",
+            visit_lead="Coming to attend the fair? Book your place in advance: it is recorded in your name.",
+            visit_pts=["Fill in the form: one booking per person", "Get your QR-code ticket on WhatsApp",
+                       "Show the QR code at the entrance on the day of the fair"],
+            visit_soon="Bookings open soon.",
+            vol_ey="Volunteers", vol_h2="Join the team.",
+            vol_lead="Want to contribute to Cap Talent Lab? Join the volunteer team: welcome desk, guiding attendees, logistics. Apply for the next edition.",
+            vol_pts=["Send your application with the form", "The team reviews every application and answers you on WhatsApp",
+                     "If your application is accepted, you receive your badge with a QR code"],
+            vol_soon="Volunteer applications open soon.",
             f_tag="Job fair · Haiti’s Greater North",
             f_desc="The first platform connecting talent and companies in Haiti’s Greater North.",
             f_init="An initiative of", f_nav="Navigation", f_contact="Contact",
@@ -850,8 +879,11 @@ def client_page(slug):
         dots = '<span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         nav = "".join(f'<a class="ct-l" href="{href}">{e(label)}</a>' for label, href in k["nav"])
         foot_nav = "".join(f'<li><a href="{href}">{e(label)}</a></li>' for label, href in k["nav"])
-        cta = "".join(f'<a class="ct-btn {"ct-btn-primary" if i == 0 else "ct-btn-ghost"}" href="#inscription" data-tt="{tt}">{e(label)}</a>'
-                      for i, (label, tt) in enumerate(k["hero_cta"]))
+        cta = "".join(f'<a class="ct-btn {"ct-btn-primary" if i == 0 else "ct-btn-ghost"}" href="#inscription" data-pick="{pick}">{e(label)}</a>'
+                      for i, (label, pick) in enumerate(k["hero_cta"]))
+        more = " · ".join(f'{e(question)} <a href="{href}">{e(label)}</a>' for question, label, href in k["hero_more"])
+        def steps_list(items):
+            return '<ol class="ct-pts ct-pts-n">' + "".join(f"<li>{e(item)}</li>" for item in items) + "</ol>"
         stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k["stats"])
         about = "".join(f"<p>{p}</p>" for p in k["about"])   # textes du fichier, avec <strong>
         steps = "".join(f'<li class="ct-step"><span class="n" aria-hidden="true">{i:02d}</span><div><b>{e(t)}</b><p>{e(d)}</p></div></li>'
@@ -911,6 +943,7 @@ def client_page(slug):
 <div>
 <p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
 <div class="ct-hero-cta">{cta}</div>
+<p class="ct-hero-more">{more}</p>
 </div>
 <p class="ct-hero-desc">{e(k["hero_desc"])}</p>
 </div>
@@ -933,7 +966,19 @@ def client_page(slug):
 </section>
 <section class="ct-sec ct-pale" id="inscription">
 <div class="ct-join-hd"><p class="ct-eyebrow">{e(k["join_ey"])}</p><h2>{e(k["join_h2"])}</h2><p>{e(k["join_lead"])}</p></div>
-<div id="app"><noscript><p class="note">{e(k["noscript"])}</p></noscript></div>
+<div id="app" data-reg="candidat,stand" data-soon="{e(k["join_soon"])}"><noscript><p class="note">{e(k["noscript"])}</p></noscript></div>
+</section>
+<section class="ct-sec" id="participer">
+<div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["visit_ey"])}</p><h2>{e(k["visit_h2"])}</h2><p class="ct-lead">{e(k["visit_lead"])}</p>{steps_list(k["visit_pts"])}</div>
+<div class="ct-reg" data-reg="participant" data-soon="{e(k["visit_soon"])}"></div>
+</div>
+</section>
+<section class="ct-sec ct-dark" id="benevoles">
+<div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["vol_ey"])}</p><h2>{e(k["vol_h2"])}</h2><p class="ct-lead">{e(k["vol_lead"])}</p>{steps_list(k["vol_pts"])}</div>
+<div class="ct-reg" data-reg="benevole" data-soon="{e(k["vol_soon"])}"></div>
+</div>
 </section>
 </main>
 <footer class="ct-footer">
@@ -960,8 +1005,8 @@ document.getElementById('y').textContent=new Date().getFullYear();
 /* Le changement de langue garde l'adresse complète (événement, aperçu privé) */
 document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('href',a.getAttribute('href')+location.search);}});
 /* « Je suis un talent » / « Je représente une entreprise » : présélectionne le bon type d'inscription */
-document.querySelectorAll('a[data-tt]').forEach(function(a){{a.addEventListener('click',function(){{
-  var r=document.querySelectorAll('#app input[name=tt]')[+a.getAttribute('data-tt')];
+document.querySelectorAll('a[data-pick]').forEach(function(a){{a.addEventListener('click',function(){{
+  var r=document.querySelector('input[data-key="'+a.getAttribute('data-pick')+'"]');
   if(r&&!r.disabled){{r.checked=true;r.dispatchEvent(new Event('change',{{bubbles:true}}));}}
 }});}});
 </script>

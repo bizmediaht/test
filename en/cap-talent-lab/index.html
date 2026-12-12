@@ -19,14 +19,14 @@
 <link rel="preload" href="../../assets/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:'Poppins';font-style:normal;font-weight:800;font-display:swap;src:url('../../assets/fonts/poppins-latin-800-normal.woff2') format('woff2')}@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:300 700;font-display:swap;src:url('../../assets/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2')}@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url('../../assets/fonts/dm-sans-latin-wght-normal.woff2') format('woff2')}</style>
-<link rel="stylesheet" href="../../assets/client.css?v=0b0e2f3a">
+<link rel="stylesheet" href="../../assets/client.css?v=582d1693">
 </head>
 <body class="ct" style="--navy:#002548;--navy-mid:#0D3460;--sky:#30A1FC;--sky-light:#A2C4DF;--accent:#FF5D21;--accent-dk:#E04A10;--pale:#F0F5FC" data-page="shop" data-root="../../" data-org="cap-talent-lab" data-inline data-single data-choose="I’m registering as">
 <a class="ct-skip" href="#main">Skip to content</a>
 <header class="ct-nav">
 <a class="ct-logo" href="#top"><img src="../../assets/clients/cap-talent-lab-blanc.svg" alt="Cap Talent Lab" width="90" height="36"></a>
 <nav class="ct-links" aria-label="Main navigation">
-<a class="ct-l" href="#apropos">About</a><a class="ct-l" href="#impact">Impact</a><a class="ct-l" href="#inscription">Registration</a>
+<a class="ct-l" href="#apropos">About</a><a class="ct-l" href="#impact">Impact</a><a class="ct-l" href="#inscription">Registration</a><a class="ct-l" href="#participer">Attend</a><a class="ct-l" href="#benevoles">Volunteers</a>
 <span class="ct-lang" role="group" aria-label="Language">
 <a href="../../cap-talent-lab/" lang="fr" hreflang="fr">FR</a>
 <a href="../../en/cap-talent-lab/" lang="en" hreflang="en" aria-current="true">EN</a>
@@ -42,7 +42,8 @@
 <div class="ct-hero-bottom">
 <div>
 <p class="ct-hero-meta"><b>Cap-Haïtien · Haiti’s Greater North</b><span>An initiative of Zero Loss Consulting</span></p>
-<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#inscription" data-tt="0">I’m a candidate</a><a class="ct-btn ct-btn-ghost" href="#inscription" data-tt="1">I represent a company</a></div>
+<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#inscription" data-pick="candidat">I’m a candidate</a><a class="ct-btn ct-btn-ghost" href="#inscription" data-pick="stand">I represent a company</a></div>
+<p class="ct-hero-more">Coming to attend the fair? <a href="#participer">Book my place</a> · Want to help? <a href="#benevoles">Become a volunteer</a></p>
 </div>
 <p class="ct-hero-desc">The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.</p>
 </div>
@@ -64,8 +65,20 @@
 </div>
 </section>
 <section class="ct-sec ct-pale" id="inscription">
-<div class="ct-join-hd"><p class="ct-eyebrow">Join the next edition</p><h2>Book your place.</h2><p>Whether you are a candidate or a company, you register here in a few minutes. Your QR-code ticket is sent to you on WhatsApp.</p></div>
-<div id="app"><noscript><p class="note">Enable JavaScript to register.</p></noscript></div>
+<div class="ct-join-hd"><p class="ct-eyebrow">Talent &amp; companies</p><h2>Register.</h2><p>Looking for an opportunity, or hiring? You register here in a few minutes. Your QR-code ticket is sent to you on WhatsApp.</p></div>
+<div id="app" data-reg="candidat,stand" data-soon="Registration for the next edition opens soon."><noscript><p class="note">Enable JavaScript to register.</p></noscript></div>
+</section>
+<section class="ct-sec" id="participer">
+<div class="ct-grid2">
+<div><p class="ct-eyebrow">Attendees</p><h2>Book your place.</h2><p class="ct-lead">Coming to attend the fair? Book your place in advance: it is recorded in your name.</p><ol class="ct-pts ct-pts-n"><li>Fill in the form: one booking per person</li><li>Get your QR-code ticket on WhatsApp</li><li>Show the QR code at the entrance on the day of the fair</li></ol></div>
+<div class="ct-reg" data-reg="participant" data-soon="Bookings open soon."></div>
+</div>
+</section>
+<section class="ct-sec ct-dark" id="benevoles">
+<div class="ct-grid2">
+<div><p class="ct-eyebrow">Volunteers</p><h2>Join the team.</h2><p class="ct-lead">Want to contribute to Cap Talent Lab? Join the volunteer team: welcome desk, guiding attendees, logistics. Apply for the next edition.</p><ol class="ct-pts ct-pts-n"><li>Send your application with the form</li><li>The team reviews every application and answers you on WhatsApp</li><li>If your application is accepted, you receive your badge with a QR code</li></ol></div>
+<div class="ct-reg" data-reg="benevole" data-soon="Volunteer applications open soon."></div>
+</div>
 </section>
 </main>
 <footer class="ct-footer">
@@ -76,7 +89,7 @@
 <p>The first platform connecting talent and companies in Haiti’s Greater North.</p>
 <div class="ct-init"><span>An initiative of</span><a href="https://zeroloss-ht.com" rel="noopener">Zero Loss Consulting</a></div>
 </div>
-<div class="ct-fcol"><h3>Navigation</h3><ul><li><a href="#apropos">About</a></li><li><a href="#impact">Impact</a></li><li><a href="#inscription">Registration</a></li></ul></div>
+<div class="ct-fcol"><h3>Navigation</h3><ul><li><a href="#apropos">About</a></li><li><a href="#impact">Impact</a></li><li><a href="#inscription">Registration</a></li><li><a href="#participer">Attend</a></li><li><a href="#benevoles">Volunteers</a></li></ul></div>
 <div class="ct-fcol"><h3>Contact</h3><ul><li><small>Email</small><a href="mailto:captalentlab@zeroloss-ht.com">captalentlab@zeroloss-ht.com</a></li><li><small>Phone</small><a href="tel:+50931369595">+509 3136-9595</a></li><li><small>Location</small>Cap-Haïtien, Haiti</li><li><small>Official site</small><a href="https://www.captalentlab.com/" rel="noopener">captalentlab.com</a></li></ul></div>
 </div>
 <div class="ct-footer-bottom">
@@ -86,14 +99,14 @@
 </div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="../../assets/billetterie.js?v=26acad0e"></script>
+<script src="../../assets/billetterie.js?v=65ddb258"></script>
 <script>
 document.getElementById('y').textContent=new Date().getFullYear();
 /* Le changement de langue garde l'adresse complète (événement, aperçu privé) */
 document.querySelectorAll('.ct-lang a').forEach(function(a){a.setAttribute('href',a.getAttribute('href')+location.search);});
 /* « Je suis un talent » / « Je représente une entreprise » : présélectionne le bon type d'inscription */
-document.querySelectorAll('a[data-tt]').forEach(function(a){a.addEventListener('click',function(){
-  var r=document.querySelectorAll('#app input[name=tt]')[+a.getAttribute('data-tt')];
+document.querySelectorAll('a[data-pick]').forEach(function(a){a.addEventListener('click',function(){
+  var r=document.querySelector('input[data-key="'+a.getAttribute('data-pick')+'"]');
   if(r&&!r.disabled){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}
 });});
 </script>

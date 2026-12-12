@@ -433,6 +433,12 @@ footer .note{flex-basis:100%;font-size:12px;color:#94A3B8}
 .organizer img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line)}
 .q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .pay.free{background:#ECFDF5;border-color:#A7F3D0;color:#065F46;font-weight:700;margin:0}
+.pay.apply{background:#EFF6FF;border-color:#BFDBFE;color:#1E3A8A;font-weight:700;margin:0}
+.q-wide{grid-column:1/-1}
+/* Administration : réponses d'une candidature (ex. bénévole) */
+.oc-answers{margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;font-size:13px}
+.oc-answers dt{color:var(--slate);font-weight:700}
+.oc-answers dd{margin:0;font-weight:600;word-break:break-word}
 .adm-bar .actions{margin:0}
 .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
 .crm{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}

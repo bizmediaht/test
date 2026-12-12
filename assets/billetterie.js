@@ -35,6 +35,14 @@
       ticketUsed: 'Billet déjà utilisé le ', ticketValid: 'Billet valide — présentez ce QR code à l’entrée', ticketNotFound: 'Billet introuvable.',
       holder: 'Titulaire', type: 'Type', date: 'Date', venue: 'Lieu', code: 'Code', amount: 'Montant',
       waOrder: function (o) { return 'Bonjour BiZ Insider, je viens de commander ' + o + '. Merci de vérifier mon paiement.'; },
+      /* Inscriptions sur candidature (ex. bénévoles) */
+      onApplication: 'Sur candidature', sendApply: 'Envoyer ma candidature',
+      applyNote: 'Votre candidature sera examinée par l’équipe. Vous recevrez la réponse sur WhatsApp.',
+      applyPending: 'Candidature reçue — en cours d’examen',
+      applyPendingText: 'L’équipe examine votre candidature. Si elle est retenue, votre badge apparaîtra sur cette page et vous sera envoyé sur WhatsApp. Gardez ce lien.',
+      applyAccepted: 'Candidature acceptée — voici votre badge', applyRejected: 'Candidature non retenue',
+      waApply: function (o) { return 'Bonjour BiZ Insider, je viens d’envoyer ma candidature : ' + o + '.'; },
+      pickEvent: 'Choisissez d’abord un événement dans la section d’inscription.',
       htg: ' HTG'
     },
     en: {
@@ -56,6 +64,14 @@
       ticketUsed: 'Ticket already used on ', ticketValid: 'Valid ticket — show this QR code at the door', ticketNotFound: 'Ticket not found.',
       holder: 'Holder', type: 'Type', date: 'Date', venue: 'Venue', code: 'Code', amount: 'Amount',
       waOrder: function (o) { return 'Hello BiZ Insider, I just ordered ' + o + '. Please check my payment.'; },
+      /* Registrations by application (e.g. volunteers) */
+      onApplication: 'By application', sendApply: 'Send my application',
+      applyNote: 'Your application will be reviewed by the team. You will get the answer on WhatsApp.',
+      applyPending: 'Application received — under review',
+      applyPendingText: 'The team is reviewing your application. If it is accepted, your badge will appear on this page and be sent to you on WhatsApp. Keep this link.',
+      applyAccepted: 'Application accepted — here is your badge', applyRejected: 'Application not selected',
+      waApply: function (o) { return 'Hello BiZ Insider, I just sent my application: ' + o + '.'; },
+      pickEvent: 'First choose an event in the registration section.',
       htg: ' HTG'
     }
   }[EN ? 'en' : 'fr'];
@@ -90,10 +106,20 @@
   function errText(e) { var m = (e && (e.message || e.error_description)) || ''; return /places|Quantité|introuvable|invalide|Consentement|seats/i.test(m) ? m : L.errGeneric; }
 
   /* ---------- Liste + achat ---------- */
+  var shopSeq = 0;   // numéro du formulaire dans la page (une page client peut en contenir plusieurs)
+
   async function pageShop() {
-    var app = $('#app'); msg(app, L.loading);
+    /* Page client en marque blanche : chaque bloc [data-reg="clé,clé"] reçoit le formulaire de ses types d'inscription.
+       Le premier bloc porte aussi la liste des événements, le bandeau d'aperçu et la présentation de l'événement. */
+    var mounts = INLINE ? Array.prototype.slice.call(document.querySelectorAll('[data-reg]')) : [];
+    var app = mounts[0] || $('#app');
+    var all = mounts.length ? mounts : [app];
+    function say(text, kind, soon) {
+      all.forEach(function (m) { msg(m, (soon && m.getAttribute('data-soon')) || text, kind); });
+    }
+    say(L.loading);
     var slug = param('e');
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, name, description, price_htg, sort, questions)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
     var res;
@@ -101,12 +127,12 @@
       var pr = await sb.rpc('event_preview', { p_slug: slug, p_token: preview });
       res = { error: pr.error, data: pr.data ? [pr.data] : [] };
     } else res = slug ? await q.eq('slug', slug) : await q;
-    if (res.error) return msg(app, L.errGeneric, 'err');
+    if (res.error) return say(L.errGeneric, 'err');
     var listed = !slug;
     if (listed) {
       if (orgSlug) res.data = res.data.filter(function (ev) { return ev.organizations && ev.organizations.slug === orgSlug; });
-      if (!res.data.length) return msg(app, orgSlug ? L.noEventsOrg : L.noEvents);
-      /* Page d'un client avec un seul événement ouvert : le formulaire s'affiche directement */
+      if (!res.data.length) return say(orgSlug ? L.noEventsOrg : L.noEvents, '', true);
+      /* Page d'un client avec un seul événement ouvert : les formulaires s'affichent directement */
       if (!(INLINE && res.data.length === 1)) {
         app.replaceChildren(h('div', { class: 'ev-list' }, res.data.map(function (ev) {
           var min = Math.min.apply(null, ev.ticket_types.map(function (t) { return t.price_htg; }));
@@ -118,74 +144,87 @@
             h('a', { class: 'btn btn-gold', href: INLINE ? location.pathname + qs + '#inscription' : url((EN ? 'en/tickets/' : 'billetterie/') + qs), text: min === 0 ? L.register : L.buy })
           ]);
         })));
+        all.slice(1).forEach(function (m) { msg(m, L.pickEvent); });
         return;
       }
     }
     var ev = res.data[0];
     /* Sur la page d'un client, on n'affiche que ses propres événements */
     if (ev && orgSlug && !(ev.organizations && ev.organizations.slug === orgSlug)) ev = null;
-    if (!ev) return msg(app, L.notFound, 'err');
+    if (!ev) return say(L.notFound, 'err');
     if (!INLINE) document.title = ev.title + ' — BiZ Insider';
     var left = {};
     if (preview) ev.ticket_types.forEach(function (t) { left[t.id] = t.seats_left; });
     else { var av = await sb.rpc('event_availability', { p_slug: ev.slug }); (av.data || []).forEach(function (r) { left[r.ticket_type_id] = r.seats_left; }); }
     var types = ev.ticket_types.slice().sort(function (a, b) { return a.sort - b.sort; });
+    var ctx = { ev: ev, left: left, preview: preview, listed: listed };
+    if (!mounts.length) return renderShop(app, types, ctx, true);
+    mounts.forEach(function (m, i) {
+      var keys = m.getAttribute('data-reg').split(',').map(function (k) { return k.trim(); });
+      var sub = types.filter(function (t) { return keys.indexOf(t.key) >= 0; });
+      if (!sub.length) return msg(m, m.getAttribute('data-soon') || L.noEventsOrg);
+      renderShop(m, sub, ctx, i === 0);
+    });
+  }
+
+  /* Affiche dans `app` le formulaire d'inscription pour les types donnés d'un événement.
+     `header` : montre aussi le bandeau d'aperçu (ou le lien de retour) et la présentation de l'événement. */
+  function renderShop(app, types, ctx, header) {
+    var ev = ctx.ev, left = ctx.left, preview = ctx.preview;
+    var rname = 'tt' + (++shopSeq);                 // un groupe de boutons radio par formulaire
+    var one = INLINE && types.length === 1;         // une seule possibilité : pas de choix à afficher
     var methods = ev.payment_methods.split(/\s*,\s*/);
     var org = (ev.organizations && ev.organizations.name) || 'BiZ Insider';
+    var byId = {}; types.forEach(function (t) { byId[t.id] = t; });
 
     var totalEl = h('b', { class: 'total' });
     var step1 = h('li');
-    var qty = h('select', { name: 'qty', id: 'qty' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return h('option', { value: n, text: String(n) }); }));
+    var qty = h('select', { name: 'qty' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return h('option', { value: n, text: String(n) }); }));
     var chooseLabel = CHOOSE || L.chooseType;
-    var typeBox = h('div', { class: 'tt-list', role: 'radiogroup', 'aria-label': chooseLabel }, types.map(function (t, i) {
+    var typeBox = h('div', { class: 'tt-list' + (one ? ' tt-one' : ''), role: one ? null : 'radiogroup', 'aria-label': one ? null : chooseLabel }, types.map(function (t, i) {
       var n = left[t.id] || 0;
+      var review = !!t.requires_approval;
       return h('label', { class: 'tt' + (n <= 0 ? ' tt-out' : '') }, [
-        h('input', { type: 'radio', name: 'tt', value: t.id, 'data-price': t.price_htg, checked: i === 0 && n > 0, disabled: n <= 0 }),
+        h('input', { type: 'radio', name: rname, value: t.id, 'data-key': t.key || null, checked: i === 0 && n > 0, disabled: n <= 0, hidden: one }),
         h('span', { class: 'tt-main' }, [h('b', { text: t.name }), h('small', { text: t.description || '' })]),
-        h('span', { class: 'tt-side' }, [h('b', { text: money(t.price_htg) }), h('small', { text: L.seatsLeft(n) })])
+        h('span', { class: 'tt-side' }, [
+          h('b', { text: review && t.price_htg === 0 ? L.onApplication : money(t.price_htg) }),
+          h('small', { text: review && n > 0 ? '' : L.seatsLeft(n) })
+        ])
       ]);
     }));
-    if (!$('input[name=tt]:checked', typeBox)) { var first = $('input[name=tt]:not([disabled])', typeBox); if (first) first.checked = true; }
-    var payBox;
-    function isFree() { var sel = $('input[name=tt]:checked', typeBox); return !!sel && Number(sel.getAttribute('data-price')) === 0; }
-    function answers() {
-      var a = {}; currentQuestions().forEach(function (qq) { var v = form['q_' + qq.id].value.trim(); if (v) a[qq.id] = v; }); return a;
-    }
-    function update() {
-      renderQuestions();
-      var free = isFree();
-      if (payBox) { payBox.hidden = free; payRow.hidden = free; proofRow.hidden = free; form.ref.required = !free; $('button[type=submit]', form).textContent = free ? L.sendFree : L.submit; freeNote.hidden = !free; totalLine.hidden = SINGLE && free; }
-      var sel = $('input[name=tt]:checked', typeBox);
-      var amt = sel ? Number(sel.getAttribute('data-price')) * Number(qty.value) : 0;
-      totalEl.textContent = money(amt);
-      step1.textContent = L.payStep1(money(amt), methods.join(' / '), ev.payment_number);
-    }
-    typeBox.addEventListener('change', update); qty.addEventListener('change', update);
+    if (!$('input:checked', typeBox)) { var first = $('input:not([disabled])', typeBox); if (first) first.checked = true; }
+    function current() { var sel = $('input:checked', typeBox); return sel ? byId[sel.value] : null; }
+    function isFree() { var t = current(); return !!t && t.price_htg === 0; }
+    function needsReview() { var t = current(); return !!t && !!t.requires_approval; }
+    function submitLabel() { return needsReview() ? L.sendApply : (isFree() ? L.sendFree : L.submit); }
 
     var status = h('div', { 'aria-live': 'polite' });
     var qBox = h('div', { class: 'q-grid' }), qShown = null;
-    function currentQuestions() {
-      var sel = $('input[name=tt]:checked', typeBox);
-      var tt = sel && types.filter(function (x) { return x.id === sel.value; })[0];
-      return (tt && tt.questions) || ev.questions || [];
-    }
+    function currentQuestions() { var t = current(); return (t && t.questions) || ev.questions || []; }
     function renderQuestions() {
       var list = currentQuestions();
       if (list === qShown) return;
       qShown = list;
       qBox.replaceChildren.apply(qBox, list.map(function (qq) {
-        var input = qq.type === 'select'
-          ? h('select', { name: 'q_' + qq.id, required: !!qq.required }, [h('option', { value: '', text: L.choose })].concat((qq.options || []).map(function (o) { return h('option', { value: o, text: o }); })))
-          : h('input', { name: 'q_' + qq.id, required: !!qq.required, maxlength: 200 });
-        return h('label', null, [qq.label + (qq.required ? '' : (EN ? ' (optional)' : ' (facultatif)')), input]);
+        var name = 'q_' + qq.id, req = !!qq.required, input;
+        if (qq.type === 'select') input = h('select', { name: name, required: req }, [h('option', { value: '', text: L.choose })].concat((qq.options || []).map(function (o) { return h('option', { value: o, text: o }); })));
+        else if (qq.type === 'textarea') input = h('textarea', { name: name, required: req, maxlength: 600, rows: 4 });
+        else input = h('input', { name: name, required: req, maxlength: 200 });
+        return h('label', { class: qq.type === 'textarea' ? 'q-wide' : null }, [qq.label + (req ? '' : (EN ? ' (optional)' : ' (facultatif)')), input]);
       }));
       qBox.hidden = !list.length;
     }
+    function answers() {
+      var a = {}; currentQuestions().forEach(function (qq) { var v = form['q_' + qq.id].value.trim(); if (v) a[qq.id] = v; }); return a;
+    }
+
     var payRow = h('div', { class: 'row' }, [
-        h('label', null, [L.method, h('select', { name: 'method' }, methods.map(function (m) { return h('option', { value: m, text: m }); }))]),
-        h('label', null, [L.ref, h('input', { name: 'ref', required: true, maxlength: 80 })])
-      ]);
+      h('label', null, [L.method, h('select', { name: 'method' }, methods.map(function (m) { return h('option', { value: m, text: m }); }))]),
+      h('label', null, [L.ref, h('input', { name: 'ref', required: true, maxlength: 80 })])
+    ]);
     var proofRow = h('label', null, [L.proof, h('input', { name: 'proof', type: 'file', accept: 'image/*' })]);
+    var submitBtn = h('button', { class: 'btn btn-gold', type: 'submit', text: L.submit });
     var form = h('form', { class: 'buy-form' }, [
       h('div', { class: 'row' }, [
         h('label', null, [L.name, h('input', { name: 'name', required: true, autocomplete: 'name', minlength: 2, maxlength: 120 })]),
@@ -196,15 +235,16 @@
       h('label', null, [L.email, h('input', { name: 'email', type: 'email', autocomplete: 'email', maxlength: 160 })]),
       h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cEvent', required: true }), h('span', { text: L.cEvent(org) })]),
       h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cBiz' }), h('span', { text: L.cBiz })]),
-      h('button', { class: 'btn btn-gold', type: 'submit', text: L.submit }), status
+      submitBtn, status
     ]);
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       if (preview) { msg(status, L.previewSubmit, 'warn'); status.scrollIntoView({ block: 'center' }); return; }
-      var btn = $('button', form); btn.disabled = true; btn.textContent = L.sending;
+      submitBtn.disabled = true; submitBtn.textContent = L.sending;
       try {
-        var sel = $('input[name=tt]:checked', typeBox); if (!sel) throw new Error(L.soldOut);
-        var proofPath = null, file = isFree() ? null : form.proof.files[0];
+        var t = current(); if (!t) throw new Error(L.soldOut);
+        var free = isFree();
+        var proofPath = null, file = free ? null : form.proof.files[0];
         if (file) {
           if (file.size > 5 * 1024 * 1024) throw new Error('Image > 5 Mo');
           var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
@@ -213,39 +253,60 @@
           if (up.error) throw up.error;
         }
         var r = await sb.rpc('create_order', {
-          p_ticket_type: sel.value, p_quantity: Number(qty.value), p_name: form.name.value, p_phone: form.phone.value,
-          p_method: isFree() ? null : form.method.value, p_ref: isFree() ? null : form.ref.value, p_proof_path: isFree() ? null : proofPath,
+          p_ticket_type: t.id, p_quantity: Number(qty.value), p_name: form.name.value, p_phone: form.phone.value,
+          p_method: free ? null : form.method.value, p_ref: free ? null : form.ref.value, p_proof_path: free ? null : proofPath,
           p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers()
         });
         if (r.error) throw r.error;
         location.href = url((EN ? 'en/tickets/order/' : 'billetterie/commande/') + '?t=' + r.data);
       } catch (err) {
-        msg(status, errText(err), 'err'); btn.disabled = false; btn.textContent = L.submit;
+        msg(status, errText(err), 'err'); submitBtn.disabled = false; submitBtn.textContent = submitLabel();
       }
     });
 
+    var payBox = h('div', { class: 'pay' }, [h(INLINE ? 'h4' : 'h3', { text: L.payTitle }), h('ol', null, [step1, h('li', { text: L.payStep2 }), h('li', { text: L.payStep3 })])]);
     var freeNote = h('p', { class: 'pay free', text: L.freeNote, hidden: true });
+    var applyNote = h('p', { class: 'pay apply', text: L.applyNote, hidden: true });
     var totalLine = h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]);
+    var qtyLabel = h('label', { class: 'qty' }, [L.qty, qty]);
+    function update() {
+      renderQuestions();
+      var free = isFree(), review = needsReview(), t = current();
+      if (SINGLE || review) qty.value = '1';              // une inscription = une personne, un stand ou une candidature
+      qtyLabel.hidden = SINGLE || review;
+      payBox.hidden = free; payRow.hidden = free; proofRow.hidden = free; form.ref.required = !free;
+      freeNote.hidden = !(free && !review); applyNote.hidden = !review;
+      totalLine.hidden = free && (SINGLE || review);
+      submitBtn.textContent = submitLabel();
+      var amt = t ? t.price_htg * Number(qty.value) : 0;
+      totalEl.textContent = money(amt);
+      step1.textContent = L.payStep1(money(amt), methods.join(' / '), ev.payment_number);
+    }
+    typeBox.addEventListener('change', update); qty.addEventListener('change', update);
+
     var lg = ev.organizations && ev.organizations.logo_url;
-    /* En haut : bandeau d'aperçu, ou lien de retour vers la liste (inutile quand le formulaire est intégré à la page) */
-    var top = preview
-      ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
-      : (INLINE && listed ? null : h('a', { class: 'dark-link back', href: INLINE ? location.pathname + '#inscription' : './', text: L.back }));
-    var shop = h('div', { class: 'shop' }, [
-      h('div', { class: 'shop-info' }, [
+    var top = null, info;
+    if (header) {
+      /* En haut : bandeau d'aperçu, ou lien de retour vers la liste (inutile quand le formulaire est intégré à la page) */
+      top = preview
+        ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
+        : (INLINE && ctx.listed ? null : h('a', { class: 'dark-link back', href: INLINE ? location.pathname + '#inscription' : './', text: L.back }));
+      info = h('div', { class: 'shop-info' }, [
         h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
         h(INLINE ? 'h3' : 'h1', { class: 'ev-title', text: ev.title }),
         h('p', { class: 'lead', text: ev.venue || '' }),
         h('p', { class: 'organizer' }, [lg ? h('img', { src: url(lg), alt: '', width: 40, height: 40 }) : null, L.organizer + org]),
         ev.description ? h('p', { text: ev.description }) : null
-      ]),
+      ]);
+    } else {
+      /* Autres sections de la page : un simple rappel de la date et du lieu */
+      info = h('p', { class: 'shop-when', text: when(ev.starts_at) + (ev.venue ? ' · ' + ev.venue : '') });
+    }
+    var shop = h('div', { class: 'shop' }, [
+      info,
       h('div', { class: 'shop-buy' }, [
-        h(INLINE ? 'h3' : 'h2', { class: 'shop-h', text: chooseLabel }), typeBox,
-        h('label', { class: 'qty', hidden: SINGLE }, [L.qty, qty]),
-        totalLine,
-        payBox = h('div', { class: 'pay' }, [h(INLINE ? 'h4' : 'h3', { text: L.payTitle }), h('ol', null, [step1, h('li', { text: L.payStep2 }), h('li', { text: L.payStep3 })])]),
-        freeNote,
-        form
+        one ? null : h(INLINE ? 'h3' : 'h2', { class: 'shop-h', text: chooseLabel }),
+        typeBox, qtyLabel, totalLine, payBox, freeNote, applyNote, form
       ])
     ]);
     /* replaceChildren écrirait « null » pour un élément absent : on ne lui passe que des éléments */
@@ -261,25 +322,30 @@
     var o = r.data;
     if (!o) return msg(app, L.orderNotFound, 'err');
     var label = o.quantity + ' × ' + o.ticket_type + ' — ' + o.event.title;
+    var review = !!o.requires_approval;   // inscription sur candidature (ex. bénévole) : pas de paiement, une réponse de l'équipe
+    var wa = review ? L.waApply(o.ticket_type + ' — ' + o.event.title) : L.waOrder(label);
+    var heading = o.status === 'paid' ? (review ? L.applyAccepted : (o.amount_htg === 0 ? L.orderFree : L.orderPaid))
+      : o.status === 'rejected' ? (review ? L.applyRejected : L.orderRejected)
+      : (review ? L.applyPending : L.orderPending);
     var kids = [
       h('span', { class: 'eyebrow', text: o.event.title }),
-      h('h1', { class: 'ev-title', text: o.status === 'paid' ? (o.amount_htg === 0 ? L.orderFree : L.orderPaid) : o.status === 'rejected' ? L.orderRejected : L.orderPending }),
+      h('h1', { class: 'ev-title', text: heading }),
       h('dl', { class: 'meta' }, [
         h('div', null, [h('dt', { text: L.holder }), h('dd', { text: o.buyer_name })]),
         h('div', null, [h('dt', { text: L.type }), h('dd', { text: o.quantity + ' × ' + o.ticket_type })]),
-        h('div', null, [h('dt', { text: L.amount }), h('dd', { text: money(o.amount_htg) })]),
+        review && o.amount_htg === 0 ? null : h('div', null, [h('dt', { text: L.amount }), h('dd', { text: money(o.amount_htg) })]),
         h('div', null, [h('dt', { text: L.date }), h('dd', { text: when(o.event.starts_at) })])
       ])
     ];
     if (o.status === 'pending') {
-      kids.push(h('p', { class: 'lead', text: L.orderPendingText }));
+      kids.push(h('p', { class: 'lead', text: review ? L.applyPendingText : L.orderPendingText }));
       kids.push(h('div', { class: 'actions' }, [
-        h('a', { class: 'btn btn-gold', href: waLink(BIZ_WHATSAPP, L.waOrder(label) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.contact }),
+        h('a', { class: 'btn btn-gold', href: waLink(BIZ_WHATSAPP, wa + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.contact }),
         h('button', { class: 'btn btn-navy', type: 'button', onclick: function () { location.reload(); }, text: L.refresh })
       ]));
     } else if (o.status === 'rejected') {
       if (o.reject_reason) kids.push(h('p', { class: 'lead', text: L.reason + o.reject_reason }));
-      kids.push(h('a', { class: 'btn btn-gold', href: waLink(BIZ_WHATSAPP, L.waOrder(label)), target: '_blank', rel: 'noopener', text: L.contact }));
+      kids.push(h('a', { class: 'btn btn-gold', href: waLink(BIZ_WHATSAPP, wa), target: '_blank', rel: 'noopener', text: L.contact }));
     } else {
       kids.push(h('div', { class: 'tk-grid' }, o.tickets.map(function (code) {
         var link = url((EN ? 'en/ticket/' : 'billet/') + '?c=' + code);
