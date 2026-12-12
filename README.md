@@ -39,6 +39,19 @@ Paiement MonCash / NatCash envoyé par le client, vérifié à la main, puis bil
 - Les événements et types de billets se créent dans Supabase (tables `events`, `ticket_types`).
 - Un administrateur = un compte Supabase Auth dont l'e-mail est dans la table `admins`.
 
+## Pages clients en marque blanche
+
+`cap-talent-lab/` (FR) et `en/cap-talent-lab/` (EN) : page d'inscription à l'identité de Cap Talent Lab
+(couleurs, polices, logo et textes repris de son site captalentlab.com).
+
+- Contenu et thème : dictionnaire `CLIENTS` dans `build.py` · mise en page : `assets/client.css`.
+- Polices hébergées sur le site : `assets/fonts/` (licence SIL OFL, voir les fichiers `LICENSE-*.txt`).
+- Le formulaire d'inscription s'affiche dans la page dès que l'événement du client est publié ;
+  avant, la page indique que les inscriptions ouvriront bientôt.
+- Aperçu privé d'un événement non publié : `cap-talent-lab/?e=<slug>&preview=<jeton>`.
+- La page est en `noindex` et hors du menu : à ne rendre publique qu'avec l'accord du client.
+- Photo de fond du haut de page : `hero_img` dans `CLIENTS` (à ajouter avec l'accord du client).
+
 ## Plusieurs clients et base nationale
 
 - `organizations` : un client (ex. Cap Talent Lab). Chaque événement appartient à un client (`events.org_id`).

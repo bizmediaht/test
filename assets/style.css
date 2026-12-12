@@ -428,14 +428,7 @@ footer .note{flex-basis:100%;font-size:12px;color:#94A3B8}
 .linkbtn.dark{color:var(--slate);text-decoration:underline;align-self:flex-start}
 .adm-bar input[type=search]{flex:1 1 280px}
 
-/* ---- Pages clients ---- */
-.client-hero{background:var(--c,#0F172A);padding:64px 24px;border-bottom:6px solid var(--a,#F5B841)}
-.client-id{display:flex;flex-wrap:wrap;align-items:center;gap:28px}
-.client-id img{width:120px;height:120px;border-radius:24px;background:#fff;object-fit:contain;padding:8px}
-.client-id>div{flex:1 1 320px;display:flex;flex-direction:column;gap:10px}
-.client-hero .eyebrow{color:#fff;opacity:.85}
-.client-ev{margin-bottom:24px}
-.powered{margin-top:32px;font-size:13px}
+/* ---- Billetterie : organisateur, questions (les pages clients ont leur propre feuille : client.css) ---- */
 .organizer{display:flex;align-items:center;gap:10px}
 .organizer img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line)}
 .q-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}

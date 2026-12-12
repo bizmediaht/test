@@ -727,27 +727,247 @@ def admin_page(depth, page, title):
 </html>
 '''
 
-# Pages clients (à publier dans le menu seulement après accord du client)
+# ---------------------------------------------------------------------------
+# Pages clients en marque blanche
+# La page reprend l'identité du client (couleurs, polices, logo, textes) et intègre l'inscription.
+# Feuille de style : assets/client.css — formulaire : assets/billetterie.js (mode intégré).
+# Ces pages restent en « noindex » et hors du menu tant que le client n'a pas donné son accord.
 CLIENTS = {
-    "cap-talent-lab": dict(name="Cap Talent Lab", color="#09346D", accent="#F2682A", logo="assets/clients/cap-talent-lab.jpg",
-        fr=dict(tag="Salon de l’emploi du Cap-Haïtien", lead="Une plateforme de connexion entre talents et entreprises.",
-                ev="Prochaines éditions", with_="Inscriptions et billetterie propulsées par BiZ Insider"),
-        en=dict(tag="Cap-Haïtien job fair", lead="A platform connecting talent and companies.",
-                ev="Upcoming editions", with_="Registration and ticketing powered by BiZ Insider")),
+    "cap-talent-lab": dict(
+        name="Cap Talent Lab",
+        logo="assets/clients/cap-talent-lab.jpg",              # logo couleur : icône de l'onglet et image de partage
+        logo_white="assets/clients/cap-talent-lab-blanc.svg",  # logo blanc : barre de navigation et pied de page
+        logo_ratio=505.53 / 203.14,                            # largeur / hauteur du logo blanc
+        site=("captalentlab.com", "https://www.captalentlab.com/"),
+        parent=("Zero Loss Consulting", "https://zeroloss-ht.com"),
+        email="captalentlab@zeroloss-ht.com",
+        phone=("+509 3136-9595", "+50931369595"),
+        socials=[("Instagram", "https://instagram.com/captalentlab"), ("Facebook", "https://facebook.com/captalentlab"),
+                 ("LinkedIn", "https://linkedin.com/company/captalentlab")],
+        hero_img=None,         # photo de fond du haut de page (ex. "assets/clients/cap-talent-lab-hero.jpg"), avec l'accord du client
+        bg_word="TALENT LAB",  # grand mot en filigrane derrière le titre
+        theme={"navy": "#002548", "navy-mid": "#0D3460", "sky": "#30A1FC", "sky-light": "#A2C4DF",
+               "accent": "#FF5D21", "accent-dk": "#E04A10", "pale": "#F0F5FC"},
+        fonts=[("Poppins", "800", "assets/fonts/poppins-latin-800-normal.woff2"),
+               ("Space Grotesk", "300 700", "assets/fonts/space-grotesk-latin-wght-normal.woff2"),
+               ("DM Sans", "100 1000", "assets/fonts/dm-sans-latin-wght-normal.woff2")],
+        # Textes repris du site du client (captalentlab.com) ; les chiffres sont ceux de sa 1re édition.
+        fr=dict(
+            title="Cap Talent Lab — Salon de l’emploi du Cap-Haïtien",
+            desc="Inscrivez-vous au Cap Talent Lab, la plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
+            skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
+            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("Inscription", "#inscription")], cta="S’inscrire",
+            eyebrow="Prochaine édition · Cap-Haïtien",
+            h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
+            meta=("Cap-Haïtien · Grand Nord d’Haïti", "Une initiative de Zero Loss Consulting"),
+            hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
+            hero_cta=[("Je suis un talent", 0), ("Je représente une entreprise", 1)],
+            stats_label="Bilan de la première édition",
+            stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
+            stats=[("+200", "Candidatures recueillies"), ("+100", "Candidats présélectionnés"),
+                   ("+20", "Entreprises partenaires"), ("2", "Jours d’entretiens & d’ateliers")],
+            about_ey="À propos", about_h2="Un dispositif structuré, pas juste un événement.",
+            about=["Le <strong>Cap Talent Lab</strong> est la première plateforme dédiée à la connexion entre talents, entreprises et opportunités économiques dans le Grand Nord d’Haïti.",
+                   "Face à l’instabilité qui affecte plusieurs régions du pays, le Grand Nord est devenu un point de convergence pour une jeunesse qualifiée et ambitieuse — un réservoir de compétences trop souvent invisible dans les dynamiques nationales.",
+                   "Conçu et porté par <strong>Zero Loss Consulting</strong>, le Cap Talent Lab répond à une double réalité : des diplômés qui peinent à accéder aux entretiens, et des entreprises qui peinent à recruter les bons profils."],
+            steps=[("Présélection rigoureuse", "Appel à candidatures, analyse de CV, entretiens et évaluation des compétences techniques et comportementales."),
+                   ("Préparation des talents", "Ateliers pratiques, simulations d’entretiens, formation sur les attentes réelles du marché du travail."),
+                   ("Rencontres directes", "Entretiens en continu avec les recruteurs et panel public sur le marché du travail dans le Nord.")],
+            impact_ey="Ce que ça représente", impact_h2="Une preuve que c’est possible.",
+            impact_lead="Le Cap Talent Lab a démontré qu’il est possible de structurer la rencontre entre talents et entreprises dans le Grand Nord, de rendre visibles les compétences locales, et de créer un espace utile, concret et reproductible.",
+            impact_pts=["Structurer la rencontre entre talents et entreprises", "Rendre visibles les compétences locales du Nord",
+                        "Créer un espace utile, concret et reproductible à l’échelle nationale"],
+            nums=[("", "60", "%+", "Des présélectionnés ont accédé à des entretiens", "%"),
+                  ("", "100", "%", "Des présélectionnés ont bénéficié d’une préparation", "%"),
+                  ("", "30", "–45%", "Des candidats ont obtenu une opportunité professionnelle", "+"),
+                  ("+", "10", "", "Secteurs d’activité représentés parmi les entreprises", "◆")],
+            nums_src="Chiffres de la 1re édition (janvier 2026), publiés par Cap Talent Lab.",
+            join_ey="Rejoignez la prochaine édition", join_h2="Réservez votre place.",
+            join_lead="Que vous soyez un talent ou une entreprise, votre inscription se fait ici, en quelques minutes. Votre billet avec QR code vous est envoyé sur WhatsApp.",
+            choose="Je m’inscris comme", noscript="Activez JavaScript pour vous inscrire.",
+            f_tag="Salon de l’emploi · Grand Nord d’Haïti",
+            f_desc="La première plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
+            f_init="Une initiative de", f_nav="Navigation", f_contact="Contact",
+            f_labels=("E-mail", "Téléphone", "Lieu", "Site officiel"), f_place="Cap-Haïtien, Haïti",
+            f_powered="Inscriptions et billetterie propulsées par"),
+        en=dict(
+            title="Cap Talent Lab — Cap-Haïtien Job Fair",
+            desc="Register for Cap Talent Lab, the platform connecting talent and companies in Haiti’s Greater North.",
+            skip="Skip to content", nav_label="Main navigation", lang_label="Language",
+            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Registration", "#inscription")], cta="Register",
+            eyebrow="Next edition · Cap-Haïtien",
+            h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
+            meta=("Cap-Haïtien · Haiti’s Greater North", "An initiative of Zero Loss Consulting"),
+            hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
+            hero_cta=[("I’m a candidate", 0), ("I represent a company", 1)],
+            stats_label="Results of the first edition",
+            stats_cap="Results of the 1st edition · January 23–24, 2026",
+            stats=[("+200", "Applications received"), ("+100", "Candidates shortlisted"),
+                   ("+20", "Partner companies"), ("2", "Days of interviews & workshops")],
+            about_ey="About", about_h2="A structured program, not just an event.",
+            about=["<strong>Cap Talent Lab</strong> is the first platform dedicated to connecting talent, companies and economic opportunities in Haiti’s Greater North.",
+                   "With instability affecting several regions of the country, the Greater North has become a meeting point for a qualified, ambitious young workforce — a pool of skills too often invisible at the national level.",
+                   "Designed and led by <strong>Zero Loss Consulting</strong>, Cap Talent Lab responds to a double reality: graduates who struggle to get interviews, and companies that struggle to hire the right profiles."],
+            steps=[("Rigorous shortlisting", "Call for applications, CV review, interviews and assessment of technical and behavioural skills."),
+                   ("Talent preparation", "Hands-on workshops, mock interviews, training on what the job market really expects."),
+                   ("Direct meetings", "Back-to-back interviews with recruiters and a public panel on the job market in the North.")],
+            impact_ey="What it means", impact_h2="Proof that it can be done.",
+            impact_lead="Cap Talent Lab has shown that it is possible to structure the meeting between talent and companies in the Greater North, to make local skills visible, and to create a space that is useful, concrete and replicable.",
+            impact_pts=["Structure the meeting between talent and companies", "Make the North’s local skills visible",
+                        "Create a useful, concrete space that can be replicated nationwide"],
+            nums=[("", "60", "%+", "Of shortlisted candidates got interviews", "%"),
+                  ("", "100", "%", "Of shortlisted candidates received preparation", "%"),
+                  ("", "30", "–45%", "Of candidates obtained a professional opportunity", "+"),
+                  ("+", "10", "", "Business sectors represented among the companies", "◆")],
+            nums_src="Figures from the 1st edition (January 2026), published by Cap Talent Lab.",
+            join_ey="Join the next edition", join_h2="Book your place.",
+            join_lead="Whether you are a candidate or a company, you register here in a few minutes. Your QR-code ticket is sent to you on WhatsApp.",
+            choose="I’m registering as", noscript="Enable JavaScript to register.",
+            f_tag="Job fair · Haiti’s Greater North",
+            f_desc="The first platform connecting talent and companies in Haiti’s Greater North.",
+            f_init="An initiative of", f_nav="Navigation", f_contact="Contact",
+            f_labels=("Email", "Phone", "Location", "Official site"), f_place="Cap-Haïtien, Haiti",
+            f_powered="Registration and ticketing powered by"),
+    ),
 }
 
 def client_page(slug):
     c = CLIENTS[slug]
+    key = "client-" + slug
     def build(lang):
-        k = c[lang]; me = PAGES["client-" + slug][lang]; root = "../" * me.count("/")
-        body = f'''<section class="hero client-hero" style="--c:{c["color"]};--a:{c["accent"]}"><div class="wrap">
-<div class="client-id"><img src="{root}{c["logo"]}" alt="{e(c["name"])}" width="120" height="120"><div>
-<span class="eyebrow">{e(k["tag"])}</span><h1>{e(c["name"])}</h1><p class="lead">{e(k["lead"])}</p></div></div>
-</div></section>
-<section class="services app-sec"><div class="wrap"><h2 class="client-ev">{e(k["ev"])}</h2><div id="app"></div>
-<p class="note powered">{e(k["with_"])}</p></div></section>'''
-        return layout(lang, "client-" + slug, f"{c['name']} — {k['tag']}", k["lead"], body, page="shop",
-                      scripts=(SB_JS, QR_JS, "assets/billetterie.js"), noindex=True, attrs=f' data-org="{slug}"')
+        k = c[lang]; me = PAGES[key][lang]; root = "../" * me.count("/")
+        fr_href = rel(me, PAGES[key]["fr"]); en_href = rel(me, PAGES[key]["en"])
+        theme = ";".join(f"--{name}:{value}" for name, value in c["theme"].items())
+        faces = "".join(
+            f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{weight};font-display:swap;src:url('{root}{path}') format('woff2')}}"
+            for fam, weight, path in c["fonts"])
+        preload = "".join(f'<link rel="preload" href="{root}{path}" as="font" type="font/woff2" crossorigin>\n' for _, _, path in c["fonts"])
+        logo = root + c["logo_white"]
+        def logo_img(cls, height):
+            return f'<img{cls} src="{logo}" alt="{e(c["name"])}" width="{round(height * c["logo_ratio"])}" height="{height}">'
+        parts = {"br": lambda t: "<br>", "em": lambda t: f"<em>{e(t)}</em>", "ac": lambda t: f'<span class="ac">{e(t)}</span>', "": e}
+        h1 = "".join(parts[kind](txt) for txt, kind in k["h1"])
+        dots = '<span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        nav = "".join(f'<a class="ct-l" href="{href}">{e(label)}</a>' for label, href in k["nav"])
+        foot_nav = "".join(f'<li><a href="{href}">{e(label)}</a></li>' for label, href in k["nav"])
+        cta = "".join(f'<a class="ct-btn {"ct-btn-primary" if i == 0 else "ct-btn-ghost"}" href="#inscription" data-tt="{tt}">{e(label)}</a>'
+                      for i, (label, tt) in enumerate(k["hero_cta"]))
+        stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k["stats"])
+        about = "".join(f"<p>{p}</p>" for p in k["about"])   # textes du fichier, avec <strong>
+        steps = "".join(f'<li class="ct-step"><span class="n" aria-hidden="true">{i:02d}</span><div><b>{e(t)}</b><p>{e(d)}</p></div></li>'
+                        for i, (t, d) in enumerate(k["steps"], 1))
+        pts = "".join(f"<li>{e(p)}</li>" for p in k["impact_pts"])
+        def big(before, n, after):
+            return (f"<em>{e(before)}</em>" if before else "") + e(n) + (f"<em>{e(after)}</em>" if after else "")
+        nums = "".join(f'<div class="ct-num"><b>{big(a, n, b)}</b><span>{e(label)}</span><i aria-hidden="true">{e(ghost)}</i></div>'
+                       for a, n, b, label, ghost in k["nums"])
+        lab = k["f_labels"]
+        contact = (f'<li><small>{e(lab[0])}</small><a href="mailto:{c["email"]}">{e(c["email"])}</a></li>'
+                   f'<li><small>{e(lab[1])}</small><a href="tel:{c["phone"][1]}">{e(c["phone"][0])}</a></li>'
+                   f'<li><small>{e(lab[2])}</small>{e(k["f_place"])}</li>'
+                   f'<li><small>{e(lab[3])}</small><a href="{c["site"][1]}" rel="noopener">{e(c["site"][0])}</a></li>')
+        socials = "".join(f'<a href="{href}" rel="noopener">{e(name)}</a>' for name, href in c["socials"])
+        hero_cls = "ct-hero has-img" if c["hero_img"] else "ct-hero"
+        hero_style = f''' style="background-image:url('{root}{c["hero_img"]}')"''' if c["hero_img"] else ""
+        return f'''<!doctype html>
+<html lang="{T[lang]["htmllang"]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(k["title"])}</title>
+<meta name="description" content="{e(k["desc"])}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{SITE_URL}/{me}">
+<link rel="alternate" hreflang="fr" href="{SITE_URL}/{PAGES[key]["fr"]}">
+<link rel="alternate" hreflang="en" href="{SITE_URL}/{PAGES[key]["en"]}">
+<meta property="og:title" content="{e(k["title"])}">
+<meta property="og:description" content="{e(k["desc"])}">
+<meta property="og:image" content="{SITE_URL}/{c["logo"]}">
+<meta property="og:url" content="{SITE_URL}/{me}">
+<meta name="theme-color" content="{c["theme"]["navy"]}">
+<link rel="icon" href="{root}{c["logo"]}">
+{preload}<style>{faces}</style>
+<link rel="stylesheet" href="{root}{v("assets/client.css")}">
+</head>
+<body class="ct" style="{theme}" data-page="shop" data-root="{root}" data-org="{slug}" data-inline data-single data-choose="{e(k["choose"])}">
+<a class="ct-skip" href="#main">{e(k["skip"])}</a>
+<header class="ct-nav">
+<a class="ct-logo" href="#top">{logo_img("", 36)}</a>
+<nav class="ct-links" aria-label="{e(k["nav_label"])}">
+{nav}
+<span class="ct-lang" role="group" aria-label="{e(k["lang_label"])}">
+<a href="{fr_href}" lang="fr" hreflang="fr"{' aria-current="true"' if lang == "fr" else ''}>FR</a>
+<a href="{en_href}" lang="en" hreflang="en"{' aria-current="true"' if lang == "en" else ''}>EN</a>
+</span>
+<a class="ct-cta" href="#inscription">{e(k["cta"])}</a>
+</nav>
+</header>
+<main id="main">
+<section class="{hero_cls}" id="top"{hero_style}>
+<div class="ct-hero-bg" aria-hidden="true">{e(c["bg_word"])}</div>
+<p class="ct-hero-eyebrow">{dots}{e(k["eyebrow"])}{dots}</p>
+<h1>{h1}</h1>
+<div class="ct-hero-bottom">
+<div>
+<p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
+<div class="ct-hero-cta">{cta}</div>
+</div>
+<p class="ct-hero-desc">{e(k["hero_desc"])}</p>
+</div>
+</section>
+<section class="ct-stats" aria-label="{e(k["stats_label"])}">
+<p class="ct-stats-cap">{e(k["stats_cap"])}</p>
+<div class="ct-stats-grid">{stats}</div>
+</section>
+<section class="ct-sec ct-pale" id="apropos">
+<div class="ct-grid2">
+<div class="ct-text"><p class="ct-eyebrow">{e(k["about_ey"])}</p><h2>{e(k["about_h2"])}</h2>{about}</div>
+<ol class="ct-steps">{steps}</ol>
+</div>
+</section>
+<section class="ct-sec" id="impact">
+<div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["impact_ey"])}</p><h2>{e(k["impact_h2"])}</h2><p class="ct-lead">{e(k["impact_lead"])}</p><ul class="ct-pts">{pts}</ul></div>
+<div><div class="ct-nums">{nums}</div><p class="ct-src">{e(k["nums_src"])}</p></div>
+</div>
+</section>
+<section class="ct-sec ct-pale" id="inscription">
+<div class="ct-join-hd"><p class="ct-eyebrow">{e(k["join_ey"])}</p><h2>{e(k["join_h2"])}</h2><p>{e(k["join_lead"])}</p></div>
+<div id="app"><noscript><p class="note">{e(k["noscript"])}</p></noscript></div>
+</section>
+</main>
+<footer class="ct-footer">
+<div class="ct-footer-top">
+<div>
+{logo_img(' class="ct-footer-logo"', 92)}
+<span class="tag">{e(k["f_tag"])}</span>
+<p>{e(k["f_desc"])}</p>
+<div class="ct-init"><span>{e(k["f_init"])}</span><a href="{c["parent"][1]}" rel="noopener">{e(c["parent"][0])}</a></div>
+</div>
+<div class="ct-fcol"><h3>{e(k["f_nav"])}</h3><ul>{foot_nav}</ul></div>
+<div class="ct-fcol"><h3>{e(k["f_contact"])}</h3><ul>{contact}</ul></div>
+</div>
+<div class="ct-footer-bottom">
+<span>© <span id="y">2026</span> {e(c["name"])} · {e(k["f_init"])} {e(c["parent"][0])}</span>
+<span class="ct-socials">{socials}</span>
+<span>{e(k["f_powered"])} <a href="{rel(me, PAGES["home"][lang])}">BiZ Insider</a></span>
+</div>
+</footer>
+<script src="{SB_JS}"></script>
+<script src="{root}{v("assets/billetterie.js")}"></script>
+<script>
+document.getElementById('y').textContent=new Date().getFullYear();
+/* Le changement de langue garde l'adresse complète (événement, aperçu privé) */
+document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('href',a.getAttribute('href')+location.search);}});
+/* « Je suis un talent » / « Je représente une entreprise » : présélectionne le bon type d'inscription */
+document.querySelectorAll('a[data-tt]').forEach(function(a){{a.addEventListener('click',function(){{
+  var r=document.querySelectorAll('#app input[name=tt]')[+a.getAttribute('data-tt')];
+  if(r&&!r.disabled){{r.checked=true;r.dispatchEvent(new Event('change',{{bubbles:true}}));}}
+}});}});
+</script>
+</body>
+</html>
+'''
     return build
 
 BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}

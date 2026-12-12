@@ -10,6 +10,10 @@
   var ROOT = body.getAttribute('data-root') || '';
   var LANG = (document.documentElement.lang || 'fr').slice(0, 2);
   var EN = LANG === 'en';
+  /* Pages clients en marque blanche : l'inscription s'affiche dans la page du client */
+  var INLINE = body.hasAttribute('data-inline');   // formulaire intégré à la page (pas de page séparée)
+  var SINGLE = body.hasAttribute('data-single');   // une inscription = une personne ou un stand (pas de quantité)
+  var CHOOSE = body.getAttribute('data-choose');   // titre au-dessus des types de billet
 
   var L = {
     fr: {
@@ -98,23 +102,30 @@
       res = { error: pr.error, data: pr.data ? [pr.data] : [] };
     } else res = slug ? await q.eq('slug', slug) : await q;
     if (res.error) return msg(app, L.errGeneric, 'err');
-    if (!slug) {
+    var listed = !slug;
+    if (listed) {
       if (orgSlug) res.data = res.data.filter(function (ev) { return ev.organizations && ev.organizations.slug === orgSlug; });
       if (!res.data.length) return msg(app, orgSlug ? L.noEventsOrg : L.noEvents);
-      app.replaceChildren(h('div', { class: 'ev-list' }, res.data.map(function (ev) {
-        var min = Math.min.apply(null, ev.ticket_types.map(function (t) { return t.price_htg; }));
-        return h('article', { class: 'ev-card' }, [
-          h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
-          h('h2', { text: ev.title }), h('p', { class: 'lead', text: ev.venue || '' }),
-          h('p', { class: 'ev-price', text: min === 0 ? L.free : (EN ? 'From ' : 'À partir de ') + money(min) }),
-          h('a', { class: 'btn btn-gold', href: url((EN ? 'en/tickets/' : 'billetterie/') + '?e=' + encodeURIComponent(ev.slug)), text: min === 0 ? L.register : L.buy })
-        ]);
-      })));
-      return;
+      /* Page d'un client avec un seul événement ouvert : le formulaire s'affiche directement */
+      if (!(INLINE && res.data.length === 1)) {
+        app.replaceChildren(h('div', { class: 'ev-list' }, res.data.map(function (ev) {
+          var min = Math.min.apply(null, ev.ticket_types.map(function (t) { return t.price_htg; }));
+          var qs = '?e=' + encodeURIComponent(ev.slug);
+          return h('article', { class: 'ev-card' }, [
+            h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
+            h('h2', { text: ev.title }), h('p', { class: 'lead', text: ev.venue || '' }),
+            h('p', { class: 'ev-price', text: min === 0 ? L.free : (EN ? 'From ' : 'À partir de ') + money(min) }),
+            h('a', { class: 'btn btn-gold', href: INLINE ? location.pathname + qs + '#inscription' : url((EN ? 'en/tickets/' : 'billetterie/') + qs), text: min === 0 ? L.register : L.buy })
+          ]);
+        })));
+        return;
+      }
     }
     var ev = res.data[0];
+    /* Sur la page d'un client, on n'affiche que ses propres événements */
+    if (ev && orgSlug && !(ev.organizations && ev.organizations.slug === orgSlug)) ev = null;
     if (!ev) return msg(app, L.notFound, 'err');
-    document.title = ev.title + ' — BiZ Insider';
+    if (!INLINE) document.title = ev.title + ' — BiZ Insider';
     var left = {};
     if (preview) ev.ticket_types.forEach(function (t) { left[t.id] = t.seats_left; });
     else { var av = await sb.rpc('event_availability', { p_slug: ev.slug }); (av.data || []).forEach(function (r) { left[r.ticket_type_id] = r.seats_left; }); }
@@ -125,7 +136,8 @@
     var totalEl = h('b', { class: 'total' });
     var step1 = h('li');
     var qty = h('select', { name: 'qty', id: 'qty' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return h('option', { value: n, text: String(n) }); }));
-    var typeBox = h('div', { class: 'tt-list', role: 'radiogroup', 'aria-label': L.chooseType }, types.map(function (t, i) {
+    var chooseLabel = CHOOSE || L.chooseType;
+    var typeBox = h('div', { class: 'tt-list', role: 'radiogroup', 'aria-label': chooseLabel }, types.map(function (t, i) {
       var n = left[t.id] || 0;
       return h('label', { class: 'tt' + (n <= 0 ? ' tt-out' : '') }, [
         h('input', { type: 'radio', name: 'tt', value: t.id, 'data-price': t.price_htg, checked: i === 0 && n > 0, disabled: n <= 0 }),
@@ -142,7 +154,7 @@
     function update() {
       renderQuestions();
       var free = isFree();
-      if (payBox) { payBox.hidden = free; payRow.hidden = free; proofRow.hidden = free; form.ref.required = !free; $('button[type=submit]', form).textContent = free ? L.sendFree : L.submit; freeNote.hidden = !free; }
+      if (payBox) { payBox.hidden = free; payRow.hidden = free; proofRow.hidden = free; form.ref.required = !free; $('button[type=submit]', form).textContent = free ? L.sendFree : L.submit; freeNote.hidden = !free; totalLine.hidden = SINGLE && free; }
       var sel = $('input[name=tt]:checked', typeBox);
       var amt = sel ? Number(sel.getAttribute('data-price')) * Number(qty.value) : 0;
       totalEl.textContent = money(amt);
@@ -213,29 +225,31 @@
     });
 
     var freeNote = h('p', { class: 'pay free', text: L.freeNote, hidden: true });
+    var totalLine = h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]);
     var lg = ev.organizations && ev.organizations.logo_url;
-    app.replaceChildren(
-      preview
-        ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
-        : h('a', { class: 'dark-link back', href: './', text: L.back }),
-      h('div', { class: 'shop' }, [
-        h('div', { class: 'shop-info' }, [
-          h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
-          h('h1', { class: 'ev-title', text: ev.title }),
-          h('p', { class: 'lead', text: ev.venue || '' }),
-          h('p', { class: 'organizer' }, [lg ? h('img', { src: url(lg), alt: '', width: 40, height: 40 }) : null, L.organizer + org]),
-          ev.description ? h('p', { text: ev.description }) : null
-        ]),
-        h('div', { class: 'shop-buy' }, [
-          h('h2', { text: L.chooseType }), typeBox,
-          h('label', { class: 'qty' }, [L.qty, qty]),
-          h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]),
-          payBox = h('div', { class: 'pay' }, [h('h3', { text: L.payTitle }), h('ol', null, [step1, h('li', { text: L.payStep2 }), h('li', { text: L.payStep3 })])]),
-          freeNote,
-          form
-        ])
+    /* En haut : bandeau d'aperçu, ou lien de retour vers la liste (inutile quand le formulaire est intégré à la page) */
+    var top = preview
+      ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
+      : (INLINE && listed ? null : h('a', { class: 'dark-link back', href: INLINE ? location.pathname + '#inscription' : './', text: L.back }));
+    var shop = h('div', { class: 'shop' }, [
+      h('div', { class: 'shop-info' }, [
+        h('span', { class: 'eyebrow', text: when(ev.starts_at) }),
+        h(INLINE ? 'h3' : 'h1', { class: 'ev-title', text: ev.title }),
+        h('p', { class: 'lead', text: ev.venue || '' }),
+        h('p', { class: 'organizer' }, [lg ? h('img', { src: url(lg), alt: '', width: 40, height: 40 }) : null, L.organizer + org]),
+        ev.description ? h('p', { text: ev.description }) : null
+      ]),
+      h('div', { class: 'shop-buy' }, [
+        h(INLINE ? 'h3' : 'h2', { class: 'shop-h', text: chooseLabel }), typeBox,
+        h('label', { class: 'qty', hidden: SINGLE }, [L.qty, qty]),
+        totalLine,
+        payBox = h('div', { class: 'pay' }, [h(INLINE ? 'h4' : 'h3', { text: L.payTitle }), h('ol', null, [step1, h('li', { text: L.payStep2 }), h('li', { text: L.payStep3 })])]),
+        freeNote,
+        form
       ])
-    );
+    ]);
+    /* replaceChildren écrirait « null » pour un élément absent : on ne lui passe que des éléments */
+    app.replaceChildren.apply(app, [top, shop].filter(Boolean));
     update();
   }
 
