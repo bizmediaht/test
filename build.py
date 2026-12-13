@@ -877,7 +877,12 @@ CLIENTS = {
             vol_soon="Les candidatures de bénévoles ouvriront bientôt.",
             # Chapitre 4 : la 2e édition (textes proposés par BiZ, à valider avec le client)
             ed_ey="Chapitre 4 · Édition 2027", ed_h2=("Et ce n’était", "que le début."),
-            ed_lead="Les 29 et 30 janvier 2027, le Cap Talent Lab revient à Cap-Haïtien. Plus grand : des keynote speakers et six ateliers pratiques pour prendre une longueur d’avance.",
+            ed_lead="Les 29 et 30 janvier 2027, le Cap Talent Lab revient à Cap-Haïtien, en plus grand : des keynote speakers, six ateliers pratiques, beaucoup de networking et encore plus d’entretiens avec de grandes entreprises de différents secteurs.",
+            ed_hl_label="Au programme de l’édition 2027",
+            ed_hl=[("micro", "Keynote speakers", "Des personnalités inspirantes prennent la parole."),
+                   ("livre", "6 ateliers pratiques", "Des compétences concrètes, utiles tout de suite."),
+                   ("reseau", "Networking", "De nombreux moments pour échanger et élargir votre réseau."),
+                   ("mallette", "Entretiens", "Plus d’entretiens avec de grandes entreprises de différents secteurs.")],
             ed_date="29 – 30 janvier 2027 · Cap-Haïtien",
             key_h3="Des keynote speakers", key_lead="Des personnalités inspirantes du monde professionnel prendront la parole. Les noms seront dévoilés très bientôt.",
             key_soon="Bientôt dévoilé", key_role="Keynote speaker · 2027",
@@ -946,7 +951,12 @@ CLIENTS = {
                      "If your application is accepted, you receive your badge with a QR code"],
             vol_soon="Volunteer applications open soon.",
             ed_ey="Chapter 4 · 2027 edition", ed_h2=("And that was", "only the beginning."),
-            ed_lead="On January 29 and 30, 2027, Cap Talent Lab returns to Cap-Haïtien. Bigger: keynote speakers and six hands-on workshops to give you a head start.",
+            ed_lead="On January 29 and 30, 2027, Cap Talent Lab returns to Cap-Haïtien, bigger than ever: keynote speakers, six hands-on workshops, plenty of networking and even more interviews with major companies from different sectors.",
+            ed_hl_label="On the 2027 programme",
+            ed_hl=[("micro", "Keynote speakers", "Inspiring figures take the stage."),
+                   ("livre", "6 hands-on workshops", "Concrete skills you can use right away."),
+                   ("reseau", "Networking", "Plenty of moments to connect and grow your network."),
+                   ("mallette", "Interviews", "More interviews with major companies from different sectors.")],
             ed_date="January 29 – 30, 2027 · Cap-Haïtien",
             key_h3="Keynote speakers", key_lead="Inspiring figures from the professional world will take the stage. Names will be revealed very soon.",
             key_soon="Revealed soon", key_role="Keynote speaker · 2027",
@@ -975,6 +985,9 @@ CT_ICONS = {
     "courbe": '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     "mallette": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
     "bulle": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
+    "micro": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+    "livre": '<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',
+    "reseau": '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M11 7.2l-4.7 8.6M13 7.2l4.7 8.6M7.5 18h9"/>',
     "personne": '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 }
 def ct_icon(name, size=28):
@@ -1049,13 +1062,16 @@ def client_page(slug):
         if "ws" in k:
             speakers = "".join(f'<li class="ct-key"><span class="ct-key-ph">{ct_icon("personne", 56)}</span>'
                                f'<b>{e(k["key_soon"])}</b><span>{e(k["key_role"])}</span></li>' for _ in range(3))
+            highlights = "".join(f'<li><span class="ct-hl-ico">{ct_icon(ico, 26)}</span><b>{e(t)}</b><span>{e(d)}</span></li>'
+                                 for ico, t, d in k["ed_hl"])
             shops = "".join(f'<li class="ct-ws reveal"><span class="ct-ws-n" aria-hidden="true">{i:02d}</span>'
                             f'<span class="ct-ws-ico">{ct_icon(ico)}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
                             for i, (ico, t, d) in enumerate(k["ws"], 1))
             edition = (f'<section class="ct-sec ct-turn" id="edition-2027"><span class="ct-turn-year" aria-hidden="true">2027</span>'
                        f'<div class="ct-turn-in reveal"><p class="ct-eyebrow">{e(k["ed_ey"])}</p>'
                        f'<h2>{e(k["ed_h2"][0])} <span class="ac">{e(k["ed_h2"][1])}</span></h2>'
-                       f'<p class="ct-turn-date">{e(k["ed_date"])}</p><p class="ct-lead">{e(k["ed_lead"])}</p></div>'
+                       f'<p class="ct-turn-date">{e(k["ed_date"])}</p><p class="ct-lead">{e(k["ed_lead"])}</p>'
+                       f'<ul class="ct-hl" aria-label="{e(k["ed_hl_label"])}">{highlights}</ul></div>'
                        f'<div class="ct-keys reveal"><h3>{e(k["key_h3"])}</h3><p>{e(k["key_lead"])}</p><ul>{speakers}</ul></div></section>\n'
                        f'<section class="ct-sec ct-wsec" id="ateliers"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["ws_ey"])}</p>'
                        f'<h2>{e(k["ws_h2"])}</h2><p class="ct-lead">{e(k["ws_lead"])}</p></div><ol class="ct-ws-grid">{shops}</ol>'

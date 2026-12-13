@@ -319,3 +319,12 @@ img.ct-logo-box{padding:8px 12px}
   .ct-ws-cta .ct-btn{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){.ct-ws:hover{transform:none}}
+/* Les 4 temps forts de l'édition 2027 */
+.ct-hl{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:40px;max-width:1180px}
+.ct-hl li{display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;padding:22px 20px 24px}
+.ct-hl-ico{display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:12px;background:var(--accent);color:var(--navy);margin-bottom:10px}
+.ct-hl li:nth-child(even) .ct-hl-ico{background:var(--sky)}
+.ct-hl b{font-family:var(--font-d);font-size:19px;color:#fff;line-height:1.2}
+.ct-hl li>span:last-child{font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.78)}
+@media (max-width:980px){.ct-hl{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.ct-hl{gap:10px;margin-top:30px}.ct-hl li{padding:16px 14px 18px;border-radius:14px}.ct-hl-ico{width:42px;height:42px;margin-bottom:6px}.ct-hl b{font-size:16px}.ct-hl li>span:last-child{font-size:13px}}
