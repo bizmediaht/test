@@ -421,3 +421,17 @@ img.ct-logo-box{padding:8px 12px}
 .wz-recap .rc-sess li b{color:var(--accent-dk);font-family:var(--font-d);margin-right:8px}
 @media (max-width:640px){.wz-recap dl{grid-template-columns:1fr 1fr}}
 @media (max-width:380px){.wz-recap dl{grid-template-columns:1fr}}
+/* ---- Reprendre une réservation commencée ---- */
+.draft-pop{position:fixed;z-index:180;right:24px;bottom:24px;width:min(380px,calc(100vw - 32px));background:#fff;border-radius:18px;padding:20px 20px 16px;box-shadow:0 24px 60px -18px rgba(0,37,72,.45),0 0 0 1px rgba(0,37,72,.06);transform:translateY(24px);opacity:0;transition:transform .3s ease,opacity .3s ease}
+.draft-pop.in{transform:none;opacity:1}
+.draft-pop h2{font-family:var(--font-d);font-size:19px;line-height:1.25;color:var(--navy);margin:2px 28px 6px 0}
+.dp-ey{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-dk)}
+.dp-t{font-size:14px;line-height:1.5;color:var(--ink)}
+.dp-bar{height:6px;border-radius:99px;background:var(--line-soft);overflow:hidden;margin:12px 0 14px}
+.dp-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--sky));border-radius:99px}
+.dp-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dp-actions .btn{flex:1;justify-content:center;min-height:46px}
+.dp-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border:none;background:none;font-size:24px;line-height:1;color:var(--gray);cursor:pointer;border-radius:8px}
+.dp-x:hover{background:var(--pale);color:var(--navy)}
+@media (max-width:640px){.draft-pop{right:16px;left:16px;bottom:16px;width:auto}}
+@media (prefers-reduced-motion:reduce){.draft-pop{transition:none}}

@@ -67,6 +67,10 @@
       toConfirm: 'Pour confirmer votre place', confirmText: function (amt, m, num, by) { return 'Envoyez ' + amt + ' par ' + m + ' au ' + num + (by ? ' avant le ' + by : '') + ', puis indiquez le numéro de transaction sur cette page.'; },
       paidNow: 'J’ai payé : indiquer ma transaction', close: 'Fermer',
       payWithin: function (n) { return 'Vous avez ' + n + ' heures pour payer ; passé ce délai, la réservation est annulée.'; }, payBy: 'À payer avant le ',
+      draftAlmost: 'Réservation presque terminée', draftOngoing: 'Réservation en cours',
+      draftTitle: function (n) { return n ? n + ', terminez votre réservation en 1 minute' : 'Terminez votre réservation en 1 minute'; },
+      draftText: function (t, n) { return 'Vos informations pour « ' + t + ' » sont gardées sur cet appareil. ' + (n <= 1 ? 'Il ne reste que la confirmation.' : 'Il reste ' + n + ' étapes.'); },
+      draftResume: 'Reprendre ma réservation', draftRestart: 'Recommencer',
       next: 'Continuer', back2: '← Retour', edit: 'Modifier mes informations', recapTitle: 'Vérifiez avant d’envoyer',
       stepOf: function (i, n) { return 'Étape ' + i + ' sur ' + n; }, steps: { you: 'Vos coordonnées', profile: 'Votre profil', sessions: 'Vos ateliers', confirm: 'Confirmation' },
       pickUpTo: function (m) { return 'Choisissez jusqu’à ' + m + ' réponses'; }, chosen: function (n, m) { return n + ' sur ' + m + ' choisi' + (n > 1 ? 's' : ''); },
@@ -116,6 +120,10 @@
       toConfirm: 'To confirm your place', confirmText: function (amt, m, num, by) { return 'Send ' + amt + ' by ' + m + ' to ' + num + (by ? ' before ' + by : '') + ', then enter the transaction number on this page.'; },
       paidNow: 'I have paid: enter my transaction', close: 'Close',
       payWithin: function (n) { return 'You have ' + n + ' hours to pay; after that, the booking is cancelled.'; }, payBy: 'Pay before ',
+      draftAlmost: 'Booking almost done', draftOngoing: 'Booking in progress',
+      draftTitle: function (n) { return n ? n + ', finish your booking in 1 minute' : 'Finish your booking in 1 minute'; },
+      draftText: function (t, n) { return 'Your details for “' + t + '” are kept on this device. ' + (n <= 1 ? 'Only the confirmation is left.' : n + ' steps left.'); },
+      draftResume: 'Resume my booking', draftRestart: 'Start over',
       next: 'Continue', back2: '← Back', edit: 'Edit my details', recapTitle: 'Check before sending',
       stepOf: function (i, n) { return 'Step ' + i + ' of ' + n; }, steps: { you: 'Your details', profile: 'Your profile', sessions: 'Your workshops', confirm: 'Confirmation' },
       pickUpTo: function (m) { return 'Choose up to ' + m + ' answers'; }, chosen: function (n, m) { return n + ' of ' + m + ' chosen'; },
@@ -256,10 +264,36 @@
       if (!sub.length) return msg(m, m.getAttribute('data-soon') || L.noEventsOrg);
       renderShop(m, sub, ctx, i === 0);
     });
+    setTimeout(draftPrompt, 1500);
   }
 
   /* Affiche dans `app` le formulaire d'inscription pour les types donnés d'un événement.
      `header` : montre aussi le bandeau d'aperçu (ou le lien de retour) et la présentation de l'événement. */
+  /* Réservations commencées sur cet appareil : une petite fenêtre propose de reprendre (une fois par visite) */
+  var DRAFTS = [];
+  function draftPrompt() {
+    if (!DRAFTS.length) return;
+    try { if (sessionStorage.getItem('biz-draft-shown')) return; sessionStorage.setItem('biz-draft-shown', '1'); } catch (e) {}
+    var d = DRAFTS.sort(function (a, b) { return a.left - b.left; })[0];
+    var first = String(d.draft.name || '').split(/\s+/)[0];
+    var done = Math.round(100 * Math.min(d.draft.step || 0, (d.draft.steps || 4) - 1) / (d.draft.steps || 4));
+    var box = h('aside', { class: 'draft-pop', role: 'dialog', 'aria-labelledby': 'dp-h' });
+    function close() { box.classList.remove('in'); setTimeout(function () { box.remove(); }, 300); }
+    box.append(
+      h('button', { class: 'dp-x', type: 'button', 'aria-label': L.close, text: '×', onclick: close }),
+      h('p', { class: 'dp-ey', text: d.left <= 1 ? L.draftAlmost : L.draftOngoing }),
+      h('h2', { id: 'dp-h', text: L.draftTitle(first) }),
+      h('p', { class: 'dp-t', text: L.draftText(d.title, d.left) }),
+      h('div', { class: 'dp-bar', 'aria-hidden': 'true' }, [h('i', { style: 'width:' + Math.max(done, 12) + '%' })]),
+      h('div', { class: 'dp-actions' }, [
+        h('button', { class: 'btn btn-gold', type: 'button', text: L.draftResume, onclick: function () { close(); d.resume(); } }),
+        h('button', { class: 'linkbtn dark', type: 'button', text: L.draftRestart, onclick: function () { close(); d.clear(); } })
+      ])
+    );
+    document.body.append(box);
+    requestAnimationFrame(function () { box.classList.add('in'); });
+  }
+
   function renderShop(app, types, ctx, header) {
     var ev = ctx.ev, left = ctx.left, preview = ctx.preview;
     var rname = 'tt' + (++shopSeq);                 // un groupe de boutons radio par formulaire
@@ -375,6 +409,7 @@
         })));
       })).concat([sInfo]));
       sBox.hidden = false;
+      applyDraftSessions();
       updateSessInfo();
     }
     sBox.addEventListener('change', updateSessInfo);
@@ -436,6 +471,7 @@
     }
     function wzShow(i, scroll) {
       wz.i = i; wzErr.replaceChildren();
+      if (scroll) queueSave();
       steps.forEach(function (st) { st.hidden = wz.on ? st !== wz.list[i] : wz.list.indexOf(st) < 0; });
       wzHead.hidden = !wz.on; wzNav.hidden = !wz.on;
       if (!wz.on) { recap.hidden = true; return; }
@@ -491,6 +527,58 @@
       kids.push(h('button', { class: 'linkbtn dark', type: 'button', text: L.edit, onclick: function () { wzShow(0, true); } }));
       recap.replaceChildren.apply(recap, kids);
     }
+    /* ---- Brouillon : ce qui est saisi est gardé dans ce navigateur (14 jours) pour reprendre plus tard ---- */
+    var draftKey = 'biz-draft:' + ev.id + ':' + types.map(function (x) { return x.key || x.id; }).join(','), draft = null, draftSessions = null;
+    function readDraft() {
+      try { var d = JSON.parse(localStorage.getItem(draftKey) || 'null'); return d && Date.now() - d.at < 14 * 864e5 ? d : null; } catch (e) { return null; }
+    }
+    function saveDraft() {
+      if (preview) return;
+      var a = answers(), data = { at: Date.now(), type: (current() || {}).id, step: wz.i, steps: wz.list.length, name: form.name.value.trim(), phone: form.phone.value.trim(),
+        email: form.email.value.trim(), answers: a, sessions: chosenSessions() };
+      if (!data.name && !data.phone && !Object.keys(a).length) return clearDraft();
+      try { localStorage.setItem(draftKey, JSON.stringify(data)); } catch (e) {}
+    }
+    function clearDraft() { try { localStorage.removeItem(draftKey); } catch (e) {} }
+    var saveTimer = null;
+    function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 400); }
+    function applyDraftSessions() {
+      if (!draftSessions) return;
+      draftSessions.forEach(function (id) { var i = sBox.querySelector('input[value="' + id + '"]'); if (i && !i.disabled) i.checked = true; });
+      draftSessions = null;
+    }
+    function fillFromDraft(d) {
+      if (d.type) { var r = typeBox.querySelector('input[value="' + d.type + '"]'); if (r && !r.disabled) { r.checked = true; update(); } }
+      form.name.value = d.name || ''; form.phone.value = d.phone || ''; form.email.value = d.email || '';
+      currentQuestions().forEach(function (qq) {
+        var v = (d.answers || {})[qq.id]; if (!v) return;
+        var els = form.querySelectorAll('[name="q_' + qq.id + '"]');
+        if (qq.type === 'multi') {
+          var vals = v.split(' · ');
+          Array.prototype.forEach.call(els, function (i) { i.checked = vals.indexOf(i.value) >= 0; });
+          var box = els[0] && els[0].closest('.chips'); if (box) box.dispatchEvent(new Event('change'));
+        } else if (els.length && els[0].type === 'radio') Array.prototype.forEach.call(els, function (i) { i.checked = i.value === v; });
+        else if (els[0]) els[0].value = v;
+      });
+      draftSessions = d.sessions || [];
+      if (sBox.querySelector('.sess-slot')) { applyDraftSessions(); updateSessInfo(); }
+    }
+    function initDraft() {
+      draft = readDraft();
+      form.addEventListener('input', queueSave); form.addEventListener('change', queueSave);
+      if (!draft) return;
+      fillFromDraft(draft);
+      var left = Math.max(1, (draft.steps || wz.list.length) - (draft.step || 0));
+      DRAFTS.push({ draft: draft, left: left, title: ev.title.split(/\s+[—–-]\s+/)[0], resume: function () {
+        app.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        setTimeout(function () { scrollBy(0, -90); wzShow(Math.min(draft.step || 0, wz.list.length - 1), false); }, 450);
+      }, clear: function () {
+        clearDraft(); form.reset(); draftSessions = null;
+        Array.prototype.forEach.call(form.querySelectorAll('.chips input'), function (i) { i.disabled = false; });
+        Array.prototype.forEach.call(sBox.querySelectorAll('.sess-none input'), function (i) { i.checked = true; });
+        updateSessInfo(); wzShow(0, false);
+      } });
+    }
     nextBtn.addEventListener('click', function () { if (stepValid(wz.list[wz.i])) wzShow(wz.i + 1, true); });
     backBtn.addEventListener('click', function () { wzShow(wz.i - 1, true); });
     form.addEventListener('submit', async function (e) {
@@ -525,6 +613,7 @@
           p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers(), p_sessions: sessions
         });
         if (r.error) throw r.error;
+        clearDraft();
         location.href = url((EN ? 'en/tickets/order/' : 'billetterie/commande/') + '?t=' + r.data + (later ? '&new=1' : ''));
       } catch (err) {
         msg(status, errText(err), 'err'); submitBtn.disabled = false; submitBtn.textContent = submitLabel();
@@ -583,6 +672,7 @@
     /* replaceChildren écrirait « null » pour un élément absent : on ne lui passe que des éléments */
     app.replaceChildren.apply(app, [top, shop].filter(Boolean));
     update();
+    initDraft();
   }
 
   /* ---------- Suivi de commande ---------- */
