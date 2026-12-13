@@ -149,7 +149,7 @@
     async function render() {
       tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-s') === state.status)); });
       list.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
-      var all = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
+      var all = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, pay_by, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
       var tk = await sb.from('tickets').select('order_id, code, checked_in_at').eq('event_id', state.event);
       if (all.error) { list.replaceChildren(h('p', { class: 'note err', text: all.error.message })); return; }
       var byOrder = {}; (tk.data || []).forEach(function (t) { (byOrder[t.order_id] = byOrder[t.order_id] || []).push(t); });
@@ -446,7 +446,7 @@
         h('span', { text: o.quantity + ' × ' + o.ticket_types.name + (review && o.amount_htg === 0 ? '' : ' · ' + money(o.amount_htg)) }),
         review && o.amount_htg === 0
           ? h('span', { class: 'oc-pay', text: 'Sur candidature' })
-          : !o.payment_method ? h('span', { class: 'oc-pay oc-unpaid', text: 'Réservation · paiement pas encore envoyé' })
+          : !o.payment_method ? h('span', { class: 'oc-pay oc-unpaid', text: 'Réservation · paiement pas encore envoyé' + (o.pay_by && o.status === 'pending' ? ' · délai : ' + when(o.pay_by) : '') })
           : h('span', { class: 'oc-pay' }, [o.payment_method + ' · Réf. ', h('b', { text: o.payment_ref || '—' })]),
         h('span', { class: 'oc-meta', text: o.buyer_phone + ' · ' + when(o.created_at) }),
         qs.length ? h('dl', { class: 'oc-answers' }, qs.map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,

@@ -364,3 +364,5 @@ img.ct-logo-box{padding:8px 12px}
 .sess-info ul{margin:6px 0 4px 18px}
 .sess-info p{font-size:13px;color:var(--ink)}
 .ct-dark .sess-info{color:var(--navy)}
+.px{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.px-htg{font-size:.72em;font-weight:500;color:var(--gray)}

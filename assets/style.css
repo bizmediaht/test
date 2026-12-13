@@ -668,3 +668,6 @@ body.adm:not(.manager) .only-manager{display:none}
 .ses-bar{height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin-top:4px}
 .ses-bar i{display:block;height:100%;background:#2563eb;border-radius:99px}
 .oc-unpaid{color:#b45309;font-weight:700}
+.px{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.px-htg{font-size:.72em;font-weight:500;color:#64748b}
+.pay-by{font-weight:700;color:#b45309;margin:0}

@@ -61,6 +61,7 @@
       closedNow: 'Fermé au public pour l’instant',
       /* Billet confirmé : le garder sous la main jusqu'au jour de l'événement */
       keepHint: 'Gardez ce lien ou faites une capture d’écran du QR code : il vous sera demandé à l’entrée.',
+      payWithin: function (n) { return 'Vous avez ' + n + ' heures pour payer ; passé ce délai, la réservation est annulée.'; }, payBy: 'À payer avant le ',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
       reservedTitle: 'Réservation enregistrée — en attente de paiement',
       reservedText: function (amt, m, num) { return 'Votre place est réservée. Pour la confirmer, envoyez ' + amt + ' par ' + m + ' au ' + num + ', puis indiquez ci-dessous le numéro de transaction reçu par SMS. Votre billet apparaîtra sur cette page dès que le paiement est vérifié.'; },
@@ -99,6 +100,7 @@
       pickEvent: 'First choose an event in the registration section.',
       closedNow: 'Not open to the public yet',
       keepHint: 'Keep this link or take a screenshot of the QR code: you will be asked for it at the entrance.',
+      payWithin: function (n) { return 'You have ' + n + ' hours to pay; after that, the booking is cancelled.'; }, payBy: 'Pay before ',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
       reservedTitle: 'Booking saved — awaiting payment',
       reservedText: function (amt, m, num) { return 'Your place is booked. To confirm it, send ' + amt + ' by ' + m + ' to ' + num + ', then enter below the transaction number you received by SMS. Your ticket will appear on this page once the payment is verified.'; },
@@ -122,6 +124,12 @@
     (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return el;
   }
+  function usd(n) { return EN ? 'US$' + n : new Intl.NumberFormat('fr-FR').format(n) + '\u00a0$ US'; }
+  /* Prix affiché : en dollars américains quand le type en a un (le montant en gourdes reste visible, en petit) */
+  function priceNode(usdAmt, htg) {
+    return usdAmt ? h('span', { class: 'px' }, [usd(usdAmt), h('small', { class: 'px-htg', text: money(htg) })]) : document.createTextNode(money(htg));
+  }
+  function priceText(usdAmt, htg) { return usdAmt ? usd(usdAmt) + ' (' + money(htg) + ')' : money(htg); }
   function money(n) { return n === 0 ? L.free : new Intl.NumberFormat(EN ? 'en-US' : 'fr-FR').format(n) + L.htg; }
   function when(d) {
     return new Intl.DateTimeFormat(EN ? 'en-US' : 'fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Port-au-Prince' }).format(new Date(d));
@@ -176,7 +184,7 @@
     }
     say(L.loading);
     var slug = param('e') || body.getAttribute('data-event');   // page d'un organisateur : l'événement choisi par la page
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later, price_usd, pay_hours)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
     /* Liste publique de la billetterie BiZ : seulement les événements qui acceptent d'y figurer */
@@ -250,7 +258,7 @@
         h('input', { type: 'radio', name: rname, value: t.id, 'data-key': t.key || null, checked: i === 0 && n > 0, disabled: n <= 0, hidden: one }),
         h('span', { class: 'tt-main' }, [h('b', { text: t.name }), h('small', { text: t.description || '' })]),
         h('span', { class: 'tt-side' }, [
-          h('b', { text: review && t.price_htg === 0 ? L.onApplication : money(t.price_htg) }),
+          review && t.price_htg === 0 ? h('b', { text: L.onApplication }) : h('b', null, [priceNode(t.price_usd, t.price_htg)]),
           h('small', { text: [review && n > 0 ? '' : L.seatsLeft(n), preview && !isOpen(t) ? L.closedNow : ''].filter(Boolean).join(' · ') })
         ])
       ]);
@@ -404,9 +412,10 @@
       freeNote.hidden = !(free && !review); applyNote.hidden = !review;
       totalLine.hidden = free && (SINGLE || review);
       submitBtn.textContent = submitLabel();
-      var amt = t ? t.price_htg * Number(qty.value) : 0;
-      totalEl.textContent = money(amt);
-      step1.textContent = L.payStep1(money(amt), methods.join(' / '), ev.payment_number);
+      var amt = t ? t.price_htg * Number(qty.value) : 0, amtUsd = t && t.price_usd ? t.price_usd * Number(qty.value) : 0;
+      totalEl.replaceChildren(priceNode(amtUsd, amt));
+      step1.textContent = L.payStep1(priceText(amtUsd, amt), methods.join(' / '), ev.payment_number);
+      laterNote.textContent = L.laterNote + (t && t.pay_hours ? ' ' + L.payWithin(t.pay_hours) : '');
     }
     typeBox.addEventListener('change', update); qty.addEventListener('change', update);
 
@@ -461,7 +470,7 @@
       h('dl', { class: 'meta' }, [
         h('div', null, [h('dt', { text: L.holder }), h('dd', { text: o.buyer_name })]),
         h('div', null, [h('dt', { text: L.type }), h('dd', { text: o.quantity + ' × ' + o.ticket_type })]),
-        review && o.amount_htg === 0 ? null : h('div', null, [h('dt', { text: L.amount }), h('dd', { text: money(o.amount_htg) })]),
+        review && o.amount_htg === 0 ? null : h('div', null, [h('dt', { text: L.amount }), h('dd', null, [priceNode(o.amount_usd, o.amount_htg)])]),
         h('div', null, [h('dt', { text: L.date }), h('dd', { text: whenEvent(o.event) })])
       ])
     ];
@@ -495,7 +504,8 @@
           location.reload();
         } catch (err) { msg(pst, errText(err), 'err'); pbtn.disabled = false; pbtn.textContent = L.paySend; }
       });
-      kids.push(h('p', { class: 'lead', text: L.reservedText(money(o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '') }));
+      kids.push(h('p', { class: 'lead', text: L.reservedText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '') }));
+      if (o.pay_by) kids.push(h('p', { class: 'pay-by', text: L.payBy + when(o.pay_by) }));
       kids.push(pf);
       kids.push(h('p', { class: 'note', text: L.keepLink }));
       kids.push(h('div', { class: 'actions' }, [
