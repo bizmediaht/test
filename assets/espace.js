@@ -70,7 +70,14 @@
     if (b && f.format(a) !== f.format(b)) { try { return f.formatRange(a, b); } catch (_) { return f.format(a) + ' – ' + f.format(b); } }
     return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: TZ }).format(a);
   }
-  function canEdit() { return ACCESS.superadmin || (ORG && ORG.role === 'owner'); }
+  var SHARED = { id: '__shared', name: 'Événements partagés avec moi', role: 'shared' };
+  function canEdit() { return ACCESS.superadmin || (ORG && ORG.role === 'owner'); }   // créer un événement dans l'organisation choisie
+  function canEditEvent(ev) {   // modifier cet événement : équipe BiZ, responsable de l'organisation, ou responsable de l'événement
+    if (ACCESS.superadmin) return true;
+    if (ACCESS.orgs.some(function (o) { return o.id === ev.org_id && o.role === 'owner'; })) return true;
+    return ACCESS.events.some(function (e) { return e.id === ev.id && e.role === 'owner'; });
+  }
+  function choices() { return ACCESS.orgs.concat(ACCESS.events.length ? [SHARED] : []); }
 
   /* ---------- Modèles de types d'inscription (formulaires prêts à l'emploi) ---------- */
   var OPT_STATUT = ['Étudiant', 'Jeune diplômé', 'Professionnel en poste', 'En recherche d’emploi', 'Entrepreneur', 'Autre'];
@@ -107,11 +114,12 @@
     }
     var a = await sb.rpc('my_access');
     ACCESS = a.data || { orgs: [] };
+    ACCESS.events = ACCESS.events || [];
     $('#who').replaceChildren(
       h('a', { class: 'linkbtn', href: ROOT + 'admin/', text: 'Inscriptions' }), ' · ',
       s.data.session.user.email + ' · ',
       h('button', { class: 'linkbtn', type: 'button', text: 'Déconnexion', onclick: async function () { await sb.auth.signOut(); location.href = ROOT + 'admin/'; } }));
-    if (!ACCESS.superadmin && !ACCESS.orgs.length) {
+    if (!ACCESS.superadmin && !ACCESS.orgs.length && !ACCESS.events.length) {
       app.replaceChildren(h('div', { class: 'panel' }, [h('h1', { class: 'ev-title', text: 'Compte non autorisé' }),
         h('p', { class: 'lead', text: 'Ce compte n’est rattaché à aucun organisateur. Demandez à BiZ Insider de vous ajouter.' })]));
       return;
@@ -122,14 +130,14 @@
 
   function pickOrg() {
     var want = sessionStorage.getItem('espace-org');
-    ORG = ACCESS.orgs.filter(function (o) { return o.id === want; })[0] || ACCESS.orgs[0] || null;
+    ORG = choices().filter(function (o) { return o.id === want; })[0] || choices()[0] || null;
   }
 
   function topBar(extra) {
     var kids = [];
-    if (ACCESS.orgs.length > 1) {
+    if (choices().length > 1) {
       var sel = h('select', { 'aria-label': 'Organisateur', onchange: function () { sessionStorage.setItem('espace-org', sel.value); location.hash = ''; route(); } },
-        ACCESS.orgs.map(function (o) { return h('option', { value: o.id, selected: ORG && o.id === ORG.id, text: o.name }); }));
+        choices().map(function (o) { return h('option', { value: o.id, selected: ORG && o.id === ORG.id, text: o.name }); }));
       kids.push(sel);
     } else if (ORG) kids.push(h('b', { class: 'ev-title', text: ORG.name }));
     var acts = h('div', { class: 'actions' }, extra || []);
@@ -139,7 +147,7 @@
   }
 
   function route() {
-    try { pickOrg(); } catch (_) { ORG = ACCESS.orgs[0]; }
+    try { pickOrg(); } catch (_) { ORG = choices()[0]; }
     var hsh = location.hash.slice(1);
     if (hsh === 'organisateurs' && ACCESS.superadmin) return orgsView();
     if (hsh === 'nouveau') return newEventView();
@@ -152,21 +160,23 @@
   async function listView() {
     if (!ORG) { app.replaceChildren(topBar(), h('p', { class: 'note', text: 'Aucun organisateur. Créez-en un dans « Organisateurs ».' })); return; }
     app.replaceChildren(topBar(canEdit() ? [h('a', { class: 'btn btn-gold', href: '#nouveau', text: '+ Nouvel événement' })] : []), h('p', { class: 'note', text: 'Chargement…' }));
-    var r = await sb.from('events').select('id, slug, title, venue, starts_at, ends_at, is_published, is_listed, preview_token, ticket_types(id, name, is_open, capacity)').eq('org_id', ORG.id).order('starts_at', { ascending: false });
+    var q = sb.from('events').select('id, org_id, slug, title, venue, starts_at, ends_at, is_published, is_listed, preview_token, organizations(name), ticket_types(id, name, is_open, capacity)').order('starts_at', { ascending: false });
+    q = ORG.id === SHARED.id ? q.in('id', ACCESS.events.map(function (e) { return e.id; })) : q.eq('org_id', ORG.id);
+    var r = await q;
     if (r.error) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: errText(r.error) })); return; }
     var list = h('div', { class: 'orders' });
-    if (!canEdit()) list.appendChild(h('p', { class: 'note', text: 'Vous pouvez consulter ces événements. Seul un responsable de l’organisation peut les modifier.' }));
+    if (!canEdit() && ORG.id !== SHARED.id) list.appendChild(h('p', { class: 'note', text: 'Vous pouvez consulter ces événements. Seul un responsable de l’organisation peut les modifier.' }));
     if (!r.data.length) list.appendChild(h('p', { class: 'note', text: 'Pas encore d’événement. Cliquez sur « Nouvel événement » pour commencer.' }));
     r.data.forEach(function (ev) {
       var open = ev.ticket_types.filter(function (t) { return t.is_open; }).map(function (t) { return t.name; });
       list.appendChild(h('article', { class: 'oc ' + (ev.is_published ? 'oc-paid' : 'oc-pending') }, [
         h('div', { class: 'oc-main' }, [
-          h('b', { class: 'oc-name', text: ev.title }),
+          h('b', { class: 'oc-name', text: ev.title + (ORG.id === SHARED.id && ev.organizations ? ' — ' + ev.organizations.name : '') }),
           h('span', { text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') }),
           h('span', { class: 'oc-meta', text: (ev.is_published ? 'Publié' : 'Brouillon (non publié)') + ' · ' + ev.ticket_types.length + ' type(s) d’inscription' + (open.length ? ' · ouverts : ' + open.join(', ') : ' · aucun ouvert') })
         ]),
         h('div', { class: 'oc-actions' }, [
-          h('a', { class: 'btn btn-gold', href: '#ev=' + ev.id, text: canEdit() ? 'Modifier' : 'Voir' }),
+          h('a', { class: 'btn btn-gold', href: '#ev=' + ev.id, text: canEditEvent(ev) ? 'Modifier' : 'Voir' }),
           h('a', { class: 'btn btn-ghost-dark', href: url('billetterie/?e=' + ev.slug + (ev.is_published ? '' : '&preview=' + ev.preview_token)), target: '_blank', rel: 'noopener', text: ev.is_published ? 'Page publique' : 'Aperçu privé' })
         ])
       ]));
@@ -195,7 +205,7 @@
       ]),
       h('button', { class: 'btn btn-navy', type: 'submit', text: ev.id ? 'Enregistrer' : 'Créer l’événement' }), st
     ]);
-    if (!canEdit()) Array.prototype.forEach.call(f.elements, function (x) { x.disabled = true; });
+    if (!(ev.id ? canEditEvent(ev) : canEdit())) Array.prototype.forEach.call(f.elements, function (x) { x.disabled = true; });
     f.addEventListener('submit', async function (e) {
       e.preventDefault();
       var starts = fromInput(f.starts.value), ends = f.ends.value ? fromInput(f.ends.value) : null;
@@ -231,8 +241,9 @@
     var r = await sb.from('events').select('*, organizations(slug, name), ticket_types(*)').eq('id', id).single();
     if (r.error || !r.data) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: 'Événement introuvable.' })); return; }
     var ev = r.data;
-    if (!ACCESS.orgs.some(function (o) { return o.id === ev.org_id; })) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: 'Accès refusé.' })); return; }
-    if (!ORG || ORG.id !== ev.org_id) { sessionStorage.setItem('espace-org', ev.org_id); pickOrg(); app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Mes événements' })])); }
+    var inOrg = ACCESS.orgs.some(function (o) { return o.id === ev.org_id; });
+    if (!inOrg && !ACCESS.events.some(function (e) { return e.id === ev.id; })) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: 'Accès refusé.' })); return; }
+    if (inOrg && (!ORG || ORG.id !== ev.org_id)) { sessionStorage.setItem('espace-org', ev.org_id); pickOrg(); app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Mes événements' })])); }
     var types = ev.ticket_types.slice().sort(function (a, b) { return a.sort - b.sort; });
     var reload = function () { editorView(id); };
 
@@ -244,7 +255,7 @@
       h('p', { class: 'lead', text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') }),
       h('p', { class: 'ed-state ' + (ev.is_published ? 'on' : 'off'), text: ev.is_published ? 'Publié : les inscriptions ouvertes sont accessibles au public.' : 'Brouillon : seul l’aperçu privé est visible.' }),
       h('div', { class: 'actions' }, [
-        canEdit() ? h('button', { class: 'btn ' + (ev.is_published ? 'btn-ghost-dark' : 'btn-gold'), type: 'button', text: ev.is_published ? 'Dépublier' : 'Publier', onclick: async function () {
+        canEditEvent(ev) ? h('button', { class: 'btn ' + (ev.is_published ? 'btn-ghost-dark' : 'btn-gold'), type: 'button', text: ev.is_published ? 'Dépublier' : 'Publier', onclick: async function () {
           var x = await sb.from('events').update({ is_published: !ev.is_published }).eq('id', ev.id);
           if (x.error) return msg(pubSt, errText(x.error), 'err');
           reload();
@@ -266,7 +277,7 @@
       h('p', { class: 'note', text: 'Chaque type d’inscription a son formulaire : participants, bénévoles, stands… Un type fermé reste invisible pour le public.' })
     ]);
     types.forEach(function (t, i) { typesBox.appendChild(typeCard(ev, t, i, types, reload)); });
-    if (canEdit()) {
+    if (canEditEvent(ev)) {
       var tplSel = h('select', { 'aria-label': 'Modèle' }, TEMPLATES.map(function (x) { return h('option', { value: x.id, text: x.label }); }));
       var addSt = h('div', { 'aria-live': 'polite' });
       typesBox.appendChild(h('div', { class: 'panel ed-add' }, [
@@ -284,8 +295,8 @@
           } })]), addSt]));
     }
 
-    app.replaceChildren(app.firstChild, pub, typesBox, detailsForm(ev, reload),
-      canEdit() ? h('section', { class: 'panel ed-danger' }, [
+    app.replaceChildren(app.firstChild, pub, typesBox, await teamPanel(ev), detailsForm(ev, reload),
+      canEditEvent(ev) ? h('section', { class: 'panel ed-danger' }, [
         h('h2', { text: 'Supprimer l’événement' }),
         h('p', { class: 'note', text: 'Possible seulement si personne n’est encore inscrit.' }),
         h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Supprimer définitivement', onclick: async function (e2) {
@@ -294,6 +305,39 @@
           if (x.error) return msg(e2.target.parentNode.appendChild(h('div')), errText(x.error), 'err');
           location.hash = '';
         } })]) : null);
+  }
+
+  /* ---------- Organisateurs de l'événement (plusieurs e-mails par événement) ---------- */
+  async function teamPanel(ev) {
+    var st = h('div', { 'aria-live': 'polite' });
+    var r = await sb.from('event_members').select('email, role').eq('event_id', ev.id).order('created_at');
+    var mine = (ACCESS.email || '').toLowerCase();
+    var list = h('ul', { class: 'ed-members' }, (r.data || []).map(function (m) {
+      return h('li', null, [m.email + ' — ' + (m.role === 'owner' ? 'responsable' : 'équipe') + ' ',
+        canEditEvent(ev) && m.email !== mine ? h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer', onclick: async function () {
+          if (!confirm('Retirer l’accès de ' + m.email + ' à cet événement ?')) return;
+          var x = await sb.from('event_members').delete().eq('event_id', ev.id).eq('email', m.email);
+          if (x.error) return msg(st, errText(x.error), 'err');
+          editorView(ev.id);
+        } }) : null]);
+    }));
+    var f = h('form', { class: 'row ed-member' }, [
+      h('input', { name: 'email', type: 'email', required: true, placeholder: 'E-mail de l’organisateur', 'aria-label': 'E-mail' }),
+      h('select', { name: 'role', 'aria-label': 'Rôle' }, [h('option', { value: 'owner', text: 'Responsable (pilote l’événement)' }), h('option', { value: 'staff', text: 'Équipe (inscriptions, scanner)' })]),
+      h('button', { class: 'btn btn-ghost-dark', type: 'submit', text: 'Ajouter' })
+    ]);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var x = await sb.from('event_members').insert({ event_id: ev.id, email: f.email.value.trim().toLowerCase(), role: f.role.value });
+      if (x.error) return msg(st, /duplicate/i.test(x.error.message) ? 'Cette personne a déjà accès.' : /check/i.test(x.error.message) ? 'E-mail invalide.' : errText(x.error), 'err');
+      editorView(ev.id);
+    });
+    return h('section', { class: 'panel ed-team' }, [
+      h('h2', { text: 'Organisateurs de cet événement' }),
+      h('p', { class: 'note', text: 'Ces personnes accèdent à cet événement seulement. Elles créent leur compte sur la page de connexion avec leur e-mail. L’équipe de ' + ((ev.organizations && ev.organizations.name) || 'l’organisation') + ' y a aussi accès.' }),
+      (r.data || []).length ? list : h('p', { class: 'note', text: 'Personne d’autre pour l’instant.' }),
+      canEditEvent(ev) ? f : null, st
+    ]);
   }
 
   /* ---------- Un type d'inscription et son formulaire ---------- */
@@ -388,7 +432,7 @@
       head.replaceChildren(h('b', { text: t.name }), h('span', { class: 'ed-badge ' + (t.is_open ? 'on' : 'off'), text: t.is_open ? 'Ouvert' : 'Fermé' }),
         h('span', { class: 'note', text: money(t.price_htg) + ' · ' + t.capacity + ' places' + (t.requires_approval ? ' · sur candidature' : '') }));
     });
-    if (!canEdit()) Array.prototype.forEach.call(f.querySelectorAll('input, select, textarea, button'), function (x) { x.disabled = true; });
+    if (!canEditEvent(ev)) Array.prototype.forEach.call(f.querySelectorAll('input, select, textarea, button'), function (x) { x.disabled = true; });
 
     var head = h('summary', { class: 'ed-type-head' }, [h('b', { text: t.name }), h('span', { class: 'ed-badge ' + (t.is_open ? 'on' : 'off'), text: t.is_open ? 'Ouvert' : 'Fermé' }),
       h('span', { class: 'note', text: money(t.price_htg) + ' · ' + t.capacity + ' places' + (t.requires_approval ? ' · sur candidature' : '') })]);

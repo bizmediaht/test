@@ -65,7 +65,8 @@
     if (!s.data.session) { loginView(); return false; }
     var a = await sb.rpc('my_access');
     ACCESS = a.data || { orgs: [] };
-    if (!(ACCESS.superadmin || ACCESS.orgs.length)) {
+    ACCESS.events = ACCESS.events || [];
+    if (!(ACCESS.superadmin || ACCESS.orgs.length || ACCESS.events.length)) {
       app.replaceChildren(h('div', { class: 'panel' }, [
         h('h1', { class: 'ev-title', text: 'Compte non autorisé' }),
         h('p', { class: 'lead', text: 'Le compte ' + s.data.session.user.email + ' n’est pas encore administrateur. Demandez à BiZ Insider de l’ajouter.' }),
@@ -110,7 +111,13 @@
   async function dashboard() {
     if (!(await requireAdmin())) return;
     var evq = sb.from('events').select('id, title, starts_at, ends_at, slug, org_id, organizations(name)').order('starts_at', { ascending: false });
-    if (!ACCESS.superadmin) evq = evq.in('org_id', ACCESS.orgs.map(function (o) { return o.id; }));
+    if (!ACCESS.superadmin) {
+      /* Événements de ses organisations, et événements partagés avec la personne */
+      var ors = [];
+      if (ACCESS.orgs.length) ors.push('org_id.in.(' + ACCESS.orgs.map(function (o) { return o.id; }).join(',') + ')');
+      if (ACCESS.events.length) ors.push('id.in.(' + ACCESS.events.map(function (e) { return e.id; }).join(',') + ')');
+      evq = evq.or(ors.join(','));
+    }
     var evs = await evq;
     if (evs.error || !evs.data.length) { app.replaceChildren(h('p', { class: 'note', text: 'Aucun événement.' })); return; }
     state.event = state.event || evs.data[0].id;

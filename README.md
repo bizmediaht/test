@@ -83,5 +83,8 @@ Paiement MonCash / NatCash envoyé par le client, vérifié à la main, puis bil
 - Un membre **équipe** (`staff`) voit les événements sans pouvoir les modifier ; il garde l'accès aux inscriptions et au scanner.
 - L'équipe BiZ (table `admins`) gère en plus les organisateurs et leurs accès (« Organisateurs »), et décide
   seule si un événement apparaît dans la liste publique `billetterie/` (`events.is_listed`).
+- **Plusieurs organisateurs par événement** (`event_members`) : dans l'éditeur d'un événement, « Organisateurs de cet événement ».
+  Un responsable de l'événement le pilote (formulaires, publication, inscriptions) sans faire partie de l'organisation ;
+  un membre équipe y a accès en lecture, aux inscriptions et au scanner. Ces personnes voient « Événements partagés avec moi ».
 - Pour donner accès à un organisateur : « Organisateurs » → nouvel organisateur + e-mail du responsable.
   La personne crée ensuite son compte sur `admin/` avec ce même e-mail.
