@@ -489,3 +489,14 @@ footer .note{flex-basis:100%;font-size:12px;color:#94A3B8}
 .ed-logo.dark{background:var(--navy)}
 .ed-stats{display:flex;flex-direction:column;gap:10px}
 input[type=color]{padding:4px;height:46px;min-width:90px}
+/* ---- CRM : messages et fiche d'un inscrit ---- */
+.msg-form{max-width:960px;margin-bottom:24px}
+.msg-form h2,.msg-h,.msg-head h2,.person h2{font-size:22px;margin:0}
+.msg-h{margin:8px 0 14px}
+.msg-preview pre,.msg-body{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:6px 0 0}
+.msg-head{max-width:960px;margin-bottom:18px}
+.msg-progress{margin:0;font-size:20px;font-weight:800}
+.person{max-width:960px;margin-bottom:20px;border-left:4px solid var(--gold)}
+.person h3{font-size:17px;margin:6px 0 0}
+.person .row input{flex:1 1 320px}
+.crm-row{cursor:pointer}.crm-row:hover,.crm-row:focus{background:#FFF7E6;outline:none}

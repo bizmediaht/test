@@ -102,3 +102,16 @@ mise en page `assets/client.css`). Exemple : `p/?o=cap-talent-lab`.
   Chaque type d'inscription ouvert devient une section avec son formulaire ; titre et texte de la section :
   `ticket_types.section_title` / `section_text`, réglés dans l'éditeur de l'événement.
 - Aperçu d'un événement non publié : `p/?o=<organisation>&e=<événement>&preview=<jeton>` (bouton « Page de l'organisateur »).
+
+## CRM : messages et suivi des inscrits
+
+Dans `admin/` (page des inscriptions d'un événement) :
+
+- Onglet **Messages** : choisir un groupe (type d'inscription, statut, présence le jour J), partir d'un modèle
+  (rappel la veille, infos pratiques, candidature en cours, merci, message libre) et préparer l'envoi.
+  Variables remplacées pour chaque personne : `{prenom} {nom} {evenement} {date} {lieu} {lien} {organisateur}`
+  (`{lien}` = son billet, ou sa page de suivi). La file d'envoi ouvre WhatsApp avec le message rempli, personne
+  par personne (« Envoyer au suivant ») ; chaque envoi est noté pour toute l'équipe (tables `messages`, `message_sends`).
+- Onglet **Participants** : cliquer sur une ligne ouvre la fiche (réponses, billets, messages reçus, notes de suivi
+  de l'équipe — table `order_notes`).
+- Envoi automatique (WhatsApp Business API, SMS, e-mail) : non branché ; nécessite un compte et des frais d'envoi.

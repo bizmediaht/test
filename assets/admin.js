@@ -44,6 +44,7 @@
     return f.format(a) + ' – ' + f.format(b);
   }
   function url(path) { return new URL(ROOT + path, location.href).href; }
+  function msg(el, text, kind) { el.replaceChildren(text ? h('p', { class: 'note ' + (kind || ''), text: text }) : ''); }
   function normPhone(p) { var d = String(p || '').replace(/\D/g, ''); if (d.length === 8) d = '509' + d; return d; }
   /* Inscription sur candidature (ex. bénévole) : l'organisateur accepte ou refuse, sans paiement */
   function isReview(o) { return !!(o.ticket_types && o.ticket_types.requires_approval); }
@@ -110,7 +111,7 @@
   var state = { event: null, status: 'pending' };
   async function dashboard() {
     if (!(await requireAdmin())) return;
-    var evq = sb.from('events').select('id, title, starts_at, ends_at, slug, org_id, organizations(name)').order('starts_at', { ascending: false });
+    var evq = sb.from('events').select('id, title, starts_at, ends_at, venue, slug, org_id, organizations(name)').order('starts_at', { ascending: false });
     if (!ACCESS.superadmin) {
       /* Événements de ses organisations, et événements partagés avec la personne */
       var ors = [];
@@ -123,7 +124,7 @@
     state.event = state.event || evs.data[0].id;
     var sel = h('select', { 'aria-label': 'Événement', onchange: function () { state.event = sel.value; render(); } },
       evs.data.map(function (e) { return h('option', { value: e.id, selected: e.id === state.event, text: (e.organizations ? e.organizations.name + ' · ' : '') + e.title + ' — ' + whenEvent(e) }); }));
-    var tabs = h('div', { class: 'tabs', role: 'tablist' }, [['pending', 'À vérifier'], ['paid', 'Confirmées'], ['rejected', 'Refusées'], ['people', 'Participants'], ['profile', 'Profil']].map(function (t) {
+    var tabs = h('div', { class: 'tabs', role: 'tablist' }, [['pending', 'À vérifier'], ['paid', 'Confirmées'], ['rejected', 'Refusées'], ['people', 'Participants'], ['messages', 'Messages'], ['profile', 'Profil']].map(function (t) {
       return h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.status === t[0]), 'data-s': t[0], text: t[1], onclick: function () { state.status = t[0]; render(); } });
     }));
     var stats = h('div', { class: 'adm-stats' }); var list = h('div', { class: 'orders' });
@@ -135,7 +136,7 @@
     async function render() {
       tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-s') === state.status)); });
       list.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
-      var all = await sb.from('orders').select('id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
+      var all = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
       var tk = await sb.from('tickets').select('order_id, code, checked_in_at').eq('event_id', state.event);
       if (all.error) { list.replaceChildren(h('p', { class: 'note err', text: all.error.message })); return; }
       var byOrder = {}; (tk.data || []).forEach(function (t) { (byOrder[t.order_id] = byOrder[t.order_id] || []).push(t); });
@@ -148,13 +149,181 @@
         return h('div', null, [h('b', { text: String(s[1]) }), h('span', { text: s[0] })]);
       }));
       cache.orders = all.data; cache.byOrder = byOrder; cache.questions = questionsOf(all.data);
+      cache.event = evs.data.filter(function (e) { return e.id === state.event; })[0];
       if (state.status === 'people') return peopleView(list, cache);
+      if (state.status === 'messages') return messagesView(list, cache);
       if (state.status === 'profile') return profileView(list, cache);
       var rows = all.data.filter(function (o) { return o.status === state.status; });
       if (!rows.length) { list.replaceChildren(h('p', { class: 'note', text: 'Aucune commande ici.' })); return; }
       list.replaceChildren.apply(list, rows.map(function (o) { return orderCard(o, byOrder[o.id] || [], render); }));
     }
     render();
+  }
+
+
+  /* ---------- CRM : messages groupés et fiche d'un inscrit ---------- */
+  var TEMPLATES = [
+    ['rappel', 'Rappel la veille', 'Bonjour {prenom} 👋\nRappel : {evenement}, c’est demain ({date}), à {lieu}.\nVotre billet : {lien}\nPrésentez le QR code à l’entrée. À demain !\n— {organisateur}'],
+    ['infos', 'Informations pratiques', 'Bonjour {prenom},\nVoici les informations pratiques pour {evenement} ({date}, {lieu}) :\n- \n- \nVotre billet : {lien}\n— {organisateur}'],
+    ['candidature', 'Candidature en cours d’examen', 'Bonjour {prenom},\nNous avons bien reçu votre candidature pour {evenement}. L’équipe l’examine et vous répondra très bientôt.\nSuivi : {lien}\n— {organisateur}'],
+    ['merci', 'Merci après l’événement', 'Bonjour {prenom},\nMerci d’avoir participé à {evenement} ! Votre avis compte : qu’avez-vous pensé de l’événement ?\nÀ très bientôt.\n— {organisateur}'],
+    ['libre', 'Message libre', 'Bonjour {prenom},\n\n— {organisateur}']
+  ];
+  var VARS = '{prenom} {nom} {evenement} {date} {lieu} {lien} {organisateur}';
+  function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+  function personalLink(o, c) {
+    var tk = c.byOrder[o.id] || [];
+    return tk.length ? url('billet/?c=' + tk[0].code) : url('billetterie/commande/?t=' + o.public_token);
+  }
+  function fillMessage(body, o, c) {
+    var ev = c.event || {};
+    var map = { prenom: firstName(o.buyer_name), nom: o.buyer_name, evenement: ev.title || '', date: ev.starts_at ? whenEvent(ev) : '',
+      lieu: ev.venue || '', lien: personalLink(o, c), organisateur: (ev.organizations && ev.organizations.name) || 'BiZ Insider' };
+    return body.replace(/\{(prenom|nom|evenement|date|lieu|lien|organisateur)\}/g, function (_, k) { return map[k]; });
+  }
+  function audienceOf(c, a) {
+    return c.orders.filter(function (o) {
+      if (a.status !== 'all' && o.status !== a.status) return false;
+      if (a.type && o.ticket_types.name !== a.type) return false;
+      if (a.presence === 'present' && !present(c, o)) return false;
+      if (a.presence === 'absent' && (o.status !== 'paid' || present(c, o))) return false;
+      return true;
+    });
+  }
+  function audienceLabel(a) {
+    var st = { paid: 'confirmés', pending: 'en attente', rejected: 'refusés', all: 'tous les statuts' }[a.status] || '';
+    return [a.type || 'tous les types', st, a.presence === 'present' ? 'présents le jour J' : a.presence === 'absent' ? 'absents le jour J' : ''].filter(Boolean).join(' · ');
+  }
+  function waTo(phone, text) { return 'https://wa.me/' + normPhone(phone) + (text ? '?text=' + encodeURIComponent(text) : ''); }
+
+  async function messagesView(list, c) {
+    list.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
+    var hist = await sb.from('messages').select('id, title, body, audience, recipients, created_by, created_at, message_sends(order_id)').eq('event_id', state.event).order('created_at', { ascending: false });
+    var types = Array.from(new Set(c.orders.map(function (o) { return o.ticket_types.name; })));
+    var st = h('div', { 'aria-live': 'polite' });
+    var count = h('p', { class: 'note' });
+    var tpl = h('select', { name: 'tpl', 'aria-label': 'Modèle' }, TEMPLATES.map(function (t) { return h('option', { value: t[0], text: t[1] }); }));
+    var f = h('form', { class: 'panel msg-form' }, [
+      h('h2', { text: 'Nouveau message' }),
+      h('div', { class: 'row' }, [
+        h('label', null, ['Type d’inscription', h('select', { name: 'type' }, [h('option', { value: '', text: 'Tous les types' })].concat(types.map(function (t) { return h('option', { value: t, text: t }); })))]),
+        h('label', null, ['Statut', h('select', { name: 'status' }, [['paid', 'Confirmés'], ['pending', 'En attente (paiement ou candidature)'], ['rejected', 'Refusés'], ['all', 'Tous']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }))]),
+        h('label', null, ['Présence le jour J', h('select', { name: 'presence' }, [['', 'Peu importe'], ['present', 'Présents (QR scanné)'], ['absent', 'Absents (confirmés non scannés)']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }))])
+      ]),
+      count,
+      h('div', { class: 'row' }, [h('label', null, ['Modèle', tpl]), h('label', null, ['Titre (pour l’historique)', h('input', { name: 'title', required: true, maxlength: 120 })])]),
+      h('label', null, ['Message', h('textarea', { name: 'body', required: true, rows: 7, maxlength: 2000 })]),
+      h('p', { class: 'note', text: 'Remplacés pour chaque personne : ' + VARS + '. {lien} = son billet, ou sa page de suivi s’il n’est pas encore confirmé.' }),
+      h('div', { class: 'msg-preview' }),
+      h('button', { class: 'btn btn-gold', type: 'submit', text: 'Préparer l’envoi' }), st
+    ]);
+    function aud() { return { type: f.type.value, status: f.status.value, presence: f.presence.value }; }
+    function applyTpl() { var t = TEMPLATES.filter(function (x) { return x[0] === tpl.value; })[0]; f.body.value = t[2]; f.title.value = t[1]; refresh(); }
+    function refresh() {
+      var r = audienceOf(c, aud());
+      count.textContent = r.length + ' personne(s) recevront ce message.';
+      var pv = $('.msg-preview', f);
+      pv.replaceChildren(r.length ? h('div', null, [h('b', { text: 'Aperçu pour ' + r[0].buyer_name + ' :' }), h('pre', { text: fillMessage(f.body.value, r[0], c) })]) : '');
+    }
+    tpl.addEventListener('change', applyTpl);
+    ['type', 'status', 'presence'].forEach(function (n) { f[n].addEventListener('change', refresh); });
+    f.body.addEventListener('input', refresh);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var a = aud(), r = audienceOf(c, a);
+      if (!r.length) return msg(st, 'Personne ne correspond à ces critères.', 'err');
+      var x = await sb.from('messages').insert({ event_id: state.event, title: f.title.value.trim(), body: f.body.value, audience: a, recipients: r.length, created_by: ACCESS.email }).select('id, title, body, audience, recipients, created_by, created_at').single();
+      if (x.error) return msg(st, x.error.message, 'err');
+      x.data.message_sends = [];
+      queueView(list, c, x.data);
+    });
+    applyTpl();
+    var histBox = h('div', { class: 'orders' }, (hist.data || []).map(function (m) {
+      var sent = (m.message_sends || []).length;
+      return h('article', { class: 'oc ' + (sent >= m.recipients ? 'oc-paid' : 'oc-pending') }, [
+        h('div', { class: 'oc-main' }, [h('b', { class: 'oc-name', text: m.title }),
+          h('span', { text: sent + ' / ' + m.recipients + ' envoyé(s) · ' + audienceLabel(m.audience || {}) }),
+          h('span', { class: 'oc-meta', text: 'Préparé le ' + when(m.created_at) + ' par ' + m.created_by })]),
+        h('div', { class: 'oc-actions' }, [h('button', { class: 'btn btn-gold', type: 'button', text: sent >= m.recipients ? 'Voir' : 'Continuer l’envoi', onclick: function () { queueView(list, c, m); } })])
+      ]);
+    }));
+    list.replaceChildren(f, h('h2', { class: 'msg-h', text: 'Messages préparés' }),
+      (hist.data || []).length ? histBox : h('p', { class: 'note', text: 'Aucun message pour l’instant.' }));
+  }
+
+  /* File d'envoi : un message personnalisé par personne, ouvert dans WhatsApp, puis noté comme envoyé */
+  function queueView(list, c, m) {
+    var people = audienceOf(c, m.audience || {});
+    var sentMap = {}; (m.message_sends || []).forEach(function (x) { sentMap[x.order_id] = x; });
+    // Les personnes déjà notées comme destinataires restent dans la file, même si leur statut a changé depuis
+    Object.keys(sentMap).forEach(function (id) { if (!people.some(function (o) { return o.id === id; })) { var o = c.orders.filter(function (x) { return x.id === id; })[0]; if (o) people.push(o); } });
+    var prog = h('p', { class: 'msg-progress' });
+    var rows = h('div', { class: 'orders' });
+    function progress() { var n = people.filter(function (o) { return sentMap[o.id]; }).length; prog.textContent = n + ' / ' + people.length + ' envoyé(s)'; next.hidden = n >= people.length; }
+    async function markSent(o, row) {
+      var x = await sb.from('message_sends').insert({ message_id: m.id, order_id: o.id, sent_by: ACCESS.email });
+      if (x.error && !/duplicate/i.test(x.error.message)) { alert(x.error.message); return; }
+      sentMap[o.id] = { order_id: o.id }; draw(row, o); progress();
+    }
+    function draw(row, o) {
+      var done = !!sentMap[o.id];
+      row.className = 'oc ' + (done ? 'oc-paid' : 'oc-pending');
+      row.replaceChildren(
+        h('div', { class: 'oc-main' }, [h('b', { class: 'oc-name', text: o.buyer_name }), h('span', { class: 'oc-meta', text: o.buyer_phone + ' · ' + o.ticket_types.name + (done ? ' · envoyé ✓' : '') })]),
+        h('div', { class: 'oc-actions' }, done
+          ? [h('button', { class: 'linkbtn dark', type: 'button', text: 'Annuler « envoyé »', onclick: async function () {
+              await sb.from('message_sends').delete().eq('message_id', m.id).eq('order_id', o.id); delete sentMap[o.id]; draw(row, o); progress(); } })]
+          : [h('a', { class: 'btn btn-wa', href: waTo(o.buyer_phone, fillMessage(m.body, o, c)), target: '_blank', rel: 'noopener', text: 'Envoyer sur WhatsApp', onclick: function () { markSent(o, row); } })]));
+    }
+    var next = h('button', { class: 'btn btn-wa', type: 'button', text: 'Envoyer au suivant', onclick: function () {
+      var i = people.findIndex(function (o) { return !sentMap[o.id]; }); if (i < 0) return;
+      var a = rows.children[i].querySelector('a.btn-wa'); if (a) a.click();
+    } });
+    var emails = people.map(function (o) { return o.buyer_email; }).filter(Boolean);
+    people.forEach(function (o) { var row = h('article'); draw(row, o); rows.appendChild(row); });
+    list.replaceChildren(
+      h('div', { class: 'adm-bar' }, [h('button', { class: 'btn btn-ghost-dark', type: 'button', text: '← Messages', onclick: function () { messagesView(list, c); } }),
+        h('div', { class: 'actions' }, [emails.length ? h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Copier les e-mails (' + emails.length + ')', onclick: function (e) {
+          navigator.clipboard.writeText(emails.join(', ')).then(function () { e.target.textContent = 'E-mails copiés ✓'; }); } }) : null, next])]),
+      h('div', { class: 'panel msg-head' }, [h('h2', { text: m.title }), h('p', { class: 'note', text: audienceLabel(m.audience || {}) }), prog,
+        h('pre', { class: 'msg-body', text: m.body }),
+        h('p', { class: 'note', text: 'Chaque bouton ouvre WhatsApp avec le message déjà rempli pour la personne : il vous reste à appuyer sur « Envoyer ». La personne est notée « envoyé » pour toute l’équipe.' })]),
+      rows);
+    progress();
+  }
+
+  /* Fiche d'un inscrit : réponses, billets, messages reçus, notes de suivi */
+  async function personPanel(o, c, slot) {
+    slot.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
+    var sends = await sb.from('message_sends').select('sent_at, sent_by, messages(title)').eq('order_id', o.id).order('sent_at', { ascending: false });
+    var notes = await sb.from('order_notes').select('id, body, author, created_at').eq('order_id', o.id).order('created_at', { ascending: false });
+    var qs = (o.ticket_types && o.ticket_types.questions) || (o.events && o.events.questions) || [];
+    var tk = c.byOrder[o.id] || [];
+    var nst = h('div', { 'aria-live': 'polite' });
+    var nf = h('form', { class: 'row' }, [h('input', { name: 'body', required: true, maxlength: 1000, placeholder: 'Ajouter une note (appel, besoin particulier, suivi…)', 'aria-label': 'Note' }), h('button', { class: 'btn btn-ghost-dark', type: 'submit', text: 'Ajouter' })]);
+    nf.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var x = await sb.from('order_notes').insert({ order_id: o.id, body: nf.body.value.trim(), author: ACCESS.email });
+      if (x.error) return msg(nst, x.error.message, 'err');
+      personPanel(o, c, slot);
+    });
+    slot.replaceChildren(h('section', { class: 'panel person' }, [
+      h('div', { class: 'adm-bar' }, [h('h2', { text: o.buyer_name }), h('button', { class: 'linkbtn dark', type: 'button', text: 'Fermer', onclick: function () { slot.replaceChildren(); } })]),
+      h('p', { class: 'note', text: o.buyer_phone + (o.buyer_email ? ' · ' + o.buyer_email : '') + ' · ' + o.quantity + ' × ' + o.ticket_types.name + ' · inscrit le ' + when(o.created_at) }),
+      h('div', { class: 'actions' }, [h('a', { class: 'btn btn-wa', href: waTo(o.buyer_phone, 'Bonjour ' + firstName(o.buyer_name) + ',\n'), target: '_blank', rel: 'noopener', text: 'Écrire sur WhatsApp' }),
+        h('a', { class: 'btn btn-ghost-dark', href: personalLink(o, c), target: '_blank', rel: 'noopener', text: tk.length ? 'Voir son billet' : 'Voir son suivi' })]),
+      qs.length ? h('dl', { class: 'oc-answers' }, qs.filter(function (q) { return (o.answers || {})[q.id]; }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,
+      h('p', { class: 'note', text: tk.length ? 'Billet(s) : ' + tk.map(function (t) { return t.code + (t.checked_in_at ? ' (présent ✓)' : ''); }).join(', ') : 'Pas encore de billet.' }),
+      h('h3', { text: 'Messages reçus' }),
+      (sends.data || []).length ? h('ul', { class: 'ed-members' }, sends.data.map(function (x) { return h('li', { text: (x.messages ? x.messages.title : 'Message') + ' — ' + when(x.sent_at) + ' par ' + x.sent_by }); })) : h('p', { class: 'note', text: 'Aucun message groupé envoyé.' }),
+      h('h3', { text: 'Notes de suivi' }),
+      (notes.data || []).length ? h('ul', { class: 'ed-members' }, notes.data.map(function (n) {
+        return h('li', null, [n.body + ' — ' + n.author + ', ' + when(n.created_at) + ' ',
+          n.author === ACCESS.email ? h('button', { class: 'linkbtn dark', type: 'button', text: 'Supprimer', onclick: async function () { await sb.from('order_notes').delete().eq('id', n.id); personPanel(o, c, slot); } }) : null]);
+      })) : h('p', { class: 'note', text: 'Aucune note.' }),
+      nf, nst
+    ]));
+    slot.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /* ---------- CRM : participants, profil, export ---------- */
@@ -183,19 +352,20 @@
         if (!term) return true;
         return [o.buyer_name, o.buyer_phone, o.buyer_email || ''].concat(Object.values(o.answers || {})).join(' ').toLowerCase().indexOf(term) >= 0;
       });
-      count.textContent = f.length + ' participant(s) · ' + f.filter(function (o) { return present(c, o); }).length + ' présent(s) le jour J';
+      count.textContent = f.length + ' participant(s) · ' + f.filter(function (o) { return present(c, o); }).length + ' présent(s) le jour J · cliquez sur une ligne pour ouvrir la fiche';
       var qs = c.questions;
       wrap.replaceChildren(h('table', { class: 'crm' }, [
         h('thead', null, [h('tr', null, ['Nom', 'Téléphone', 'Billet'].concat(qs.map(function (q) { return q.label; }), ['Présent', 'Contact BiZ']).map(function (t) { return h('th', { text: t }); }))]),
         h('tbody', null, f.map(function (o) {
-          return h('tr', null, [o.buyer_name, o.buyer_phone, o.quantity + ' × ' + o.ticket_types.name].concat(
+          return h('tr', { class: 'crm-row', tabindex: 0, title: 'Ouvrir la fiche', onclick: function () { personPanel(o, c, card); }, onkeydown: function (e) { if (e.key === 'Enter') personPanel(o, c, card); } }, [o.buyer_name, o.buyer_phone, o.quantity + ' × ' + o.ticket_types.name].concat(
             qs.map(function (q) { return (o.answers || {})[q.id] || ''; }), [present(c, o) ? '✓' : '', o.consent_biz ? 'oui' : 'non']
           ).map(function (v) { return h('td', { text: String(v) }); }));
         }))
       ]));
     }
     search.addEventListener('input', draw); typeSel.addEventListener('change', draw);
-    list.replaceChildren(h('div', { class: 'adm-bar' }, [search, typeSel]), count, wrap);
+    var card = h('div', { class: 'person-slot' });
+    list.replaceChildren(h('div', { class: 'adm-bar' }, [search, typeSel]), count, card, wrap);
     draw();
   }
 
