@@ -667,3 +667,4 @@ body.adm:not(.manager) .only-manager{display:none}
 .ses-row small{color:#64748b;font-size:12.5px}
 .ses-bar{height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin-top:4px}
 .ses-bar i{display:block;height:100%;background:#2563eb;border-radius:99px}
+.oc-unpaid{color:#b45309;font-weight:700}

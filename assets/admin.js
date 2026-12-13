@@ -423,7 +423,7 @@
     var qs = c.questions;
     var head = ['Nom', 'Téléphone', 'E-mail', 'Billet', 'Quantité', 'Montant HTG', 'Statut', 'Paiement', 'Référence', 'Date'].concat(qs.map(function (q) { return q.label; }), ['Présent', 'Accepte contact BiZ']);
     var lines = [head].concat(c.orders.map(function (o) {
-      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', o.ticket_types.name, o.quantity, o.amount_htg, o.status, o.payment_method, o.payment_ref || '', o.created_at]
+      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', o.ticket_types.name, o.quantity, o.amount_htg, o.status, o.payment_method || 'à payer', o.payment_ref || '', o.created_at]
         .concat(qs.map(function (q) { return (o.answers || {})[q.id] || ''; }), [present(c, o) ? 'oui' : 'non', o.consent_biz ? 'oui' : 'non']);
     }));
     var csv = '\ufeff' + lines.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[";\n,]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\r\n');
@@ -446,6 +446,7 @@
         h('span', { text: o.quantity + ' × ' + o.ticket_types.name + (review && o.amount_htg === 0 ? '' : ' · ' + money(o.amount_htg)) }),
         review && o.amount_htg === 0
           ? h('span', { class: 'oc-pay', text: 'Sur candidature' })
+          : !o.payment_method ? h('span', { class: 'oc-pay oc-unpaid', text: 'Réservation · paiement pas encore envoyé' })
           : h('span', { class: 'oc-pay' }, [o.payment_method + ' · Réf. ', h('b', { text: o.payment_ref || '—' })]),
         h('span', { class: 'oc-meta', text: o.buyer_phone + ' · ' + when(o.created_at) }),
         qs.length ? h('dl', { class: 'oc-answers' }, qs.map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,

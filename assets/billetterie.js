@@ -61,6 +61,10 @@
       closedNow: 'Fermé au public pour l’instant',
       /* Billet confirmé : le garder sous la main jusqu'au jour de l'événement */
       keepHint: 'Gardez ce lien ou faites une capture d’écran du QR code : il vous sera demandé à l’entrée.',
+      reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
+      reservedTitle: 'Réservation enregistrée — en attente de paiement',
+      reservedText: function (amt, m, num) { return 'Votre place est réservée. Pour la confirmer, envoyez ' + amt + ' par ' + m + ' au ' + num + ', puis indiquez ci-dessous le numéro de transaction reçu par SMS. Votre billet apparaîtra sur cette page dès que le paiement est vérifié.'; },
+      paySend: 'J’ai payé : envoyer', payHere: 'Confirmer mon paiement', keepLink: 'Gardez ce lien pour revenir payer et retrouver votre billet.', keepResa: 'Garder ma réservation dans WhatsApp',
       noSession: 'Pas d’atelier à cette session', session: 'Session', pickSessions: function (n) { return 'Choisissez ' + n + ' ateliers, dans ' + n + ' sessions différentes.'; },
       badCombo: 'Cette combinaison de sessions n’est pas possible. Choisissez une autre session.', yourGroup: 'Votre parcours', interviews: 'Vos entrevues', workshops: 'Vos ateliers', bonus: 'En plus',
       keepWa: 'Garder mon billet dans WhatsApp', waKeep: function (t) { return 'Mon billet — ' + t + ' :'; },
@@ -95,6 +99,10 @@
       pickEvent: 'First choose an event in the registration section.',
       closedNow: 'Not open to the public yet',
       keepHint: 'Keep this link or take a screenshot of the QR code: you will be asked for it at the entrance.',
+      reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
+      reservedTitle: 'Booking saved — awaiting payment',
+      reservedText: function (amt, m, num) { return 'Your place is booked. To confirm it, send ' + amt + ' by ' + m + ' to ' + num + ', then enter below the transaction number you received by SMS. Your ticket will appear on this page once the payment is verified.'; },
+      paySend: 'I have paid: send', payHere: 'Confirm my payment', keepLink: 'Keep this link to come back, pay and find your ticket.', keepResa: 'Keep my booking in WhatsApp',
       noSession: 'No workshop in this session', session: 'Session', pickSessions: function (n) { return 'Choose ' + n + ' workshops, in ' + n + ' different sessions.'; },
       badCombo: 'This combination of sessions is not possible. Choose another session.', yourGroup: 'Your schedule', interviews: 'Your interviews', workshops: 'Your workshops', bonus: 'Also',
       keepWa: 'Keep my ticket in WhatsApp', waKeep: function (t) { return 'My ticket — ' + t + ':'; },
@@ -168,7 +176,7 @@
     }
     say(L.loading);
     var slug = param('e') || body.getAttribute('data-event');   // page d'un organisateur : l'événement choisi par la page
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
     /* Liste publique de la billetterie BiZ : seulement les événements qui acceptent d'y figurer */
@@ -251,7 +259,8 @@
     function current() { var sel = $('input:checked', typeBox); return sel ? byId[sel.value] : null; }
     function isFree() { var t = current(); return !!t && t.price_htg === 0; }
     function needsReview() { var t = current(); return !!t && !!t.requires_approval; }
-    function submitLabel() { return needsReview() ? L.sendApply : (isFree() ? L.sendFree : L.submit); }
+    function payLater() { var t = current(); return !!t && !!t.pay_later && t.price_htg > 0 && !t.requires_approval; }
+    function submitLabel() { return needsReview() ? L.sendApply : (isFree() ? L.sendFree : (payLater() ? L.reserve : L.submit)); }
 
     var status = h('div', { 'aria-live': 'polite' });
     var qBox = h('div', { class: 'q-grid' }), qShown = null;
@@ -357,8 +366,8 @@
           if (g.hasRules && !g.group) throw new Error(L.badCombo);
           sessions = chosenSessions();
         }
-        var free = isFree();
-        var proofPath = null, file = free ? null : form.proof.files[0];
+        var free = isFree(), later = payLater();
+        var proofPath = null, file = free || later ? null : form.proof.files[0];
         if (file) {
           if (file.size > 5 * 1024 * 1024) throw new Error('Image > 5 Mo');
           var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
@@ -368,7 +377,7 @@
         }
         var r = await sb.rpc('create_order', {
           p_ticket_type: t.id, p_quantity: Number(qty.value), p_name: form.name.value, p_phone: form.phone.value,
-          p_method: free ? null : form.method.value, p_ref: free ? null : form.ref.value, p_proof_path: free ? null : proofPath,
+          p_method: free || later ? null : form.method.value, p_ref: free || later ? null : form.ref.value, p_proof_path: free || later ? null : proofPath,
           p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers(), p_sessions: sessions
         });
         if (r.error) throw r.error;
@@ -381,6 +390,7 @@
     var payBox = h('div', { class: 'pay' }, [h(INLINE ? 'h4' : 'h3', { text: L.payTitle }), h('ol', null, [step1, h('li', { text: L.payStep2 }), h('li', { text: L.payStep3 })])]);
     var freeNote = h('p', { class: 'pay free', text: L.freeNote, hidden: true });
     var applyNote = h('p', { class: 'pay apply', text: L.applyNote, hidden: true });
+    var laterNote = h('p', { class: 'pay later', text: L.laterNote, hidden: true });
     var totalLine = h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]);
     var qtyLabel = h('label', { class: 'qty' }, [L.qty, qty]);
     function update() {
@@ -388,7 +398,9 @@
       var free = isFree(), review = needsReview(), t = current();
       if (SINGLE || review) qty.value = '1';              // une inscription = une personne, un stand ou une candidature
       qtyLabel.hidden = SINGLE || review;
-      payBox.hidden = free; payRow.hidden = free; proofRow.hidden = free; form.ref.required = !free;
+      var later = payLater();
+      payBox.hidden = free || later; payRow.hidden = free || later; proofRow.hidden = free || later; form.ref.required = !free && !later;
+      laterNote.hidden = !later;
       freeNote.hidden = !(free && !review); applyNote.hidden = !review;
       totalLine.hidden = free && (SINGLE || review);
       submitBtn.textContent = submitLabel();
@@ -421,7 +433,7 @@
       info,
       h('div', { class: 'shop-buy' }, [
         one ? null : h(INLINE ? 'h3' : 'h2', { class: 'shop-h', text: chooseLabel }),
-        typeBox, qtyLabel, totalLine, payBox, freeNote, applyNote, form
+        typeBox, qtyLabel, totalLine, payBox, freeNote, applyNote, laterNote, form
       ])
     ]);
     /* replaceChildren écrirait « null » pour un élément absent : on ne lui passe que des éléments */
@@ -439,9 +451,10 @@
     var label = o.quantity + ' × ' + o.ticket_type + ' — ' + o.event.title;
     var review = !!o.requires_approval;   // inscription sur candidature (ex. bénévole) : pas de paiement, une réponse de l'équipe
     var wa = review ? L.waApply(o.ticket_type + ' — ' + o.event.title) : L.waOrder(label);
+    var unpaid = o.status === 'pending' && !review && o.amount_htg > 0 && !o.payment_sent;   // réservation : paiement pas encore envoyé
     var heading = o.status === 'paid' ? (review ? L.applyAccepted : (o.amount_htg === 0 ? L.orderFree : L.orderPaid))
       : o.status === 'rejected' ? (review ? L.applyRejected : L.orderRejected)
-      : (review ? L.applyPending : L.orderPending);
+      : unpaid ? L.reservedTitle : (review ? L.applyPending : L.orderPending);
     var kids = [
       h('span', { class: 'eyebrow', text: o.event.title }),
       h('h1', { class: 'ev-title', text: heading }),
@@ -453,7 +466,43 @@
       ])
     ];
     if (o.status !== 'rejected') { var sbk = sessionsBlock(o.sessions, o.group); if (sbk) kids.push(sbk); }
-    if (o.status === 'pending') {
+    if (unpaid) {
+      var methods = String((o.pay && o.pay.methods) || 'MonCash, NatCash').split(/\s*,\s*/);
+      var pst = h('div', { 'aria-live': 'polite' });
+      var pbtn = h('button', { class: 'btn btn-gold', type: 'submit', text: L.paySend });
+      var pf = h('form', { class: 'buy-form pay-later' }, [
+        h('h2', { class: 'shop-h', text: L.payHere }),
+        h('div', { class: 'row' }, [
+          h('label', null, [L.method, h('select', { name: 'method' }, methods.map(function (m) { return h('option', { value: m, text: m }); }))]),
+          h('label', null, [L.ref, h('input', { name: 'ref', required: true, maxlength: 80 })])
+        ]),
+        h('label', null, [L.proof, h('input', { name: 'proof', type: 'file', accept: 'image/*' })]),
+        pbtn, pst
+      ]);
+      pf.addEventListener('submit', async function (e) {
+        e.preventDefault(); pbtn.disabled = true; pbtn.textContent = L.sending;
+        try {
+          var path = null, file = pf.proof.files[0];
+          if (file) {
+            if (file.size > 5 * 1024 * 1024) throw new Error('Image > 5 Mo');
+            var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+            path = crypto.randomUUID() + '/preuve.' + ext;
+            var up = await sb.storage.from('proofs').upload(path, file, { contentType: file.type || 'image/jpeg' });
+            if (up.error) throw up.error;
+          }
+          var x = await sb.rpc('submit_payment', { p_token: t, p_method: pf.method.value, p_ref: pf.ref.value, p_proof_path: path });
+          if (x.error) throw x.error;
+          location.reload();
+        } catch (err) { msg(pst, errText(err), 'err'); pbtn.disabled = false; pbtn.textContent = L.paySend; }
+      });
+      kids.push(h('p', { class: 'lead', text: L.reservedText(money(o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '') }));
+      kids.push(pf);
+      kids.push(h('p', { class: 'note', text: L.keepLink }));
+      kids.push(h('div', { class: 'actions' }, [
+        h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.keepResa }),
+        h('a', { class: 'btn btn-navy', href: waLink(BIZ_WHATSAPP, wa + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.contact })
+      ]));
+    } else if (o.status === 'pending') {
       kids.push(h('p', { class: 'lead', text: review ? L.applyPendingText : L.orderPendingText }));
       kids.push(h('div', { class: 'actions' }, [
         h('a', { class: 'btn btn-gold', href: waLink(BIZ_WHATSAPP, wa + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.contact }),
