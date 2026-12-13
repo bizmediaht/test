@@ -790,7 +790,20 @@ CLIENTS = {
         phone=("+509 3136-9595", "+50931369595"),
         socials=[("Instagram", "https://instagram.com/captalentlab"), ("Facebook", "https://facebook.com/captalentlab"),
                  ("LinkedIn", "https://linkedin.com/company/captalentlab")],
-        hero_img=None,         # photo de fond du haut de page (ex. "assets/clients/cap-talent-lab-hero.jpg"), avec l'accord du client
+        hero_img="assets/clients/ctl/hero.jpg",   # photo de fond du haut de page (site du client)
+        # Galerie « en images » : photos de la 1re édition, reprises du site du client (fichier, texte FR, texte EN)
+        gallery=[("entretien-1", "Entretien entre un recruteur et un candidat", "Interview between a recruiter and a candidate"),
+                 ("foule", "Le public de la journée d’ouverture", "The audience on the opening day"),
+                 ("panel", "Panel sur le marché du travail dans le Nord", "Panel on the job market in the North"),
+                 ("entretien-2", "Entretiens au stand d’une entreprise", "Interviews at a company booth"),
+                 ("accueil", "Arrivée des candidats", "Candidates arriving"),
+                 ("conference", "Conférence en salle", "Talk in the main hall"),
+                 ("inscription", "Inscription des candidats", "Candidate registration"),
+                 ("entretien-3", "Entretien avec l’équipe de recrutement", "Interview with the hiring team"),
+                 ("stand", "Échanges au stand d’un partenaire", "Conversations at a partner booth"),
+                 ("soiree", "Cocktail de lancement", "Launch evening"),
+                 ("equipe", "Partenaires et organisateurs", "Partners and organizers"),
+                 ("musique", "Performance musicale de la soirée", "Live music at the launch evening")],
         bg_word="TALENT LAB",  # grand mot en filigrane derrière le titre
         theme={"navy": "#002548", "navy-mid": "#0D3460", "sky": "#30A1FC", "sky-light": "#A2C4DF",
                "accent": "#FF5D21", "accent-dk": "#E04A10", "pale": "#F0F5FC"},
@@ -824,6 +837,7 @@ CLIENTS = {
             steps=[("Présélection rigoureuse", "Appel à candidatures, analyse de CV, entretiens et évaluation des compétences techniques et comportementales."),
                    ("Préparation des talents", "Ateliers pratiques, simulations d’entretiens, formation sur les attentes réelles du marché du travail."),
                    ("Rencontres directes", "Entretiens en continu avec les recruteurs et panel public sur le marché du travail dans le Nord.")],
+            gal_ey="Édition 2026", gal_h2="La 1re édition en images.", gal_note="Photos : Cap Talent Lab, 23–24 janvier 2026.",
             impact_ey="Ce que ça représente", impact_h2="Une preuve que c’est possible.",
             impact_lead="Le Cap Talent Lab a démontré qu’il est possible de structurer la rencontre entre talents et entreprises dans le Grand Nord, de rendre visibles les compétences locales, et de créer un espace utile, concret et reproductible.",
             impact_pts=["Structurer la rencontre entre talents et entreprises", "Rendre visibles les compétences locales du Nord",
@@ -877,6 +891,7 @@ CLIENTS = {
             steps=[("Rigorous shortlisting", "Call for applications, CV review, interviews and assessment of technical and behavioural skills."),
                    ("Talent preparation", "Hands-on workshops, mock interviews, training on what the job market really expects."),
                    ("Direct meetings", "Back-to-back interviews with recruiters and a public panel on the job market in the North.")],
+            gal_ey="2026 edition", gal_h2="The 1st edition in pictures.", gal_note="Photos: Cap Talent Lab, January 23–24, 2026.",
             impact_ey="What it means", impact_h2="Proof that it can be done.",
             impact_lead="Cap Talent Lab has shown that it is possible to structure the meeting between talent and companies in the Greater North, to make local skills visible, and to create a space that is useful, concrete and replicable.",
             impact_pts=["Structure the meeting between talent and companies", "Make the North’s local skills visible",
@@ -949,6 +964,13 @@ def client_page(slug):
                    f'<li><small>{e(lab[2])}</small>{e(k["f_place"])}</li>'
                    f'<li><small>{e(lab[3])}</small><a href="{c["site"][1]}" rel="noopener">{e(c["site"][0])}</a></li>')
         socials = "".join(f'<a href="{href}" rel="noopener">{e(name)}</a>' for name, href in c["socials"])
+        gallery = ""
+        if c.get("gallery"):
+            idx = 0 if lang == "fr" else 1
+            figs = "".join(f'<figure><img src="{root}assets/clients/ctl/{f}.jpg" alt="{e(alts[idx])}" width="480" height="320" loading="lazy" decoding="async"></figure>'
+                           for f, *alts in c["gallery"])
+            gallery = (f'<section class="ct-sec" id="galerie"><p class="ct-eyebrow">{e(k["gal_ey"])}</p><h2>{e(k["gal_h2"])}</h2>'
+                       f'<div class="ct-gallery">{figs}</div><p class="ct-src">{e(k["gal_note"])}</p></section>')
         hero_cls = "ct-hero has-img" if c["hero_img"] else "ct-hero"
         hero_style = f''' style="background-image:url('{root}{c["hero_img"]}')"''' if c["hero_img"] else ""
         return f'''<!doctype html>
@@ -1014,6 +1036,7 @@ def client_page(slug):
 <div><div class="ct-nums">{nums}</div><p class="ct-src">{e(k["nums_src"])}</p></div>
 </div>
 </section>
+{gallery}
 <section class="ct-sec ct-pale" id="inscription">
 <div class="ct-join-hd"><p class="ct-eyebrow">{e(k["join_ey"])}</p><h2>{e(k["join_h2"])}</h2><p>{e(k["join_lead"])}</p></div>
 <div id="app" data-reg="candidat,stand" data-soon="{e(k["join_soon"])}"><noscript><p class="note">{e(k["noscript"])}</p></noscript></div>
