@@ -28,7 +28,8 @@ function lum(hex) {
   return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
 }
 
-/* Contenu selon l'étape : sujet, titre, texte, bouton */
+/* Contenu selon l'étape : sujet, titre, texte, bouton. Ton : accueillant et professionnel ;
+   le paiement est présenté comme la confirmation d'une participation, avec ce qu'elle comprend. */
 export function compose(kind, p, site) {
   const ev = p.event, short = String(ev.title).split(/\s+[—–-]\s+/)[0];
   const review = p.type && p.type.requires_approval;
@@ -36,47 +37,49 @@ export function compose(kind, p, site) {
   const ticketUrl = p.tickets && p.tickets.length ? site + '/billet/?c=' + p.tickets[0] : orderUrl;
   const methods = String(ev.payment_methods || 'MonCash, NatCash').split(/\s*,\s*/).join(' ou ');
   const hi = 'Bonjour ' + first(p.name) + ',';
+  const includes = (p.type && p.type.includes) || [];
   let c;
   if (kind === 'reserved') c = {
-    subject: 'Votre place est réservée — ' + short,
-    title: 'Votre place est réservée', emoji: '🎉',
-    lines: [hi, 'Nous avons bien reçu votre réservation pour <b>' + esc(ev.title) + '</b>.',
-      'Pour la <b>confirmer</b>, envoyez <b>' + esc(money(p.amount_htg, p.amount_usd)) + '</b> par ' + esc(methods) + ' au <b>' + esc(ev.payment_number) + '</b>'
-        + (p.pay_by ? ' avant le <b>' + esc(longDate(p.pay_by)) + '</b>' : '') + ', puis indiquez le numéro de transaction sur votre page de réservation.'],
-    note: p.pay_by ? 'Passé ce délai, la place sera libérée pour une autre personne.' : '',
-    cta: ['Confirmer mon paiement', orderUrl], showPlan: true };
+    subject: 'Votre place au ' + short + ' est réservée',
+    title: 'Votre place est réservée', emoji: '',
+    lines: [hi, 'Bienvenue au <b>' + esc(ev.title) + '</b> ! Votre place et vos ateliers sont réservés à votre nom.',
+      'Il ne reste qu’une étape pour finaliser votre inscription : <b>confirmer votre participation</b>.'],
+    includes: includes,
+    pay: { amount: money(p.amount_htg, p.amount_usd), how: 'Par ' + methods + ' au ' + ev.payment_number + ', puis indiquez la référence de la transaction dans votre espace de réservation.',
+      until: p.pay_by ? 'Votre place vous est réservée jusqu’au ' + longDate(p.pay_by) + '.' : '' },
+    cta: ['Finaliser mon inscription', orderUrl], showPlan: true };
   else if (kind === 'received') c = {
-    subject: 'Commande reçue — ' + short, title: 'Commande reçue', emoji: '🧾',
-    lines: [hi, 'Nous avons bien reçu votre commande pour <b>' + esc(ev.title) + '</b>. Nous vérifions votre paiement : votre billet vous sera envoyé dès qu’il est confirmé.'],
-    cta: ['Suivre ma commande', orderUrl], showPlan: true };
+    subject: 'Votre inscription au ' + short + ' est enregistrée', title: 'Inscription enregistrée', emoji: '',
+    lines: [hi, 'Merci ! Votre inscription au <b>' + esc(ev.title) + '</b> est bien enregistrée. Notre équipe vérifie votre paiement ; votre badge vous sera envoyé dès sa validation.'],
+    cta: ['Voir mon inscription', orderUrl], showPlan: true };
   else if (kind === 'payment_sent') c = {
-    subject: 'Paiement reçu — vérification en cours', title: 'Paiement reçu', emoji: '🧾',
-    lines: [hi, 'Nous avons bien reçu votre paiement pour <b>' + esc(ev.title) + '</b>'
+    subject: 'Paiement bien reçu — ' + short, title: 'Merci, nous avons bien reçu votre paiement', emoji: '',
+    lines: [hi, 'Nous avons bien reçu la référence de votre paiement pour le <b>' + esc(ev.title) + '</b>'
       + (p.payment_method ? ' (' + esc(p.payment_method) + (p.payment_ref ? ' · réf. ' + esc(p.payment_ref) : '') + ')' : '') + '.',
-      'L’équipe le vérifie. Votre billet avec QR code vous sera envoyé dès que le paiement est confirmé.'],
-    cta: ['Suivre ma réservation', orderUrl], showPlan: false };
+      'Notre équipe la vérifie. Dès la validation, vous recevrez votre badge nominatif avec QR code.'],
+    cta: ['Suivre mon inscription', orderUrl], showPlan: false };
   else if (kind === 'application') c = {
-    subject: 'Candidature reçue — ' + short, title: 'Candidature reçue', emoji: '🙌',
-    lines: [hi, 'Merci ! Nous avons bien reçu votre candidature (' + esc(p.type.name) + ') pour <b>' + esc(ev.title) + '</b>.',
-      'L’équipe l’examine et vous répondra très bientôt.'],
+    subject: 'Candidature reçue — ' + short, title: 'Merci pour votre candidature', emoji: '',
+    lines: [hi, 'Nous avons bien reçu votre candidature (' + esc(p.type.name) + ') pour le <b>' + esc(ev.title) + '</b>.',
+      'L’équipe l’examine avec attention et vous répondra très bientôt.'],
     cta: ['Suivre ma candidature', orderUrl], showPlan: false };
   else if (kind === 'confirmed') c = review ? {
-    subject: 'Candidature acceptée — ' + short, title: 'Bienvenue dans l’équipe', emoji: '✅',
-    lines: [hi, 'Bonne nouvelle : votre candidature (' + esc(p.type.name) + ') pour <b>' + esc(ev.title) + '</b> est acceptée.', 'Voici votre badge : présentez son QR code à l’entrée.'],
+    subject: 'Bienvenue dans l’équipe — ' + short, title: 'Bienvenue dans l’équipe', emoji: '',
+    lines: [hi, 'Bonne nouvelle : votre candidature (' + esc(p.type.name) + ') pour le <b>' + esc(ev.title) + '</b> est acceptée.', 'Votre badge est prêt : présentez son QR code à l’accueil.'],
     cta: ['Ouvrir mon badge', ticketUrl], showPlan: true } : {
-    subject: 'Votre billet — ' + short, title: p.amount_htg > 0 ? 'Réservation confirmée' : 'Inscription confirmée', emoji: '✅',
-    lines: [hi, (p.amount_htg > 0 ? 'Votre paiement est confirmé. ' : '') + 'Votre place pour <b>' + esc(ev.title) + '</b> est confirmée.',
-      'Voici votre billet : présentez son QR code à l’entrée. Vous pouvez aussi le télécharger en image depuis sa page.'],
-    cta: ['Ouvrir mon billet', ticketUrl], showPlan: true };
+    subject: 'Bienvenue au ' + short + ' — votre badge est prêt', title: 'Votre participation est confirmée', emoji: '',
+    lines: [hi, 'C’est confirmé : nous avons le plaisir de vous accueillir au <b>' + esc(ev.title) + '</b>.',
+      'Votre badge nominatif est prêt. Présentez son QR code à l’accueil ; vous pouvez aussi l’enregistrer en image depuis sa page.'],
+    cta: ['Ouvrir mon badge', ticketUrl], showPlan: true };
   else if (kind === 'rejected') {
     const late = /délai/i.test(p.reviewed_by || '');
     c = {
-      subject: (late ? 'Réservation annulée — ' : review ? 'Votre candidature — ' : 'Votre commande — ') + short,
-      title: late ? 'Réservation annulée' : review ? 'Candidature non retenue' : 'Commande refusée', emoji: '',
-      lines: [hi, late ? 'Le délai de paiement de votre réservation pour <b>' + esc(ev.title) + '</b> est dépassé : la place a été libérée.'
-        : review ? 'Merci pour votre candidature pour <b>' + esc(ev.title) + '</b>. Elle n’a malheureusement pas été retenue cette fois.'
-        : 'Votre commande pour <b>' + esc(ev.title) + '</b> n’a pas pu être validée.',
-        (!late && p.reject_reason ? 'Motif : ' + esc(p.reject_reason) : late ? 'Vous pouvez faire une nouvelle réservation tant qu’il reste des places.' : '')].filter(Boolean),
+      subject: (late ? 'Votre réservation a expiré — ' : review ? 'Votre candidature — ' : 'Votre inscription — ') + short,
+      title: late ? 'Votre réservation a expiré' : review ? 'Merci pour votre candidature' : 'Inscription non validée', emoji: '',
+      lines: [hi, late ? 'Le délai de confirmation de votre réservation pour le <b>' + esc(ev.title) + '</b> est passé, et la place a été proposée à une autre personne.'
+        : review ? 'Merci pour l’intérêt que vous portez au <b>' + esc(ev.title) + '</b>. Votre candidature n’a pas été retenue cette fois.'
+        : 'Votre inscription au <b>' + esc(ev.title) + '</b> n’a pas pu être validée.',
+        (!late && p.reject_reason ? 'Motif : ' + esc(p.reject_reason) : late ? 'Si vous souhaitez toujours participer, vous pouvez réserver à nouveau, dans la limite des places disponibles.' : '')].filter(Boolean),
       cta: ['Voir ma réservation', orderUrl], showPlan: false };
   }
   return c;
@@ -96,7 +99,7 @@ export function render(kind, p, site) {
     if (ev.venue) plan += row('Lieu', esc(ev.venue));
     plan += row('Inscription', esc(p.type.name));
     (p.sessions || []).forEach((s, i) => { plan += row(i ? '' : 'Ateliers', '<span style="color:' + esc(acc) + '">' + esc(hm(s.starts_at)) + '</span>&nbsp; ' + esc(s.title) + (s.room ? ' · ' + esc(s.room) : '')); });
-    if (p.group) (p.group.interviews || []).forEach((s, i) => { plan += row(i ? '' : 'Entrevues', esc(s) + (i === 0 && p.group.label ? ' <span style="color:#64748b;font-weight:400">(' + esc(p.group.label) + ')</span>' : '')); });
+    if (p.group) (p.group.interviews || []).forEach((s, i) => { plan += row(i ? '' : 'Entreprises', esc(s) + (i === 0 ? ' <span style="color:#64748b;font-weight:400">· rencontres et entrevues</span>' : '')); });
     plan = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e2e8f0;margin-top:22px;padding-top:10px">' + plan + '</table>';
   }
   const html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(c.subject) + '</title></head>'
@@ -113,6 +116,16 @@ export function render(kind, p, site) {
     + '<tr><td style="padding:26px 28px 8px">'
     + c.lines.map((l) => '<p style="margin:0 0 14px;color:#334155;font-size:15px;line-height:1.6;' + font + '">' + l + '</p>').join('')
     + (c.note ? '<p style="margin:0 0 14px;color:#b45309;font-size:13.5px;line-height:1.5;' + font + '">' + esc(c.note) + '</p>' : '')
+    + (c.includes && c.includes.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f8fc;border-radius:12px;margin:6px 0 16px"><tr><td style="padding:16px 18px">'
+      + '<p style="margin:0 0 8px;color:#0f172a;font-size:14px;font-weight:700;' + font + '">Votre participation comprend</p>'
+      + c.includes.map((x) => '<p style="margin:0 0 6px;color:#334155;font-size:14px;line-height:1.45;' + font + '"><span style="color:' + esc(acc) + ';font-weight:700">✓</span>&nbsp; ' + esc(x) + '</p>').join('')
+      + '</td></tr></table>' : '')
+    + (c.pay ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid #e2e8f0;border-radius:12px;margin:0 0 18px"><tr><td style="padding:14px 18px">'
+      + '<p style="margin:0;color:#64748b;font-size:12px;letter-spacing:1px;text-transform:uppercase;' + font + '">Frais de participation</p>'
+      + '<p style="margin:4px 0 6px;color:#0f172a;font-size:20px;font-weight:700;' + font + '">' + esc(c.pay.amount) + '</p>'
+      + '<p style="margin:0;color:#475569;font-size:13.5px;line-height:1.5;' + font + '">' + esc(c.pay.how) + '</p>'
+      + (c.pay.until ? '<p style="margin:8px 0 0;color:#475569;font-size:13.5px;line-height:1.5;' + font + '">' + esc(c.pay.until) + '</p>' : '')
+      + '</td></tr></table>' : '')
     + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr><td style="background:' + esc(acc) + ';border-radius:10px">'
     + '<a href="' + esc(c.cta[1]) + '" style="display:inline-block;padding:14px 26px;color:' + onAcc + ';font-size:15px;font-weight:700;text-decoration:none;' + font + '">' + esc(c.cta[0]) + '</a></td></tr></table>'
     + plan
@@ -127,6 +140,9 @@ export function render(kind, p, site) {
     + '<td align="right" style="color:#cbd5e1;font-size:12px;' + font + '">Billetterie · <a href="https://bizinsiderht.com" style="color:#f5b841;text-decoration:none;font-weight:700">bizinsiderht.com</a></td>'
     + '</tr></table></td></tr>'
     + '</table></td></tr></table></body></html>';
-  const text = [c.title, '', ...c.lines.map((l) => l.replace(/<[^>]+>/g, '')), c.note || '', '', c.cta[0] + ' : ' + c.cta[1], '', 'Billetterie BiZ Insider · bizinsiderht.com'].join('\n');
+  const text = [c.title, '', ...c.lines.map((l) => l.replace(/<[^>]+>/g, '')),
+    ...(c.includes && c.includes.length ? ['', 'Votre participation comprend :', ...c.includes.map((x) => '- ' + x)] : []),
+    ...(c.pay ? ['', 'Frais de participation : ' + c.pay.amount, c.pay.how, c.pay.until] : []),
+    '', c.cta[0] + ' : ' + c.cta[1], '', 'Billetterie BiZ Insider · bizinsiderht.com'].join('\n');
   return { subject: c.subject, html: html, text: text };
 }

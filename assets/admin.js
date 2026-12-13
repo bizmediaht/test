@@ -181,7 +181,7 @@
 
   /* ---------- CRM : messages groupés et fiche d'un inscrit ---------- */
   var TEMPLATES = [
-    ['paiement', 'Rappel de paiement', 'Bonjour {prenom} 👋\nVotre place pour {evenement} est réservée, mais pas encore confirmée.\nPour la garder, payez avant le {delai} et indiquez votre numéro de transaction ici : {lien}\nPassé ce délai, la place sera libérée pour une autre personne.\n— {organisateur}'],
+    ['paiement', 'Rappel : finaliser l’inscription', 'Bonjour {prenom},\nVotre place au {evenement} vous attend : vos ateliers et vos créneaux pour rencontrer les entreprises sont réservés à votre nom.\nPour finaliser votre inscription, il ne reste qu’à confirmer votre participation avant le {delai} : {lien}\nAu plaisir de vous accueillir !\n— {organisateur}'],
     ['rappel', 'Rappel la veille', 'Bonjour {prenom} 👋\nRappel : {evenement}, c’est demain ({date}), à {lieu}.\nVotre billet : {lien}\nPrésentez le QR code à l’entrée. À demain !\n— {organisateur}'],
     ['infos', 'Informations pratiques', 'Bonjour {prenom},\nVoici les informations pratiques pour {evenement} ({date}, {lieu}) :\n- \n- \nVotre billet : {lien}\n— {organisateur}'],
     ['candidature', 'Candidature en cours d’examen', 'Bonjour {prenom},\nNous avons bien reçu votre candidature pour {evenement}. L’équipe l’examine et vous répondra très bientôt.\nSuivi : {lien}\n— {organisateur}'],
