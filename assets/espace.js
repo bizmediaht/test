@@ -41,6 +41,8 @@
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max || 40).replace(/-+$/, '');
   }
+  /* Numéro WhatsApp : chiffres seulement ; 8 chiffres = numéro haïtien, on ajoute l'indicatif 509 */
+  function waNumber(v) { var d = String(v || '').replace(/\D/g, ''); if (d.length === 8) d = '509' + d; return d || null; }
   function rand(n) { return Math.random().toString(36).slice(2, 2 + n); }
   function money(n) { return n === 0 ? 'Gratuit' : new Intl.NumberFormat('fr-FR').format(n) + ' HTG'; }
   function errText(e) {
@@ -542,13 +544,13 @@
       ]),
       h('div', { class: 'row' }, [
         h('label', null, ['E-mail du responsable', h('input', { name: 'email', type: 'email', required: true })]),
-        h('label', null, ['WhatsApp (facultatif)', h('input', { name: 'whatsapp', maxlength: 20, placeholder: '509…' })])
+        h('label', null, ['WhatsApp (facultatif)', h('input', { name: 'whatsapp', maxlength: 20, placeholder: 'Ex. 4901-2257' })])
       ]),
       h('button', { class: 'btn btn-gold', type: 'submit', text: 'Créer l’organisateur' }), st
     ]);
     nf.addEventListener('submit', async function (e) {
       e.preventDefault();
-      var o = await sb.from('organizations').insert({ name: nf.name.value.trim(), slug: nf.slug.value.trim(), whatsapp: nf.whatsapp.value.replace(/\D/g, '') || null }).select('id').single();
+      var o = await sb.from('organizations').insert({ name: nf.name.value.trim(), slug: nf.slug.value.trim(), whatsapp: waNumber(nf.whatsapp.value) }).select('id').single();
       if (o.error) return msg(st, /duplicate/i.test(o.error.message) ? 'Cet identifiant existe déjà.' : errText(o.error), 'err');
       var m = await sb.from('org_members').insert({ org_id: o.data.id, email: nf.email.value.trim().toLowerCase(), role: 'owner' });
       if (m.error) return msg(st, errText(m.error), 'err');
@@ -639,7 +641,7 @@
       field('Texte (laissez une ligne vide entre deux paragraphes)', 'about_text', p.about_text, { max: 2000, area: true, rows: 6 }),
       h('div', { class: 'ed-stats' }, points.map(function (x, i) { return h('div', { class: 'row' }, [field('Point fort ' + (i + 1), 'pt' + i, x.t, { max: 60 }), field('Explication', 'pd' + i, x.d, { max: 200 })]); })),
       h('h2', { text: 'Contact et réseaux' }),
-      h('div', { class: 'row' }, [field('E-mail', 'email', p.email, { type: 'email', max: 120 }), field('Téléphone', 'phone', p.phone, { max: 30 }), field('WhatsApp (chiffres, ex. 509…)', 'whatsapp', org.whatsapp, { max: 20 })]),
+      h('div', { class: 'row' }, [field('E-mail', 'email', p.email, { type: 'email', max: 120 }), field('Téléphone', 'phone', p.phone, { max: 30 }), field('WhatsApp (ex. 4901-2257)', 'whatsapp', org.whatsapp, { max: 20 })]),
       h('div', { class: 'row' }, [field('Site web', 'website', p.website, { type: 'url', max: 200, ph: 'https://…' }), field('Facebook', 'facebook', p.facebook, { type: 'url', max: 200, ph: 'https://facebook.com/…' })]),
       h('div', { class: 'row' }, [field('Instagram', 'instagram', p.instagram, { type: 'url', max: 200, ph: 'https://instagram.com/…' }), field('LinkedIn', 'linkedin', p.linkedin, { type: 'url', max: 200 }), field('TikTok', 'tiktok', p.tiktok, { type: 'url', max: 200 })]),
       field('Texte du pied de page', 'footer_text', p.footer_text, { max: 300, area: true, rows: 2 }),
@@ -663,7 +665,7 @@
         footer_text: v('footer_text')
       };
       var btn = $('button[type=submit]', f); btn.disabled = true;
-      var x = await sb.from('organizations').update({ page: page, logo_url: logoUrl || null, brand_color: f.c_main.value.toUpperCase(), accent_color: f.c_accent.value.toUpperCase(), whatsapp: v('whatsapp').replace(/\D/g, '') || null }).eq('id', org.id);
+      var x = await sb.from('organizations').update({ page: page, logo_url: logoUrl || null, brand_color: f.c_main.value.toUpperCase(), accent_color: f.c_accent.value.toUpperCase(), whatsapp: waNumber(v('whatsapp')) }).eq('id', org.id);
       btn.disabled = false;
       if (x.error) return msg(st, errText(x.error), 'err');
       msg(st, 'Enregistré ✓ — ouvrez « Voir ma page » pour vérifier.', 'ok');

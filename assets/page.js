@@ -175,7 +175,8 @@
     var contact = [];
     if (clean(p.email) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean(p.email))) contact.push(h('li', null, [h('small', { text: 'E-mail' }), h('a', { href: 'mailto:' + clean(p.email), text: clean(p.email) })]));
     if (clean(p.phone)) contact.push(h('li', null, [h('small', { text: 'Téléphone' }), h('a', { href: 'tel:' + clean(p.phone).replace(/[^\d+]/g, ''), text: clean(p.phone) })]));
-    if (org.whatsapp) contact.push(h('li', null, [h('small', { text: 'WhatsApp' }), h('a', { href: 'https://wa.me/' + String(org.whatsapp).replace(/\D/g, ''), rel: 'noopener', text: '+' + String(org.whatsapp).replace(/\D/g, '') })]));
+    var wa = String(org.whatsapp || '').replace(/\D/g, ''); if (wa.length === 8) wa = '509' + wa;   // 8 chiffres = numéro haïtien
+    if (wa) contact.push(h('li', null, [h('small', { text: 'WhatsApp' }), h('a', { href: 'https://wa.me/' + wa, rel: 'noopener', text: '+' + wa })]));
     if (safeUrl(p.website)) contact.push(h('li', null, [h('small', { text: 'Site web' }), h('a', { href: safeUrl(p.website), rel: 'noopener', text: safeUrl(p.website).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') })]));
     var socials = [['Facebook', p.facebook], ['Instagram', p.instagram], ['LinkedIn', p.linkedin], ['TikTok', p.tiktok]]
       .filter(function (x) { return safeUrl(x[1]); }).map(function (x) { return h('a', { href: safeUrl(x[1]), rel: 'noopener', text: x[0] }); });
