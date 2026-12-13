@@ -471,13 +471,22 @@
     }
     function fillRecap() {
       var t = current(), a = answers(), rows = [[L.name, form.name.value], [L.phone, form.phone.value]];
-      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label, a[qq.id]]); });
-      var kids = [h('h4', { text: L.recapTitle }), h('dl', null, rows.map(function (r) { return h('div', null, [h('dt', { text: r[0] }), h('dd', { text: r[1] })]); }))];
+      if (form.email.value) rows.push([L.email.replace(/\s*\(.*\)$/, ''), form.email.value]);
+      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label.replace(/\s*\?$/, ''), a[qq.id], qq.type === 'multi']); });
+      var kids = [h('h4', { text: L.recapTitle }), h('dl', null, rows.map(function (r) {
+        var multi = r[2], vals = multi ? r[1].split(' · ') : null;
+        return h('div', { class: multi || r[1].length > 34 || r[0].length > 38 ? 'wide' : null }, [h('dt', { text: r[0] }),
+          multi ? h('dd', { class: 'tags' }, vals.map(function (v) { return h('span', { text: v }); })) : h('dd', { text: r[1] })]);
+      }))];
       if (t && t.session_pick) {
-        var chosen = Array.prototype.map.call(sBox.querySelectorAll('input[type=radio]:checked'), function (i) { return i.value ? i.closest('label').querySelector('b').textContent + ' · ' + hm((sessCache || []).filter(function (x) { return x.id === i.value; })[0].starts_at) : null; }).filter(Boolean);
+        var chosen = Array.prototype.map.call(sBox.querySelectorAll('input[type=radio]:checked'), function (i) {
+          var x = i.value && (sessCache || []).filter(function (y) { return y.id === i.value; })[0];
+          return x ? h('li', null, [h('b', { text: hm(x.starts_at) }), x.title + (x.room ? ' · ' + x.room : '')]) : null;
+        }).filter(Boolean);
         var g = groupFor(t);
-        kids.push(h('p', null, [h('b', { text: L.workshops + ' : ' }), chosen.join(' — ')]));
-        if (g.group) kids.push(h('p', null, [h('b', { text: L.interviews + ' : ' }), (g.group.interviews || []).join(' · ')]));
+        kids.push(h('div', { class: 'rc-sess' }, [h('p', { class: 'rc-h', text: L.workshops }), h('ul', null, chosen)]));
+        if (g.group) kids.push(h('div', { class: 'rc-sess' }, [h('p', { class: 'rc-h', text: L.interviews + (g.group.label ? ' · ' + g.group.label : '') }),
+          h('ul', null, (g.group.interviews || []).map(function (x) { return h('li', { text: x }); }))]));
       }
       kids.push(h('button', { class: 'linkbtn dark', type: 'button', text: L.edit, onclick: function () { wzShow(0, true); } }));
       recap.replaceChildren.apply(recap, kids);
