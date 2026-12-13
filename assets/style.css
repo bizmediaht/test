@@ -639,3 +639,11 @@ body.adm form.row select{flex:0 1 auto}
 body.adm form.row .btn{width:auto;min-height:44px}
 body.adm .panel h2{font-size:20px;line-height:1.25;margin:0;color:var(--a-text)}
 body.adm .panel h3{font-size:17px;margin:0}
+/* Scanner : la zone caméra et le résultat prennent toute la largeur de la carte (sinon la vidéo fait 0 pixel) */
+body.adm .scan-box{max-width:520px;align-items:stretch}
+body.adm #reader{width:100%;max-width:none;margin:0;min-height:120px}
+body.adm #reader video{width:100%!important;height:auto!important;display:block;border-radius:16px}
+body.adm .scan-res{width:100%;max-width:none;margin:0}
+body.adm form.scan-manual{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:0;border:none;border-radius:0;background:none;box-shadow:none;max-width:none;width:100%;margin:0}
+body.adm form.scan-manual label{flex:1 1 200px}
+body.adm form.scan-manual .btn{width:auto;min-height:45px}
