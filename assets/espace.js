@@ -9,6 +9,14 @@
     app.replaceChildren(Object.assign(document.createElement('p'), { className: 'note err', textContent: 'La page n’a pas pu se charger. Vérifiez votre connexion, puis actualisez la page.' }));
     return;
   }
+  /* Lien reçu par e-mail expiré ou déjà utilisé : l'adresse porte « #error=… ». La bibliothèque de connexion
+     effacerait alors la session à chaque chargement : on retire l'erreur de l'adresse avant de l'initialiser. */
+  var AUTH_ERR = null;
+  if (/(^|[#&])error(_code)?=/.test(location.hash)) {
+    var hp = new URLSearchParams(location.hash.slice(1));
+    AUTH_ERR = hp.get('error_code') || hp.get('error');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   var ROOT = document.body.getAttribute('data-root') || '';
   var TZ = 'America/Port-au-Prince';

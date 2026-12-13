@@ -16,6 +16,14 @@
     }
     return;
   }
+  /* Lien reçu par e-mail expiré ou déjà utilisé : l'adresse porte « #error=… ». La bibliothèque de connexion
+     effacerait alors la session à chaque chargement : on retire l'erreur de l'adresse avant de l'initialiser. */
+  var AUTH_ERR = null;
+  if (/(^|[#&])error(_code)?=/.test(location.hash)) {
+    var hp = new URLSearchParams(location.hash.slice(1));
+    AUTH_ERR = hp.get('error_code') || hp.get('error');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   var ROOT = document.body.getAttribute('data-root') || '';
   var PAGE = document.body.getAttribute('data-page');
@@ -89,7 +97,7 @@
       h('button', { class: 'side-out', type: 'button', onclick: logout }, [h('span', { text: 'Déconnexion' })]));
   }
   function loginView() {
-    var st = h('p', { 'aria-live': 'polite' });
+    var st = h('p', { 'aria-live': 'polite', class: AUTH_ERR ? 'note err' : null, text: AUTH_ERR ? (AUTH_ERR === 'otp_expired' ? 'Le lien reçu par e-mail a expiré ou a déjà servi. Connectez-vous avec votre e-mail et votre mot de passe.' : 'Le lien reçu par e-mail ne fonctionne pas. Connectez-vous avec votre e-mail et votre mot de passe.') : null });
     var f = h('form', { class: 'panel login' }, [
       h('h1', { class: 'ev-title', text: 'Espace billetterie' }),
       h('label', null, ['E-mail', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'username' })]),
@@ -107,7 +115,7 @@
       e.preventDefault();
       var r = await sb.auth.signInWithPassword({ email: f.email.value, password: f.pw.value });
       if (r.error) { st.textContent = r.error.message === 'Email not confirmed' ? 'Confirmez d’abord votre e-mail (lien reçu par e-mail).' : 'E-mail ou mot de passe incorrect.'; return; }
-      location.reload();
+      location.replace(location.pathname + location.search);   // adresse propre, sans reste de lien e-mail
     });
     app.replaceChildren(f);
   }
