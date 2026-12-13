@@ -328,3 +328,21 @@ img.ct-logo-box{padding:8px 12px}
 .ct-hl li>span:last-child{font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.78)}
 @media (max-width:980px){.ct-hl{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.ct-hl{gap:10px;margin-top:30px}.ct-hl li{padding:16px 14px 18px;border-radius:14px}.ct-hl-ico{width:42px;height:42px;margin-bottom:6px}.ct-hl b{font-size:16px}.ct-hl li>span:last-child{font-size:13px}}
+/* Intervenants : un seul bandeau tant que les noms ne sont pas annoncés */
+.ct-keys{display:flex;align-items:center;gap:22px;max-width:880px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);border-radius:18px;padding:26px 28px}
+.ct-keys-ico{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:14px;background:var(--accent);color:var(--navy)}
+.ct-keys h3{font-size:clamp(20px,2.2vw,26px);margin-bottom:6px}
+.ct-keys div>p{color:rgba(255,255,255,.78);font-size:15.5px;margin:0}
+/* ---- Entreprises & sponsors ---- */
+.ct-co{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ct-co li{display:flex;flex-direction:column;gap:6px;background:#fff;border:1.5px solid var(--line-soft);border-radius:16px;padding:24px 22px}
+.ct-co-ico{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:12px;background:var(--navy);color:#fff;margin-bottom:8px}
+.ct-co li:nth-child(2) .ct-co-ico,.ct-co li:nth-child(3) .ct-co-ico{background:var(--accent);color:var(--navy)}
+.ct-co b{font-family:var(--font-d);font-size:18px;color:var(--navy);line-height:1.25}
+.ct-co li>span:last-child{font-size:14.5px;line-height:1.55;color:var(--ink)}
+.ct-co-cta{display:flex;flex-wrap:wrap;gap:12px}
+@media (max-width:640px){.ct-keys{flex-direction:column;align-items:flex-start;padding:22px 20px}.ct-co{grid-template-columns:1fr}.ct-co-cta .ct-btn{flex:1 1 100%}}
+/* Menu à 7 liens : jamais sur deux lignes ; plus serré sur les écrans moyens */
+.ct-links a{white-space:nowrap}
+@media (max-width:1240px) and (min-width:981px){.ct-nav{padding:0 3vw}.ct-links{gap:16px}.ct-links a{font-size:11px;letter-spacing:.05em}.ct-lang{padding-left:12px}}
+@media (max-width:1120px) and (min-width:981px){.ct-links .ct-l[href="#apropos"],.ct-links .ct-l[href="#galerie"]{display:none}}

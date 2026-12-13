@@ -5,6 +5,7 @@ Modifier les textes, les prix ou les coordonnées ici, puis lancer :  python3 bu
 from html import escape
 from pathlib import Path
 import json
+from urllib.parse import quote
 from proof_data import proof_html
 
 # Adresse publique actuelle du site. À remplacer par https://bizinsiderht.com quand le domaine sera connecté.
@@ -824,13 +825,13 @@ CLIENTS = {
         # Textes repris du site du client (captalentlab.com) ; les chiffres sont ceux de sa 1re édition.
         fr=dict(
             title="Cap Talent Lab 2027 — Salon de l’emploi du Cap-Haïtien",
-            desc="Cap Talent Lab 2027 : les 29 et 30 janvier à Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
+            desc="Cap Talent Lab 2027 : les 29 et 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
             nav=[("L’histoire", "#apropos"), ("Chiffres", "#impact"), ("En images", "#galerie"), ("Édition 2027", "#edition-2027"),
-                 ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
+                 ("Entreprises", "#entreprises"), ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
             eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
-            meta=("Cap-Haïtien · Grand Nord d’Haïti", "Une initiative de Zero Loss Consulting"),
+            meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "Une initiative de Zero Loss Consulting"),
             hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
             # Boutons du haut de page : (texte, section, type d'inscription à présélectionner). Le premier est mis en avant.
             # La page est consacrée aux participants et aux bénévoles (pas d'inscription talents / entreprises ici).
@@ -840,7 +841,7 @@ CLIENTS = {
             stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
             stats=[("+200", "Candidatures recueillies"), ("+100", "Candidats présélectionnés"),
                    ("+20", "Entreprises partenaires"), ("2", "Jours d’entretiens & d’ateliers")],
-            about_ey="Chapitre 1 · Le Cap Talent Lab", about_h2="Un dispositif structuré, pas juste un événement.",
+            about_ey="Le Cap Talent Lab", about_h2="Un dispositif structuré, pas juste un événement.",
             about=["Le <strong>Cap Talent Lab</strong> est la première plateforme dédiée à la connexion entre talents, entreprises et opportunités économiques dans le Grand Nord d’Haïti.",
                    "Face à l’instabilité qui affecte plusieurs régions du pays, le Grand Nord est devenu un point de convergence pour une jeunesse qualifiée et ambitieuse — un réservoir de compétences trop souvent invisible dans les dynamiques nationales.",
                    "Conçu et porté par <strong>Zero Loss Consulting</strong>, le Cap Talent Lab répond à une double réalité : des diplômés qui peinent à accéder aux entretiens, et des entreprises qui peinent à recruter les bons profils."],
@@ -850,8 +851,8 @@ CLIENTS = {
             par_ey="Ils nous ont fait confiance", par_h2="Partenaires & sponsors",
             par_lead="Plus de 20 entreprises partenaires de recrutement ont participé activement aux entretiens lors de la première édition du Cap Talent Lab.",
             par_label="Logos des entreprises partenaires",
-            gal_ey="Chapitre 3 · La preuve en images", gal_h2="Une 1re édition réussie.", gal_note="Photos : Cap Talent Lab, 23–24 janvier 2026.",
-            impact_ey="Chapitre 2 · L’impact", impact_h2="Une preuve que c’est possible.",
+            gal_ey="Édition 2026", gal_h2="Une 1re édition réussie.", gal_note="Photos : Cap Talent Lab, 23–24 janvier 2026.",
+            impact_ey="Impact", impact_h2="Une preuve que c’est possible.",
             impact_lead="Le Cap Talent Lab a démontré qu’il est possible de structurer la rencontre entre talents et entreprises dans le Grand Nord, de rendre visibles les compétences locales, et de créer un espace utile, concret et reproductible.",
             impact_pts=["Structurer la rencontre entre talents et entreprises", "Rendre visibles les compétences locales du Nord",
                         "Créer un espace utile, concret et reproductible à l’échelle nationale"],
@@ -865,27 +866,26 @@ CLIENTS = {
             join_soon="Les inscriptions pour la prochaine édition ouvriront bientôt.",
             choose="Je m’inscris comme", noscript="Activez JavaScript pour vous inscrire.",
             # Sections ajoutées pour le public et les bénévoles (textes proposés par BiZ, à valider avec le client)
-            visit_ey="À vous de jouer · Participants", visit_h2="Réservez votre place.",
-            visit_lead="Le Cap Talent Lab 2027 a lieu les 29 et 30 janvier à Cap-Haïtien. Vous venez assister au salon ? Réservez votre place : l’entrée est gratuite, sur réservation.",
+            visit_ey="Participer", visit_h2="Réservez votre place.",
+            visit_lead="Le Cap Talent Lab 2027 a lieu les 29 et 30 janvier à l’Hostellerie du Roi Christophe, à Cap-Haïtien. Vous venez assister au salon ? Réservez votre place : l’entrée est gratuite, sur réservation.",
             visit_pts=["Remplissez le formulaire : une réservation par personne", "Votre billet avec QR code s’affiche tout de suite : gardez-le dans votre téléphone",
                        "Présentez le QR code à l’entrée, le jour du salon"],
             visit_soon="Les réservations ouvriront bientôt.",
-            vol_ey="À vous de jouer · Bénévoles", vol_h2="Rejoignez l’équipe.",
+            vol_ey="Bénévoles", vol_h2="Rejoignez l’équipe.",
             vol_lead="Envie de contribuer au Cap Talent Lab ? Rejoignez l’équipe de bénévoles : accueil, orientation des participants, logistique. Proposez votre candidature pour la prochaine édition.",
             vol_pts=["Envoyez votre candidature avec le formulaire", "L’équipe examine chaque candidature et vous répond sur WhatsApp",
                      "Si votre candidature est retenue, vous recevez votre badge avec QR code"],
             vol_soon="Les candidatures de bénévoles ouvriront bientôt.",
             # Chapitre 4 : la 2e édition (textes proposés par BiZ, à valider avec le client)
-            ed_ey="Chapitre 4 · Édition 2027", ed_h2=("Et ce n’était", "que le début."),
-            ed_lead="Les 29 et 30 janvier 2027, le Cap Talent Lab revient à Cap-Haïtien, en plus grand : des keynote speakers, six ateliers pratiques, beaucoup de networking et encore plus d’entretiens avec de grandes entreprises de différents secteurs.",
+            ed_ey="La 2e édition", ed_h2=("Édition 2027 :", "changer d’échelle."),
+            ed_lead="Les 29 et 30 janvier 2027, le Cap Talent Lab revient à l’Hostellerie du Roi Christophe, à Cap-Haïtien, en plus grand : des keynote speakers, six ateliers pratiques, de nombreuses occasions de networking et davantage d’entretiens avec de grandes entreprises de différents secteurs.",
             ed_hl_label="Au programme de l’édition 2027",
-            ed_hl=[("micro", "Keynote speakers", "Des personnalités inspirantes prennent la parole."),
+            ed_hl=[("micro", "Keynote speakers", "Des dirigeants et experts reconnus prennent la parole."),
                    ("livre", "6 ateliers pratiques", "Des compétences concrètes, utiles tout de suite."),
-                   ("reseau", "Networking", "De nombreux moments pour échanger et élargir votre réseau."),
-                   ("mallette", "Entretiens", "Plus d’entretiens avec de grandes entreprises de différents secteurs.")],
-            ed_date="29 – 30 janvier 2027 · Cap-Haïtien",
-            key_h3="Des keynote speakers", key_lead="Des personnalités inspirantes du monde professionnel prendront la parole. Les noms seront dévoilés très bientôt.",
-            key_soon="Bientôt dévoilé", key_role="Keynote speaker · 2027",
+                   ("reseau", "Networking", "De nombreuses occasions d’échanger et d’élargir votre réseau."),
+                   ("mallette", "Entretiens", "Davantage d’entretiens avec de grandes entreprises de différents secteurs.")],
+            ed_date="29 – 30 janvier 2027 · Hostellerie du Roi Christophe, Cap-Haïtien",
+            key_h3="Intervenants annoncés prochainement", key_lead="Des dirigeants et experts reconnus prendront la parole lors des keynotes de l’édition 2027.",
             ws_ey="6 ateliers pratiques", ws_h2="Repartez avec des compétences concrètes.",
             ws_lead="Six ateliers pour apprendre ce que les entreprises attendent vraiment — et prendre une longueur d’avance.",
             ws=[("ia", "Intelligence artificielle", "Découvrir les outils d’IA et les utiliser pour travailler mieux et plus vite."),
@@ -895,20 +895,30 @@ CLIENTS = {
                 ("mallette", "Étiquette professionnelle", "Attitude, codes et communication pour faire bonne impression en entreprise."),
                 ("bulle", "Préparer un entretien", "CV, présentation, questions difficiles : arriver prêt devant le recruteur.")],
             ws_cta=("Réserver ma place", "Devenir bénévole"), ws_note="Entrée gratuite, sur réservation.",
+            # Section pour les entreprises et sponsors (textes proposés par BiZ, à valider avec le client)
+            co_ey="Entreprises & sponsors", co_h2="Recrutez les talents du Grand Nord.",
+            co_lead="Rejoignez les entreprises partenaires du Cap Talent Lab 2027 : rencontrez des candidats présélectionnés et préparés, et donnez de la visibilité à votre marque auprès des jeunes professionnels de la région.",
+            co_pts=[("Des candidats présélectionnés", "Profils analysés et évalués en amont : vous gagnez du temps sur vos recrutements."),
+                    ("Des candidats préparés", "100 % des présélectionnés de la 1re édition ont bénéficié d’une préparation."),
+                    ("Des entretiens sur place", "Rencontrez directement les talents pendant deux jours."),
+                    ("La visibilité de votre marque", "Auprès des jeunes professionnels et des partenaires de l’événement.")],
+            co_cta=("Devenir entreprise partenaire", "Écrire sur WhatsApp"),
+            co_subject="Cap Talent Lab 2027 — entreprise partenaire",
+            co_wa="Bonjour, notre entreprise souhaite participer au Cap Talent Lab 2027.",
             f_tag="Salon de l’emploi · Grand Nord d’Haïti",
             f_desc="La première plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
             f_init="Une initiative de", f_nav="Navigation", f_contact="Contact",
-            f_labels=("E-mail", "Téléphone", "Lieu", "Site officiel"), f_place="Cap-Haïtien, Haïti",
+            f_labels=("E-mail", "Téléphone", "Lieu", "Site officiel"), f_place="Hostellerie du Roi Christophe, Cap-Haïtien",
             f_powered="Inscriptions et billetterie propulsées par"),
         en=dict(
             title="Cap Talent Lab 2027 — Cap-Haïtien Job Fair",
-            desc="Cap Talent Lab 2027: January 29–30 in Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
+            desc="Cap Talent Lab 2027: January 29–30 at the Hostellerie du Roi Christophe, Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
             nav=[("The story", "#apropos"), ("Figures", "#impact"), ("Gallery", "#galerie"), ("2027 edition", "#edition-2027"),
-                 ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
+                 ("Companies", "#entreprises"), ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
             eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
-            meta=("Cap-Haïtien · Haiti’s Greater North", "An initiative of Zero Loss Consulting"),
+            meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "An initiative of Zero Loss Consulting"),
             hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
             hero_cta=[("Book my place", "#participer", ""), ("Become a volunteer", "#benevoles", "")],
             hero_more=[],
@@ -916,7 +926,7 @@ CLIENTS = {
             stats_cap="Results of the 1st edition · January 23–24, 2026",
             stats=[("+200", "Applications received"), ("+100", "Candidates shortlisted"),
                    ("+20", "Partner companies"), ("2", "Days of interviews & workshops")],
-            about_ey="Chapter 1 · Cap Talent Lab", about_h2="A structured program, not just an event.",
+            about_ey="Cap Talent Lab", about_h2="A structured program, not just an event.",
             about=["<strong>Cap Talent Lab</strong> is the first platform dedicated to connecting talent, companies and economic opportunities in Haiti’s Greater North.",
                    "With instability affecting several regions of the country, the Greater North has become a meeting point for a qualified, ambitious young workforce — a pool of skills too often invisible at the national level.",
                    "Designed and led by <strong>Zero Loss Consulting</strong>, Cap Talent Lab responds to a double reality: graduates who struggle to get interviews, and companies that struggle to hire the right profiles."],
@@ -926,8 +936,8 @@ CLIENTS = {
             par_ey="They trusted us", par_h2="Partners & sponsors",
             par_lead="More than 20 recruiting partner companies took an active part in the interviews at the first edition of Cap Talent Lab.",
             par_label="Partner company logos",
-            gal_ey="Chapter 3 · The proof in pictures", gal_h2="A successful 1st edition.", gal_note="Photos: Cap Talent Lab, January 23–24, 2026.",
-            impact_ey="Chapter 2 · The impact", impact_h2="Proof that it can be done.",
+            gal_ey="2026 edition", gal_h2="A successful 1st edition.", gal_note="Photos: Cap Talent Lab, January 23–24, 2026.",
+            impact_ey="Impact", impact_h2="Proof that it can be done.",
             impact_lead="Cap Talent Lab has shown that it is possible to structure the meeting between talent and companies in the Greater North, to make local skills visible, and to create a space that is useful, concrete and replicable.",
             impact_pts=["Structure the meeting between talent and companies", "Make the North’s local skills visible",
                         "Create a useful, concrete space that can be replicated nationwide"],
@@ -940,26 +950,25 @@ CLIENTS = {
             join_lead="Looking for an opportunity, or hiring? You register here in a few minutes. You receive a QR-code ticket to show at the entrance.",
             join_soon="Registration for the next edition opens soon.",
             choose="I’m registering as", noscript="Enable JavaScript to register.",
-            visit_ey="Your turn · Attendees", visit_h2="Book your place.",
-            visit_lead="Cap Talent Lab 2027 takes place on January 29 and 30 in Cap-Haïtien. Coming to attend the fair? Book your place: entry is free, by reservation.",
+            visit_ey="Attend", visit_h2="Book your place.",
+            visit_lead="Cap Talent Lab 2027 takes place on January 29 and 30 at the Hostellerie du Roi Christophe in Cap-Haïtien. Coming to attend the fair? Book your place: entry is free, by reservation.",
             visit_pts=["Fill in the form: one booking per person", "Your QR-code ticket appears right away: keep it on your phone",
                        "Show the QR code at the entrance on the day of the fair"],
             visit_soon="Bookings open soon.",
-            vol_ey="Your turn · Volunteers", vol_h2="Join the team.",
+            vol_ey="Volunteers", vol_h2="Join the team.",
             vol_lead="Want to contribute to Cap Talent Lab? Join the volunteer team: welcome desk, guiding attendees, logistics. Apply for the next edition.",
             vol_pts=["Send your application with the form", "The team reviews every application and answers you on WhatsApp",
                      "If your application is accepted, you receive your badge with a QR code"],
             vol_soon="Volunteer applications open soon.",
-            ed_ey="Chapter 4 · 2027 edition", ed_h2=("And that was", "only the beginning."),
-            ed_lead="On January 29 and 30, 2027, Cap Talent Lab returns to Cap-Haïtien, bigger than ever: keynote speakers, six hands-on workshops, plenty of networking and even more interviews with major companies from different sectors.",
+            ed_ey="The 2nd edition", ed_h2=("2027 edition:", "scaling up."),
+            ed_lead="On January 29 and 30, 2027, Cap Talent Lab returns to the Hostellerie du Roi Christophe in Cap-Haïtien, on a larger scale: keynote speakers, six hands-on workshops, numerous networking opportunities and more interviews with major companies from different sectors.",
             ed_hl_label="On the 2027 programme",
-            ed_hl=[("micro", "Keynote speakers", "Inspiring figures take the stage."),
+            ed_hl=[("micro", "Keynote speakers", "Recognised leaders and experts take the stage."),
                    ("livre", "6 hands-on workshops", "Concrete skills you can use right away."),
-                   ("reseau", "Networking", "Plenty of moments to connect and grow your network."),
+                   ("reseau", "Networking", "Numerous opportunities to connect and grow your network."),
                    ("mallette", "Interviews", "More interviews with major companies from different sectors.")],
-            ed_date="January 29 – 30, 2027 · Cap-Haïtien",
-            key_h3="Keynote speakers", key_lead="Inspiring figures from the professional world will take the stage. Names will be revealed very soon.",
-            key_soon="Revealed soon", key_role="Keynote speaker · 2027",
+            ed_date="January 29 – 30, 2027 · Hostellerie du Roi Christophe, Cap-Haïtien",
+            key_h3="Speakers to be announced soon", key_lead="Recognised leaders and experts will deliver the keynotes of the 2027 edition.",
             ws_ey="6 hands-on workshops", ws_h2="Leave with concrete skills.",
             ws_lead="Six workshops to learn what companies really expect — and get a head start.",
             ws=[("ia", "Artificial intelligence", "Discover AI tools and use them to work better and faster."),
@@ -969,10 +978,19 @@ CLIENTS = {
                 ("mallette", "Professional etiquette", "Attitude, codes and communication to make a good impression at work."),
                 ("bulle", "Preparing for an interview", "CV, introduction, tough questions: arrive ready in front of the recruiter.")],
             ws_cta=("Book my place", "Become a volunteer"), ws_note="Free entry, by reservation.",
+            co_ey="Companies & sponsors", co_h2="Recruit the talent of the Greater North.",
+            co_lead="Join the partner companies of Cap Talent Lab 2027: meet shortlisted, well-prepared candidates and raise your brand’s profile among the region’s young professionals.",
+            co_pts=[("Shortlisted candidates", "Profiles reviewed and assessed in advance: you save time on hiring."),
+                    ("Prepared candidates", "100% of shortlisted candidates at the 1st edition received preparation."),
+                    ("On-site interviews", "Meet the talent in person over two days."),
+                    ("Brand visibility", "Among young professionals and the event’s partners.")],
+            co_cta=("Become a partner company", "Message us on WhatsApp"),
+            co_subject="Cap Talent Lab 2027 — partner company",
+            co_wa="Hello, our company would like to take part in Cap Talent Lab 2027.",
             f_tag="Job fair · Haiti’s Greater North",
             f_desc="The first platform connecting talent and companies in Haiti’s Greater North.",
             f_init="An initiative of", f_nav="Navigation", f_contact="Contact",
-            f_labels=("Email", "Phone", "Location", "Official site"), f_place="Cap-Haïtien, Haiti",
+            f_labels=("Email", "Phone", "Location", "Official site"), f_place="Hostellerie du Roi Christophe, Cap-Haïtien",
             f_powered="Registration and ticketing powered by"),
     ),
 }
@@ -1060,8 +1078,6 @@ def client_page(slug):
                     f'<div id="app" data-reg="candidat,stand" data-soon="{e(k["join_soon"])}"></div></section>\n')
         edition = ""
         if "ws" in k:
-            speakers = "".join(f'<li class="ct-key"><span class="ct-key-ph">{ct_icon("personne", 56)}</span>'
-                               f'<b>{e(k["key_soon"])}</b><span>{e(k["key_role"])}</span></li>' for _ in range(3))
             highlights = "".join(f'<li><span class="ct-hl-ico">{ct_icon(ico, 26)}</span><b>{e(t)}</b><span>{e(d)}</span></li>'
                                  for ico, t, d in k["ed_hl"])
             shops = "".join(f'<li class="ct-ws reveal"><span class="ct-ws-n" aria-hidden="true">{i:02d}</span>'
@@ -1072,11 +1088,22 @@ def client_page(slug):
                        f'<h2>{e(k["ed_h2"][0])} <span class="ac">{e(k["ed_h2"][1])}</span></h2>'
                        f'<p class="ct-turn-date">{e(k["ed_date"])}</p><p class="ct-lead">{e(k["ed_lead"])}</p>'
                        f'<ul class="ct-hl" aria-label="{e(k["ed_hl_label"])}">{highlights}</ul></div>'
-                       f'<div class="ct-keys reveal"><h3>{e(k["key_h3"])}</h3><p>{e(k["key_lead"])}</p><ul>{speakers}</ul></div></section>\n'
+                       f'<div class="ct-keys reveal"><span class="ct-keys-ico">{ct_icon("micro", 30)}</span><div><h3>{e(k["key_h3"])}</h3><p>{e(k["key_lead"])}</p></div></div></section>\n'
                        f'<section class="ct-sec ct-wsec" id="ateliers"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["ws_ey"])}</p>'
                        f'<h2>{e(k["ws_h2"])}</h2><p class="ct-lead">{e(k["ws_lead"])}</p></div><ol class="ct-ws-grid">{shops}</ol>'
                        f'<div class="ct-ws-cta reveal"><a class="ct-btn ct-btn-primary" href="#participer">{e(k["ws_cta"][0])}</a>'
                        f'<a class="ct-btn ct-btn-line" href="#benevoles">{e(k["ws_cta"][1])}</a><span>{e(k["ws_note"])}</span></div></section>\n')
+        companies = ""
+        if "co_pts" in k:
+            cards = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>'
+                            for ico, (t, d) in zip(("bouclier", "livre", "bulle", "courbe"), k["co_pts"]))
+            mail = f'mailto:{c["email"]}?subject={quote(k["co_subject"])}'
+            wa = f'https://wa.me/{c["phone"][1].lstrip("+")}?text={quote(k["co_wa"])}'
+            companies = (f'<section class="ct-sec ct-pale" id="entreprises"><div class="ct-grid2">'
+                         f'<div class="reveal"><p class="ct-eyebrow">{e(k["co_ey"])}</p><h2>{e(k["co_h2"])}</h2><p class="ct-lead">{e(k["co_lead"])}</p>'
+                         f'<div class="ct-co-cta"><a class="ct-btn ct-btn-primary" href="{e(mail)}">{e(k["co_cta"][0])}</a>'
+                         f'<a class="ct-btn ct-btn-line" href="{e(wa)}" rel="noopener">{e(k["co_cta"][1])}</a></div></div>'
+                         f'<ul class="ct-co">{cards}</ul></div></section>\n')
         hero_cls = "ct-hero has-img" if c["hero_img"] else "ct-hero"
         hero_style = f''' style="background-image:url('{root}{c["hero_img"]}')"''' if c["hero_img"] else ""
         return f'''<!doctype html>
@@ -1144,7 +1171,7 @@ def client_page(slug):
 </div>
 </section>
 {partners}{gallery}
-{edition}{join}<section class="ct-sec ct-pale" id="participer">
+{edition}{companies}{join}<section class="ct-sec ct-pale" id="participer">
 <div class="ct-grid2">
 <div><p class="ct-eyebrow">{e(k["visit_ey"])}</p><h2>{e(k["visit_h2"])}</h2><p class="ct-lead">{e(k["visit_lead"])}</p>{steps_list(k["visit_pts"])}</div>
 <div class="ct-reg" data-reg="participant" data-soon="{e(k["visit_soon"])}"></div>
