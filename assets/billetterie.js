@@ -79,6 +79,9 @@
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
       reservedTitle: 'Votre place est réservée — dernière étape : confirmer votre participation',
+      reservedTextOpts: function (amt) { return 'Votre place et vos ateliers sont réservés à votre nom. Pour finaliser votre inscription, réglez les frais de participation (' + amt + ') de l’une des façons ci-dessous, puis indiquez la référence du paiement. Votre badge apparaîtra sur cette page dès la validation.'; },
+      confirmTextOpts: function (amt, by) { return 'Frais de participation : ' + amt + ', par MonCash ou NatCash, par virement bancaire ou au bureau d’un partenaire. Indiquez ensuite la référence du paiement sur cette page' + (by ? ' ; votre place vous est réservée jusqu’au ' + by : '') + '.'; },
+      payWays: 'Trois façons de régler', mBank: 'Virement bancaire', mOffice: 'Paiement au bureau d’un partenaire', refAny: 'Référence (n° de transaction, de virement ou de reçu)',
       reservedText: function (amt, m, num) { return 'Votre place et vos ateliers sont réservés à votre nom. Pour finaliser votre inscription, réglez les frais de participation (' + amt + ') par ' + m + ' au ' + num + ', puis indiquez ci-dessous la référence de la transaction. Votre badge apparaîtra sur cette page dès la validation.'; },
       paySend: 'Envoyer la référence', payHere: 'Finaliser mon inscription', keepLink: 'Gardez ce lien : il vous permet de finaliser votre inscription et de retrouver votre badge.', keepResa: 'Garder ma réservation dans WhatsApp',
       noSession: 'Pas d’atelier à cette session', session: 'Session', pickSessions: function (n) { return 'Choisissez ' + n + ' ateliers, dans ' + n + ' sessions différentes.'; },
@@ -132,6 +135,9 @@
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
       reservedTitle: 'Your place is booked — last step: confirm your participation',
+      reservedTextOpts: function (amt) { return 'Your place and workshops are booked in your name. To finalise your registration, settle the participation fee (' + amt + ') in one of the ways below, then enter the payment reference. Your badge will appear on this page once validated.'; },
+      confirmTextOpts: function (amt, by) { return 'Participation fee: ' + amt + ', by MonCash or NatCash, bank transfer or at a partner’s office. Then enter the payment reference on this page' + (by ? '; your place is held until ' + by : '') + '.'; },
+      payWays: 'Three ways to pay', mBank: 'Bank transfer', mOffice: 'Payment at a partner’s office', refAny: 'Reference (transaction, transfer or receipt number)',
       reservedText: function (amt, m, num) { return 'Your place and workshops are booked in your name. To finalise your registration, settle the participation fee (' + amt + ') by ' + m + ' to ' + num + ', then enter the transaction reference below. Your badge will appear on this page once validated.'; },
       paySend: 'Send the reference', payHere: 'Finalise my registration', keepLink: 'Keep this link: it lets you finalise your registration and find your badge.', keepResa: 'Keep my booking in WhatsApp',
       noSession: 'No workshop in this session', session: 'Session', pickSessions: function (n) { return 'Choose ' + n + ' workshops, in ' + n + ' different sessions.'; },
@@ -702,13 +708,21 @@
     if (o.status !== 'rejected') { var sbk = sessionsBlock(o.sessions, o.group); if (sbk) kids.push(sbk); }
     if (unpaid) {
       var methods = String((o.pay && o.pay.methods) || 'MonCash, NatCash').split(/\s*,\s*/);
+      var opts = (o.pay && o.pay.options) || null;
+      /* Choix du moyen de paiement selon les options de l'événement (mobile, virement, bureau) */
+      var choices = opts ? [].concat.apply([], opts.map(function (op) {
+        return op.kind === 'bank' ? [['Virement', L.mBank]] : op.kind === 'office' ? [['Bureau', L.mOffice]] : methods.map(function (m) { return [m, m]; });
+      })) : methods.map(function (m) { return [m, m]; });
+      var optBox = opts ? h('div', { class: 'pay-opts' }, [h('p', { class: 'pay-opts-h', text: L.payWays })].concat(opts.map(function (op, i) {
+        return h('div', { class: 'pay-opt' }, [h('span', { class: 'n', text: String(i + 1) }), h('div', null, [h('b', { text: op.title })].concat((op.lines || []).map(function (l) { return h('span', { text: l }); })))]);
+      }))) : null;
       var pst = h('div', { 'aria-live': 'polite' });
       var pbtn = h('button', { class: 'btn btn-gold', type: 'submit', text: L.paySend });
       var pf = h('form', { class: 'buy-form pay-later' }, [
         h('h2', { class: 'shop-h', text: L.payHere }),
         h('div', { class: 'row' }, [
-          h('label', null, [L.method, h('select', { name: 'method' }, methods.map(function (m) { return h('option', { value: m, text: m }); }))]),
-          h('label', null, [L.ref, h('input', { name: 'ref', required: true, maxlength: 80 })])
+          h('label', null, [L.method, h('select', { name: 'method' }, choices.map(function (m) { return h('option', { value: m[0], text: m[1] }); }))]),
+          h('label', null, [opts ? L.refAny : L.ref, h('input', { name: 'ref', required: true, maxlength: 80 })])
         ]),
         h('label', null, [L.proof, h('input', { name: 'proof', type: 'file', accept: 'image/*' })]),
         pbtn, pst
@@ -729,7 +743,8 @@
           location.reload();
         } catch (err) { msg(pst, errText(err), 'err'); pbtn.disabled = false; pbtn.textContent = L.paySend; }
       });
-      kids.push(h('p', { class: 'lead', text: L.reservedText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '') }));
+      kids.push(h('p', { class: 'lead', text: opts ? L.reservedTextOpts(priceText(o.amount_usd, o.amount_htg)) : L.reservedText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '') }));
+      if (optBox) kids.push(optBox);
       /* Juste après la réservation : une fenêtre de félicitations qui rappelle comment confirmer */
       if (param('new') && window.HTMLDialogElement) {
         history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(t));
@@ -741,7 +756,7 @@
           h('p', { class: 'lead', text: L.booked(o.event.title) }),
           sessionsBlock(o.sessions, o.group),
           h('div', { class: 'cg-pay' }, [h('b', { text: L.toConfirm }),
-            h('p', { text: L.confirmText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '', o.pay_by ? when(o.pay_by) : '') })]),
+            h('p', { text: opts ? L.confirmTextOpts(priceText(o.amount_usd, o.amount_htg), o.pay_by ? when(o.pay_by) : '') : L.confirmText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '', o.pay_by ? when(o.pay_by) : '') })]),
           h('div', { class: 'actions' }, [
             h('button', { class: 'btn btn-gold', type: 'button', text: L.paidNow, onclick: function () { closeDlg(); pf.scrollIntoView({ block: 'center' }); pf.ref.focus(); } }),
             h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href + BIZ_SIGN), target: '_blank', rel: 'noopener', text: L.keepResa }),

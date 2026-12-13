@@ -726,3 +726,11 @@ dialog.congrats h2:focus{outline:none}
 dialog.congrats .cg-biz{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 0 0;padding-top:10px;border-top:1px solid #eef2f7;font-size:12px;color:#64748b}
 dialog.congrats .cg-biz img{border-radius:4px}
 @media print{.bt-actions,.bg-pitch{display:none}}
+/* Moyens de paiement (page de réservation) */
+.pay-opts{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}
+.pay-opts-h{font-weight:800;margin:0}
+.pay-opt{display:flex;gap:12px;align-items:flex-start;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px}
+.pay-opt .n{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#0f172a;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.pay-opt div{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.pay-opt b{font-size:15px}
+.pay-opt span{color:#475569}

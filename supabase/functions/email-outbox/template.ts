@@ -45,7 +45,9 @@ export function compose(kind, p, site) {
     lines: [hi, 'Bienvenue au <b>' + esc(ev.title) + '</b> ! Votre place et vos ateliers sont réservés à votre nom.',
       'Il ne reste qu’une étape pour finaliser votre inscription : <b>confirmer votre participation</b>.'],
     includes: includes,
-    pay: { amount: money(p.amount_htg, p.amount_usd), how: 'Par ' + methods + ' au ' + ev.payment_number + ', puis indiquez la référence de la transaction dans votre espace de réservation.',
+    pay: { amount: money(p.amount_htg, p.amount_usd), options: ev.pay_options || null,
+      how: ev.pay_options ? 'Après le paiement, indiquez sa référence (numéro de transaction, de virement ou de reçu) dans votre espace de réservation.'
+        : 'Par ' + methods + ' au ' + ev.payment_number + ', puis indiquez la référence de la transaction dans votre espace de réservation.',
       until: p.pay_by ? 'Votre place vous est réservée jusqu’au ' + longDate(p.pay_by) + '.' : '' },
     cta: ['Finaliser mon inscription', orderUrl], showPlan: true };
   else if (kind === 'received') c = {
@@ -123,7 +125,12 @@ export function render(kind, p, site) {
     + (c.pay ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid #e2e8f0;border-radius:12px;margin:0 0 18px"><tr><td style="padding:14px 18px">'
       + '<p style="margin:0;color:#64748b;font-size:12px;letter-spacing:1px;text-transform:uppercase;' + font + '">Frais de participation</p>'
       + '<p style="margin:4px 0 6px;color:#0f172a;font-size:20px;font-weight:700;' + font + '">' + esc(c.pay.amount) + '</p>'
-      + '<p style="margin:0;color:#475569;font-size:13.5px;line-height:1.5;' + font + '">' + esc(c.pay.how) + '</p>'
+      + (c.pay.options ? '<p style="margin:10px 0 8px;color:#0f172a;font-size:13.5px;font-weight:700;' + font + '">Trois façons de régler</p>'
+        + c.pay.options.map((op, i) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:#f8fafc;border-radius:10px"><tr>'
+          + '<td width="34" valign="top" style="padding:10px 0 10px 12px"><span style="display:inline-block;width:22px;height:22px;line-height:22px;border-radius:11px;background:' + esc(main) + ';color:#ffffff;font-size:12px;font-weight:700;text-align:center;' + font + '">' + (i + 1) + '</span></td>'
+          + '<td style="padding:10px 12px 10px 4px;' + font + '"><p style="margin:0 0 3px;color:#0f172a;font-size:14px;font-weight:700">' + esc(op.title) + '</p>'
+          + (op.lines || []).map((l) => '<p style="margin:0;color:#475569;font-size:13px;line-height:1.5">' + esc(l) + '</p>').join('') + '</td></tr></table>').join('') : '')
+      + '<p style="margin:' + (c.pay.options ? '6px' : '0') + ' 0 0;color:#475569;font-size:13.5px;line-height:1.5;' + font + '">' + esc(c.pay.how) + '</p>'
       + (c.pay.until ? '<p style="margin:8px 0 0;color:#475569;font-size:13.5px;line-height:1.5;' + font + '">' + esc(c.pay.until) + '</p>' : '')
       + '</td></tr></table>' : '')
     + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr><td style="background:' + esc(acc) + ';border-radius:10px">'
@@ -142,7 +149,7 @@ export function render(kind, p, site) {
     + '</table></td></tr></table></body></html>';
   const text = [c.title, '', ...c.lines.map((l) => l.replace(/<[^>]+>/g, '')),
     ...(c.includes && c.includes.length ? ['', 'Votre participation comprend :', ...c.includes.map((x) => '- ' + x)] : []),
-    ...(c.pay ? ['', 'Frais de participation : ' + c.pay.amount, c.pay.how, c.pay.until] : []),
+    ...(c.pay ? ['', 'Frais de participation : ' + c.pay.amount, ...(c.pay.options || []).map((op, i) => (i + 1) + '. ' + op.title + ' — ' + (op.lines || []).join(' · ')), c.pay.how, c.pay.until] : []),
     '', c.cta[0] + ' : ' + c.cta[1], '', 'Billetterie BiZ Insider · bizinsiderht.com'].join('\n');
   return { subject: c.subject, html: html, text: text };
 }
