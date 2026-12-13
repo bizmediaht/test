@@ -812,7 +812,7 @@ CLIENTS = {
                  ('equipe', 'L’équipe du Cap Talent Lab', 'The Cap Talent Lab team'),
                  ('echange', 'Échange entre participants', 'Participants talking'),
                  ('conference', 'Conférence dans la grande salle', 'Talk in the main hall')],
-        bg_word="TALENT LAB",  # grand mot en filigrane derrière le titre
+        bg_word=None,          # grand mot en filigrane derrière le titre (seulement sans photo de fond, ex. "TALENT LAB")
         theme={"navy": "#002548", "navy-mid": "#0D3460", "sky": "#30A1FC", "sky-light": "#A2C4DF",
                "accent": "#FF5D21", "accent-dk": "#E04A10", "pale": "#F0F5FC"},
         fonts=[("Poppins", "800", "assets/fonts/poppins-latin-800-normal.woff2"),
@@ -1017,7 +1017,7 @@ def client_page(slug):
 </header>
 <main id="main">
 <section class="{hero_cls}" id="top"{hero_style}>
-<div class="ct-hero-bg" aria-hidden="true">{e(c["bg_word"])}</div>
+{f'<div class="ct-hero-bg" aria-hidden="true">{e(c["bg_word"])}</div>' if c["bg_word"] and not c["hero_img"] else ""}
 <p class="ct-hero-eyebrow">{dots}{e(k["eyebrow"])}{dots}</p>
 <h1>{h1}</h1>
 <div class="ct-hero-bottom">
