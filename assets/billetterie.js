@@ -67,6 +67,10 @@
       toConfirm: 'Pour confirmer votre place', confirmText: function (amt, m, num, by) { return 'Envoyez ' + amt + ' par ' + m + ' au ' + num + (by ? ' avant le ' + by : '') + ', puis indiquez le numéro de transaction sur cette page.'; },
       paidNow: 'J’ai payé : indiquer ma transaction', close: 'Fermer',
       payWithin: function (n) { return 'Vous avez ' + n + ' heures pour payer ; passé ce délai, la réservation est annulée.'; }, payBy: 'À payer avant le ',
+      next: 'Continuer', back2: '← Retour', edit: 'Modifier mes informations', recapTitle: 'Vérifiez avant d’envoyer',
+      stepOf: function (i, n) { return 'Étape ' + i + ' sur ' + n; }, steps: { you: 'Vos coordonnées', profile: 'Votre profil', sessions: 'Vos ateliers', confirm: 'Confirmation' },
+      pickUpTo: function (m) { return 'Choisissez jusqu’à ' + m + ' réponses'; }, chosen: function (n, m) { return n + ' sur ' + m + ' choisi' + (n > 1 ? 's' : ''); },
+      pickAtLeast: 'Choisissez au moins une réponse.',
       ticketing: 'Billetterie', pitchTitle: 'Vous organisez un événement ?', pitchText: 'Billetterie, inscriptions et scan des billets avec BiZ Insider.', pitchLink: 'Découvrir →', poweredShort: 'Propulsé par',
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
@@ -112,6 +116,10 @@
       toConfirm: 'To confirm your place', confirmText: function (amt, m, num, by) { return 'Send ' + amt + ' by ' + m + ' to ' + num + (by ? ' before ' + by : '') + ', then enter the transaction number on this page.'; },
       paidNow: 'I have paid: enter my transaction', close: 'Close',
       payWithin: function (n) { return 'You have ' + n + ' hours to pay; after that, the booking is cancelled.'; }, payBy: 'Pay before ',
+      next: 'Continue', back2: '← Back', edit: 'Edit my details', recapTitle: 'Check before sending',
+      stepOf: function (i, n) { return 'Step ' + i + ' of ' + n; }, steps: { you: 'Your details', profile: 'Your profile', sessions: 'Your workshops', confirm: 'Confirmation' },
+      pickUpTo: function (m) { return 'Choose up to ' + m + ' answers'; }, chosen: function (n, m) { return n + ' of ' + m + ' chosen'; },
+      pickAtLeast: 'Choose at least one answer.',
       ticketing: 'Ticketing', pitchTitle: 'Organising an event?', pitchText: 'Ticketing, registration and ticket scanning with BiZ Insider.', pitchLink: 'Discover →', poweredShort: 'Powered by',
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
@@ -291,11 +299,29 @@
       if (list === qShown) return;
       qShown = list;
       qBox.replaceChildren.apply(qBox, list.map(function (qq) {
-        var name = 'q_' + qq.id, req = !!qq.required, input;
+        var name = 'q_' + qq.id, req = !!qq.required, input, lbl = qq.label + (req ? '' : (EN ? ' (optional)' : ' (facultatif)'));
+        var opts = qq.options || [];
+        if (qq.type === 'multi') {
+          var max = qq.max || 3, counter = h('small', { class: 'q-count', text: L.pickUpTo(max) });
+          var box = h('div', { class: 'chips' }, opts.map(function (o) { return h('label', { class: 'chip' }, [h('input', { type: 'checkbox', name: name, value: o }), h('span', { text: o })]); }));
+          box.addEventListener('change', function () {
+            var all = box.querySelectorAll('input'), n = box.querySelectorAll('input:checked').length;
+            Array.prototype.forEach.call(all, function (i) { i.disabled = !i.checked && n >= max; });
+            counter.textContent = n ? L.chosen(n, max) : L.pickUpTo(max);
+            fs.classList.remove('q-bad');
+          });
+          var fs = h('fieldset', { class: 'q-field q-wide', 'data-multi': qq.id, 'data-req': req ? '1' : null }, [h('legend', { text: lbl }), counter, box]);
+          return fs;
+        }
+        if (qq.type === 'select' && opts.length <= 6) {
+          return h('fieldset', { class: 'q-field q-wide' }, [h('legend', { text: lbl }), h('div', { class: 'chips' }, opts.map(function (o) {
+            return h('label', { class: 'chip' }, [h('input', { type: 'radio', name: name, value: o, required: req }), h('span', { text: o })]);
+          }))]);
+        }
         if (qq.type === 'select') input = h('select', { name: name, required: req }, [h('option', { value: '', text: L.choose })].concat((qq.options || []).map(function (o) { return h('option', { value: o, text: o }); })));
         else if (qq.type === 'textarea') input = h('textarea', { name: name, required: req, maxlength: 600, rows: 4 });
         else input = h('input', { name: name, required: req, maxlength: 200 });
-        return h('label', { class: qq.type === 'textarea' ? 'q-wide' : null }, [qq.label + (req ? '' : (EN ? ' (optional)' : ' (facultatif)')), input]);
+        return h('label', { class: qq.type === 'textarea' ? 'q-wide' : null }, [lbl, input]);
       }));
       qBox.hidden = !list.length;
     }
@@ -353,7 +379,14 @@
     }
     sBox.addEventListener('change', updateSessInfo);
     function answers() {
-      var a = {}; currentQuestions().forEach(function (qq) { var v = form['q_' + qq.id].value.trim(); if (v) a[qq.id] = v; }); return a;
+      var a = {};
+      currentQuestions().forEach(function (qq) {
+        var v = qq.type === 'multi'
+          ? Array.prototype.map.call(form.querySelectorAll('input[name="q_' + qq.id + '"]:checked'), function (i) { return i.value; }).join(' · ')
+          : String((form.elements['q_' + qq.id] || {}).value || '').trim();
+        if (v) a[qq.id] = v;
+      });
+      return a;
     }
 
     var payRow = h('div', { class: 'row' }, [
@@ -363,20 +396,100 @@
     var proofRow = h('label', null, [L.proof, h('input', { name: 'proof', type: 'file', accept: 'image/*' })]);
     var submitBtn = h('button', { class: 'btn btn-gold', type: 'submit', text: L.submit });
     var laterNote = h('p', { class: 'later-line', hidden: true });
-    var form = h('form', { class: 'buy-form' }, [
-      h('div', { class: 'row' }, [
-        h('label', null, [L.name, h('input', { name: 'name', required: true, autocomplete: 'name', minlength: 2, maxlength: 120 })]),
-        h('label', null, [L.phone, h('input', { name: 'phone', type: 'tel', required: true, autocomplete: 'tel', placeholder: '+509', minlength: 8, maxlength: 20 })])
+    /* Formulaire en étapes (pages clients) : Vous → Profil → Ateliers → Confirmation, avec barre de progression */
+    var recap = h('div', { class: 'wz-recap', hidden: true });
+    var steps = [
+      h('div', { class: 'wz-step', 'data-k': 'you' }, [
+        h('div', { class: 'row' }, [
+          h('label', null, [L.name, h('input', { name: 'name', required: true, autocomplete: 'name', minlength: 2, maxlength: 120 })]),
+          h('label', null, [L.phone, h('input', { name: 'phone', type: 'tel', inputmode: 'tel', required: true, autocomplete: 'tel', placeholder: '+509 ____ ____', minlength: 8, maxlength: 20 })])
+        ]),
+        h('label', null, [L.email, h('input', { name: 'email', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 160 })])
       ]),
-      qBox, sBox,
-      payRow, proofRow,
-      h('label', null, [L.email, h('input', { name: 'email', type: 'email', autocomplete: 'email', maxlength: 160 })]),
-      h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cEvent', required: true }), h('span', { text: L.cEvent(org) })]),
-      h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cBiz' }), h('span', { text: L.cBiz })]),
-      laterNote, submitBtn, status
-    ]);
+      h('div', { class: 'wz-step', 'data-k': 'profile' }, [qBox]),
+      h('div', { class: 'wz-step', 'data-k': 'sessions' }, [sBox]),
+      h('div', { class: 'wz-step', 'data-k': 'confirm' }, [recap, payRow, proofRow,
+        h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cEvent', required: true }), h('span', { text: L.cEvent(org) })]),
+        h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cBiz' }), h('span', { text: L.cBiz })]),
+        laterNote, submitBtn, status])
+    ];
+    var wzBar = h('i'), wzLabel = h('p', { class: 'wz-label', 'aria-live': 'polite' });
+    var wzHead = h('div', { class: 'wz-head', hidden: true }, [h('div', { class: 'wz-bar', 'aria-hidden': 'true' }, [wzBar]), wzLabel]);
+    var wzErr = h('div', { class: 'wz-err', 'aria-live': 'assertive' });
+    var backBtn = h('button', { class: 'btn btn-ghost-dark wz-back', type: 'button', text: L.back2 });
+    var nextBtn = h('button', { class: 'btn btn-gold wz-next', type: 'button', text: L.next });
+    var wzNav = h('div', { class: 'wz-nav', hidden: true }, [backBtn, nextBtn]);
+    var form = h('form', { class: 'buy-form', novalidate: true }, [wzHead].concat(steps).concat([wzErr, wzNav]));
+    var wz = { on: false, i: 0, list: steps };
+    function activeSteps() {
+      var t = current(), qs = currentQuestions();
+      return steps.filter(function (st) {
+        var k = st.getAttribute('data-k');
+        return k === 'you' || k === 'confirm' || (k === 'profile' && qs.length) || (k === 'sessions' && t && t.session_pick);
+      });
+    }
+    function wzRefresh() {
+      wz.list = activeSteps();
+      wz.on = INLINE && wz.list.length > 2;
+      if (wz.i >= wz.list.length) wz.i = 0;
+      wzShow(wz.i, false);
+    }
+    function wzShow(i, scroll) {
+      wz.i = i; wzErr.replaceChildren();
+      steps.forEach(function (st) { st.hidden = wz.on ? st !== wz.list[i] : wz.list.indexOf(st) < 0; });
+      wzHead.hidden = !wz.on; wzNav.hidden = !wz.on;
+      if (!wz.on) { recap.hidden = true; return; }
+      var last = i === wz.list.length - 1;
+      backBtn.hidden = i === 0; nextBtn.hidden = last;
+      wzNav.classList.toggle('last', last);
+      wzBar.style.width = Math.round(100 * (i + 1) / wz.list.length) + '%';
+      wzLabel.textContent = L.stepOf(i + 1, wz.list.length) + ' · ' + L.steps[wz.list[i].getAttribute('data-k')];
+      if (last) fillRecap();
+      recap.hidden = !last;
+      if (scroll) {
+        var top = form.getBoundingClientRect().top + scrollY - 96;
+        if (top < scrollY) scrollTo({ top: top, behavior: 'smooth' });
+        var f = wz.list[i].querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
+        if (f && i > 0 && matchMedia('(min-width: 700px)').matches) f.focus({ preventScroll: true });
+      }
+    }
+    function stepValid(st) {
+      var bad = null;
+      Array.prototype.forEach.call(st.querySelectorAll('input, select, textarea'), function (el) {
+        if (bad || el.disabled || el.closest('[hidden]')) return;
+        if (!el.checkValidity()) bad = el;
+      });
+      if (bad) { bad.reportValidity ? bad.reportValidity() : null; return false; }
+      var multi = Array.prototype.filter.call(st.querySelectorAll('[data-multi][data-req]'), function (fs) { return !fs.querySelector('input:checked'); })[0];
+      if (multi) { multi.classList.add('q-bad'); msg(wzErr, L.pickAtLeast, 'err'); multi.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+      if (st.getAttribute('data-k') === 'sessions') {
+        var t = current(), g = groupFor(t);
+        if (g.slots.length !== t.session_pick) { msg(wzErr, L.pickSessions(t.session_pick), 'err'); return false; }
+        if (g.hasRules && !g.group) { msg(wzErr, L.badCombo, 'err'); return false; }
+      }
+      return true;
+    }
+    function fillRecap() {
+      var t = current(), a = answers(), rows = [[L.name, form.name.value], [L.phone, form.phone.value]];
+      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label, a[qq.id]]); });
+      var kids = [h('h4', { text: L.recapTitle }), h('dl', null, rows.map(function (r) { return h('div', null, [h('dt', { text: r[0] }), h('dd', { text: r[1] })]); }))];
+      if (t && t.session_pick) {
+        var chosen = Array.prototype.map.call(sBox.querySelectorAll('input[type=radio]:checked'), function (i) { return i.value ? i.closest('label').querySelector('b').textContent + ' · ' + hm((sessCache || []).filter(function (x) { return x.id === i.value; })[0].starts_at) : null; }).filter(Boolean);
+        var g = groupFor(t);
+        kids.push(h('p', null, [h('b', { text: L.workshops + ' : ' }), chosen.join(' — ')]));
+        if (g.group) kids.push(h('p', null, [h('b', { text: L.interviews + ' : ' }), (g.group.interviews || []).join(' · ')]));
+      }
+      kids.push(h('button', { class: 'linkbtn dark', type: 'button', text: L.edit, onclick: function () { wzShow(0, true); } }));
+      recap.replaceChildren.apply(recap, kids);
+    }
+    nextBtn.addEventListener('click', function () { if (stepValid(wz.list[wz.i])) wzShow(wz.i + 1, true); });
+    backBtn.addEventListener('click', function () { wzShow(wz.i - 1, true); });
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      /* Touche Entrée au milieu des étapes : on passe à l'étape suivante */
+      if (wz.on && wz.i < wz.list.length - 1) { if (stepValid(wz.list[wz.i])) wzShow(wz.i + 1, true); return; }
+      if (!wz.on) { var bad = Array.prototype.filter.call(form.querySelectorAll('input, select, textarea'), function (el) { return !el.disabled && !el.closest('[hidden]') && !el.checkValidity(); })[0]; if (bad) { bad.reportValidity(); return; } }
+      if (!stepValid(wz.list[wz.i])) return;
       if (preview) { msg(status, L.previewSubmit, 'warn'); status.scrollIntoView({ block: 'center' }); return; }
       submitBtn.disabled = true; submitBtn.textContent = L.sending;
       try {
@@ -415,7 +528,7 @@
     var totalLine = h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]);
     var qtyLabel = h('label', { class: 'qty' }, [L.qty, qty]);
     function update() {
-      renderQuestions(); renderSessions();
+      renderQuestions(); renderSessions(); wzRefresh();
       var free = isFree(), review = needsReview(), t = current();
       if (SINGLE || review) qty.value = '1';              // une inscription = une personne, un stand ou une candidature
       qtyLabel.hidden = SINGLE || review;

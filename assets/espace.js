@@ -464,9 +464,9 @@
       qBox.replaceChildren.apply(qBox, qs.map(function (q, i) {
         var opts = h('textarea', { rows: 3, 'aria-label': 'Choix', placeholder: 'Un choix par ligne', value: (q.options || []).join('\n'),
           oninput: function () { q.options = opts.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); } });
-        var optWrap = h('label', { class: 'q-opts', hidden: q.type !== 'select' }, ['Choix proposés (un par ligne)', opts]);
-        var type = h('select', { 'aria-label': 'Type de réponse', onchange: function () { q.type = type.value; optWrap.hidden = q.type !== 'select'; if (q.type === 'select' && !q.options) q.options = []; } },
-          [['text', 'Réponse courte'], ['textarea', 'Réponse longue'], ['select', 'Liste de choix']].map(function (o) { return h('option', { value: o[0], selected: q.type === o[0], text: o[1] }); }));
+        var optWrap = h('label', { class: 'q-opts', hidden: q.type !== 'select' && q.type !== 'multi' }, ['Choix proposés (un par ligne)', opts]);
+        var type = h('select', { 'aria-label': 'Type de réponse', onchange: function () { q.type = type.value; optWrap.hidden = q.type !== 'select' && q.type !== 'multi'; if ((q.type === 'select' || q.type === 'multi') && !q.options) q.options = []; if (q.type === 'multi') q.max = q.max || 3; } },
+          [['text', 'Réponse courte'], ['textarea', 'Réponse longue'], ['select', 'Liste de choix (une réponse)'], ['multi', 'Plusieurs choix (3 au maximum)']].map(function (o) { return h('option', { value: o[0], selected: q.type === o[0], text: o[1] }); }));
         return h('div', { class: 'q-row' }, [
           h('div', { class: 'row' }, [
             h('label', { class: 'q-label' }, ['Question ' + (i + 1), h('input', { maxlength: 140, required: true, value: q.label, oninput: function (e) { q.label = e.target.value; } })]),
@@ -530,11 +530,12 @@
         var q = qs[i];
         q.label = (q.label || '').trim();
         if (!q.label) return msg(st, 'La question ' + (i + 1) + ' n’a pas de libellé.', 'err');
-        if (q.type === 'select' && !(q.options || []).length) return msg(st, 'Ajoutez des choix à la question « ' + q.label + ' ».', 'err');
+        if ((q.type === 'select' || q.type === 'multi') && !(q.options || []).length) return msg(st, 'Ajoutez des choix à la question « ' + q.label + ' ».', 'err');
         if (!q.id) q.id = slugify(q.label, 30) || 'q';
         var base = q.id, n = 2; while (used[q.id]) q.id = base + '-' + (n++);
         used[q.id] = 1;
-        if (q.type !== 'select') delete q.options;
+        if (q.type !== 'select' && q.type !== 'multi') delete q.options;
+        if (q.type !== 'multi') delete q.max;
         q.required = !!q.required;
       }
       var price = Math.max(0, Math.round(Number(f.price.value) || 0));

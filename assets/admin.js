@@ -400,10 +400,10 @@
     if (!names.length) { list.replaceChildren(h('p', { class: 'note', text: 'Pas encore de participants confirmés.' })); return; }
     list.replaceChildren.apply(list, names.map(function (name) {
       var g = groups[name];
-      var cards = g.qs.filter(function (q) { return q.type === 'select'; }).map(function (q) {
+      var cards = g.qs.filter(function (q) { return q.type === 'select' || q.type === 'multi'; }).map(function (q) {
         var who = g.rows.filter(function (o) { return (o.answers || {})[q.id]; });
         if (!who.length) return null;
-        var counts = {}; who.forEach(function (o) { var v = o.answers[q.id]; counts[v] = (counts[v] || 0) + 1; });
+        var counts = {}; who.forEach(function (o) { (q.type === 'multi' ? String(o.answers[q.id]).split(' · ') : [o.answers[q.id]]).forEach(function (v) { counts[v] = (counts[v] || 0) + 1; }); });
         var items = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
         return h('section', { class: 'prof-card' }, [
           h('h3', { text: q.label }), h('p', { class: 'note', text: who.length + ' réponse(s)' }),
