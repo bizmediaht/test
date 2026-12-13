@@ -683,3 +683,38 @@ dialog.congrats .cg-pay p{margin:0;font-size:14.5px;line-height:1.5}
 dialog.congrats .actions{display:flex;flex-direction:column;gap:10px}
 dialog.congrats .actions .btn{width:100%;justify-content:center;text-align:center}
 dialog.congrats h2:focus{outline:none}
+/* ---- Billet aux couleurs de l'organisateur ---- */
+.bt-wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.bt{--bt-m:#0f172a;--bt-a:#f5b942;--bt-s:#3b82f6;--bt-on-a:#0f172a;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(15,23,42,.45),0 0 0 1px rgba(15,23,42,.06);font-family:'DM Sans',var(--font,system-ui),sans-serif;color:#0f172a}
+.bt-hd{position:relative;background:linear-gradient(150deg,var(--bt-m) 0%,color-mix(in srgb,var(--bt-m) 82%,#000) 100%);color:#fff;padding:24px 26px 30px;overflow:hidden}
+.bt-hd::before{content:'';position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bt-a) 45%,transparent),transparent 70%);pointer-events:none}
+.bt-hd::after{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--bt-a) 0 50%,var(--bt-s) 50% 100%)}
+.bt-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.bt-logo{height:46px;width:auto;display:block}
+.bt-logo-chip{background:#fff;border-radius:10px;padding:6px 10px;height:52px}
+.bt-org{font-size:18px}
+.bt-type{background:var(--bt-a);color:var(--bt-on-a);font-weight:800;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:99px;white-space:nowrap}
+.bt-date{position:relative;margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--bt-a)}
+.bt-title{position:relative;margin:0;font-family:Poppins,'Space Grotesk',sans-serif;font-weight:800;font-size:clamp(22px,6vw,27px);line-height:1.08;text-transform:uppercase;color:#fff}
+.bt-venue{position:relative;margin:10px 0 0;font-size:14px;color:rgba(255,255,255,.82)}
+.bt-body{padding:22px 26px 24px;display:flex;flex-direction:column;gap:14px}
+.bt-holder small,.bt-code small,.bt-sess small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#64748b}
+.bt-holder b{display:block;font-family:'Space Grotesk',sans-serif;font-size:24px;color:var(--bt-m);margin-top:2px;line-height:1.2}
+.bt-cut{position:relative;height:0;border-top:2.5px dashed #cbd5e1;margin:6px -26px}
+.bt-cut::before,.bt-cut::after{content:'';position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:var(--bg,#f8fafc)}
+.bt-cut::before{left:-14px}.bt-cut::after{right:-14px}
+.bt-qrbox{align-self:center;background:#fff;padding:10px;border-radius:16px;box-shadow:0 0 0 1.5px #e2e8f0}
+.bt-qrbox .qr{width:230px}
+.bt-code{text-align:center;margin:0}
+.bt-code b{display:block;font-family:'Space Grotesk',sans-serif;font-size:24px;letter-spacing:.28em;color:var(--bt-m);margin-top:2px}
+.bt-state{margin:0;text-align:center;font-weight:700;font-size:14px;padding:10px 12px;border-radius:12px}
+.bt-state.ok{background:#dcfce7;color:#166534}.bt-state.used{background:#fee2e2;color:#991b1b}
+.bt-used .bt-qrbox{opacity:.45}
+.bt-sess{display:flex;flex-direction:column;gap:12px;background:#f8fafc;border-radius:14px;padding:14px 16px}
+.bt-sess ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.bt-sess li{font-size:14px;line-height:1.4}
+.bt-sess li b{color:var(--bt-m);font-family:'Space Grotesk',sans-serif;margin-right:4px}
+.bt-ft{background:#f1f5f9;text-align:center;font-size:12px;font-weight:600;color:#64748b;padding:12px}
+.bt-actions{justify-content:center}
+.bt-actions .btn{width:100%;justify-content:center}
+@media print{.bt-actions,header.site,footer.site{display:none}}
