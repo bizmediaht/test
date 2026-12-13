@@ -149,7 +149,7 @@
     async function render() {
       tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-s') === state.status)); });
       list.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
-      var all = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, pay_by, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
+      var all = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, pay_by, access_pin, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
       var tk = await sb.from('tickets').select('order_id, code, checked_in_at').eq('event_id', state.event);
       if (all.error) { list.replaceChildren(h('p', { class: 'note err', text: all.error.message })); return; }
       var byOrder = {}; (tk.data || []).forEach(function (t) { (byOrder[t.order_id] = byOrder[t.order_id] || []).push(t); });
@@ -332,6 +332,7 @@
     slot.replaceChildren(h('section', { class: 'panel person' }, [
       h('div', { class: 'adm-bar' }, [h('h2', { text: o.buyer_name }), h('button', { class: 'linkbtn dark', type: 'button', text: 'Fermer', onclick: function () { slot.replaceChildren(); } })]),
       h('p', { class: 'note', text: o.buyer_phone + (o.buyer_email ? ' · ' + o.buyer_email : '') + ' · ' + o.quantity + ' × ' + o.ticket_types.name + ' · inscrit le ' + when(o.created_at) }),
+      o.access_pin ? h('p', { class: 'note', text: 'Code d’accès à son espace réservation : ' + o.access_pin + ' (à donner à la personne après avoir vérifié son numéro)' }) : null,
       h('div', { class: 'actions' }, [h('a', { class: 'btn btn-wa', href: waTo(o.buyer_phone, 'Bonjour ' + firstName(o.buyer_name) + ',\n'), target: '_blank', rel: 'noopener', text: 'Écrire sur WhatsApp' }),
         h('a', { class: 'btn btn-ghost-dark', href: personalLink(o, c), target: '_blank', rel: 'noopener', text: tk.length ? 'Voir son billet' : 'Voir son suivi' })]),
       qs.length ? h('dl', { class: 'oc-answers' }, qs.filter(function (q) { return (o.answers || {})[q.id]; }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,

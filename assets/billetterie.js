@@ -685,9 +685,11 @@
   async function pageOrder() {
     var app = $('#app'); msg(app, L.loading);
     var t = param('t');
+    if (!t && SPACE) return accessView(app);
     var r = t ? await sb.rpc('get_order', { p_token: t }) : { data: null };
     var o = r.data;
     if (!o) return msg(app, L.orderNotFound, 'err');
+    if (SPACE && o.org && o.org.main && o.org.slug) return reservationSpace(app, o, t);
     var label = o.quantity + ' × ' + o.ticket_type + ' — ' + o.event.title;
     var review = !!o.requires_approval;   // inscription sur candidature (ex. bénévole) : pas de paiement, une réponse de l'équipe
     var wa = review ? L.waApply(o.ticket_type + ' — ' + o.event.title) : L.waOrder(label);
@@ -804,6 +806,228 @@
     app.replaceChildren(h('div', { class: 'panel' }, kids));
   }
 
+  /* ---------- Espace réservation (aux couleurs de l'organisateur) ---------- */
+  var SPACE = {
+    fr: {
+      accessTitle: 'Mon espace réservation', accessLead: 'Entrez le numéro WhatsApp utilisé pour réserver et votre code d’accès à 6 chiffres. Vous le trouverez dans le courriel de réservation et sur votre espace.',
+      pin: 'Code d’accès (6 chiffres)', open: 'Ouvrir mon espace', several: 'Plusieurs réservations correspondent : choisissez-en une.',
+      lostPin: 'Code oublié ? Contactez l’organisateur : il peut vous le redonner après vérification.',
+      hello: function (n) { return 'Bonjour ' + n; }, spaceOf: 'Votre espace réservation',
+      steps: ['Place réservée', 'Paiement en vérification', 'Participation confirmée'], stepsApply: ['Candidature envoyée', 'En cours d’examen', 'Badge prêt'],
+      s1Title: 'Votre place est réservée', s1Lead: 'Il ne reste qu’une étape : confirmer votre participation. Votre place et vos ateliers sont gardés à votre nom jusqu’à la date limite.',
+      heldUntil: 'Place réservée jusqu’au ', left: 'Temps restant', units: ['j', 'h', 'min', 's'], expired: 'Le délai de confirmation est passé.',
+      includes: 'Votre participation comprend', fee: 'Frais de participation', ways: 'Trois façons de régler',
+      formTitle: 'Confirmer mon paiement', formLead: 'Après avoir réglé, indiquez ici la référence de votre paiement. L’équipe la vérifie et valide votre participation.',
+      how: 'Comment avez-vous réglé ?', send: 'Envoyer ma confirmation de paiement',
+      refLabel: { MonCash: 'ID de la transaction (reçu par SMS)', NatCash: 'ID de la transaction (reçu par SMS)', Virement: 'Référence du virement ou n° de la fiche de dépôt', Bureau: 'Code du reçu remis au point de paiement' },
+      proofLabel: { MonCash: 'Capture d’écran du paiement (facultatif)', NatCash: 'Capture d’écran du paiement (facultatif)', Virement: 'Photo de la fiche de dépôt (recommandée)', Bureau: 'Photo du reçu (facultatif)' },
+      s2Title: 'Paiement envoyé — en attente de confirmation', s2Lead: 'Merci ! L’équipe vérifie votre paiement et y travaille. Dès la validation, votre badge apparaîtra ici et vous sera envoyé par courriel.',
+      sentRef: 'Paiement indiqué', sentOn: 'envoyé le ', wrongRef: 'Une erreur dans la référence ? Écrivez à l’organisateur.',
+      s3Title: 'Votre participation est confirmée', s3Lead: 'Bienvenue ! Votre badge nominatif est prêt. Présentez son QR code à l’accueil.',
+      openBadge: 'Ouvrir et télécharger mon badge',
+      warnTitle: 'Gardez votre badge pour vous', warnText: 'Ne le partagez pas et ne publiez pas de photo du QR code sur les réseaux sociaux. Chaque code ne peut être scanné qu’une seule fois : si quelqu’un l’utilise avant vous, votre entrée sera refusée.',
+      appTitle: 'Candidature envoyée', appLead: 'L’équipe examine votre candidature et vous répondra très bientôt, par courriel et sur cette page.',
+      rejTitle: 'Réservation non valide', expTitle: 'Votre réservation a expiré', rejAgain: 'Réserver à nouveau',
+      program: 'Votre programme', code: 'Votre code d’accès', codeLead: function (p) { return 'Avec votre numéro WhatsApp (' + p + '), ce code vous permet de revenir dans votre espace à tout moment.'; },
+      keep: 'Garder le lien dans WhatsApp', help: 'Besoin d’aide ?', helpText: function (o) { return 'Contactez ' + o + ' :'; }, poweredBy: 'Billetterie BiZ Insider'
+    },
+    en: {
+      accessTitle: 'My booking space', accessLead: 'Enter the WhatsApp number used to book and your 6-digit access code. You will find it in the booking email and in your space.',
+      pin: 'Access code (6 digits)', open: 'Open my space', several: 'Several bookings match: choose one.',
+      lostPin: 'Forgot your code? Contact the organiser: they can give it back to you after checking.',
+      hello: function (n) { return 'Hello ' + n; }, spaceOf: 'Your booking space',
+      steps: ['Place booked', 'Payment being checked', 'Participation confirmed'], stepsApply: ['Application sent', 'Under review', 'Badge ready'],
+      s1Title: 'Your place is booked', s1Lead: 'Only one step left: confirm your participation. Your place and workshops are held in your name until the deadline.',
+      heldUntil: 'Place held until ', left: 'Time left', units: ['d', 'h', 'min', 's'], expired: 'The confirmation deadline has passed.',
+      includes: 'Your participation includes', fee: 'Participation fee', ways: 'Three ways to pay',
+      formTitle: 'Confirm my payment', formLead: 'Once you have paid, enter your payment reference here. The team checks it and validates your participation.',
+      how: 'How did you pay?', send: 'Send my payment confirmation',
+      refLabel: { MonCash: 'Transaction ID (received by SMS)', NatCash: 'Transaction ID (received by SMS)', Virement: 'Transfer reference or deposit slip number', Bureau: 'Receipt code given at the payment point' },
+      proofLabel: { MonCash: 'Payment screenshot (optional)', NatCash: 'Payment screenshot (optional)', Virement: 'Photo of the deposit slip (recommended)', Bureau: 'Photo of the receipt (optional)' },
+      s2Title: 'Payment sent — awaiting confirmation', s2Lead: 'Thank you! The team is checking your payment. Once validated, your badge will appear here and be sent to you by email.',
+      sentRef: 'Payment entered', sentOn: 'sent on ', wrongRef: 'A mistake in the reference? Write to the organiser.',
+      s3Title: 'Your participation is confirmed', s3Lead: 'Welcome! Your personal badge is ready. Show its QR code at the entrance.',
+      openBadge: 'Open and download my badge',
+      warnTitle: 'Keep your badge to yourself', warnText: 'Do not share it or post a photo of the QR code on social media. Each code can only be scanned once: if someone uses it before you, your entry will be refused.',
+      appTitle: 'Application sent', appLead: 'The team is reviewing your application and will answer soon, by email and on this page.',
+      rejTitle: 'Booking not valid', expTitle: 'Your booking has expired', rejAgain: 'Book again',
+      program: 'Your schedule', code: 'Your access code', codeLead: function (p) { return 'With your WhatsApp number (' + p + '), this code lets you come back to your space at any time.'; },
+      keep: 'Keep the link in WhatsApp', help: 'Need help?', helpText: function (o) { return 'Contact ' + o + ':'; }, poweredBy: 'Ticketing by BiZ Insider'
+    }
+  }[LANG] || null;
+  var S = SPACE || {};
+  function maskPhone(p) { p = String(p || ''); return p.length > 4 ? p.slice(0, p.length - 4).replace(/\d/g, '•') + p.slice(-4) : p; }
+  function brandVars(o) {
+    var main = o.main || '#0f172a', acc = o.accent || main, sec = o.second || acc;
+    return '--bg-m:' + main + ';--bg-a:' + acc + ';--bg-s:' + sec + ';--bg-on-a:' + onColor(acc, main);
+  }
+  function spaceHeader(o, title, sub) {
+    var org = o.org || o, logo = org.logo_white || org.logo_url;
+    return h('header', { class: 'esp-hd' }, [
+      logo ? h('img', { class: 'esp-logo' + (org.logo_white ? '' : ' esp-logo-chip'), src: url(logo), alt: org.name }) : h('b', { class: 'esp-org', text: org.name }),
+      sub ? h('p', { class: 'esp-sub', text: sub }) : null,
+      h('h1', { class: 'esp-title', text: title })
+    ].filter(Boolean));
+  }
+
+  /* Page d'accès : numéro WhatsApp + code à 6 chiffres */
+  async function accessView(app) {
+    var slug = param('o'), brand = null;
+    if (slug) { var b = await sb.rpc('org_brand', { p_slug: slug }); brand = b.data; }
+    await loadBrandFonts();
+    var st = h('div', { 'aria-live': 'polite' }), res = h('div');
+    var btn = h('button', { class: 'btn btn-gold esp-btn', type: 'submit', text: S.open });
+    var f = h('form', { class: 'buy-form esp-access' }, [
+      h('label', null, [L.phone, h('input', { name: 'phone', type: 'tel', inputmode: 'tel', required: true, autocomplete: 'tel', placeholder: '+509 ____ ____', maxlength: 20 })]),
+      h('label', null, [S.pin, h('input', { name: 'pin', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, pattern: '[0-9]{6}', maxlength: 6, placeholder: '••••••', class: 'esp-pin-in' })]),
+      btn, st, res,
+      h('p', { class: 'note', text: S.lostPin })
+    ]);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault(); btn.disabled = true; res.replaceChildren();
+      var r = await sb.rpc('find_reservations', { p_phone: f.phone.value, p_pin: f.pin.value.trim() });
+      btn.disabled = false;
+      if (r.error) return msg(st, L.errGeneric, 'err');
+      if (r.data && r.data.error) return msg(st, r.data.error, 'err');
+      var list = (r.data && r.data.items) || [];
+      if (list.length === 1) { location.href = location.pathname + '?t=' + list[0].token; return; }
+      msg(st, S.several);
+      res.replaceChildren(h('ul', { class: 'esp-list' }, list.map(function (x) {
+        return h('li', null, [h('a', { href: location.pathname + '?t=' + x.token }, [h('b', { text: x.event }), h('span', { text: x.type + ' · ' + whenEvent({ starts_at: x.starts_at }) })])]);
+      })));
+    });
+    if (brand) document.body.classList.add('branded');
+    app.replaceChildren(h('div', { class: 'esp', style: brand ? brandVars(brand) : null }, [
+      brand ? spaceHeader({ org: brand }, S.accessTitle, null) : h('h1', { class: 'ev-title', text: S.accessTitle }),
+      h('section', { class: 'esp-card' }, [h('p', { class: 'lead', text: S.accessLead }), f]),
+      brand ? h('p', { class: 'esp-foot', text: S.poweredBy }) : null
+    ].filter(Boolean)));
+  }
+
+  async function reservationSpace(app, o, t) {
+    await loadBrandFonts();
+    document.body.classList.add('branded');
+    var review = !!o.requires_approval, late = /délai/i.test(o.reviewed_by || '');
+    var stage = o.status === 'rejected' ? 'rej' : o.status === 'paid' ? 3 : review ? 2 : o.payment_sent ? 2 : 1;
+    var first = String(o.buyer_name || '').trim().split(/\s+/)[0];
+    var org = o.org, money2 = priceText(o.amount_usd, o.amount_htg);
+    var accessUrl = url((EN ? 'en/tickets/order/' : 'billetterie/commande/') + '?o=' + encodeURIComponent(org.slug));
+    var kids = [spaceHeader(o, o.event.title, S.spaceOf + ' · ' + first), h('p', { class: 'esp-when', text: whenEvent(o.event) + (o.event.venue ? ' · ' + o.event.venue : '') })];
+    if (stage !== 'rej') {
+      var names = review ? S.stepsApply : S.steps;
+      kids.push(h('ol', { class: 'esp-steps', 'aria-label': 'Étapes' }, names.map(function (n, i) {
+        var s = i + 1, cls = s < stage ? 'done' : s === stage ? 'now' : '';
+        return h('li', { class: cls, 'aria-current': s === stage ? 'step' : null }, [h('span', { class: 'dot', text: s < stage ? '✓' : String(s) }), h('b', { text: n })]);
+      })));
+    }
+    var main = [];
+    if (stage === 'rej') {
+      main.push(h('section', { class: 'esp-card esp-rej' }, [h('h2', { text: late ? S.expTitle : S.rejTitle }),
+        o.reject_reason ? h('p', { text: o.reject_reason }) : null,
+        h('a', { class: 'btn btn-gold esp-btn', href: url(org.slug === 'cap-talent-lab' ? 'cap-talent-lab/#participer' : 'p/?o=' + org.slug), text: S.rejAgain })].filter(Boolean)));
+    } else if (stage === 1) {
+      var cd = h('div', { class: 'esp-cd', role: 'timer', 'aria-label': S.left });
+      var expired = false;
+      function tick() {
+        var ms = new Date(o.pay_by) - Date.now();
+        if (ms <= 0) { expired = true; cd.replaceChildren(h('p', { class: 'esp-exp', text: S.expired })); clearInterval(timer); return; }
+        var d = Math.floor(ms / 864e5), hh = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
+        cd.replaceChildren.apply(cd, [d, hh, m, sec].map(function (v, i) { return h('div', null, [h('b', { text: String(v).padStart(2, '0') }), h('span', { text: S.units[i] })]); }));
+      }
+      var timer = o.pay_by ? setInterval(tick, 1000) : null; if (o.pay_by) tick();
+      main.push(h('section', { class: 'esp-card esp-hero' }, [h('h2', { text: S.s1Title }), h('p', { text: S.s1Lead }),
+        o.pay_by ? h('div', { class: 'esp-dead' }, [h('p', { class: 'esp-until', text: S.heldUntil + when(o.pay_by) }), cd]) : null].filter(Boolean)));
+      main.push(h('section', { class: 'esp-card esp-value' }, [
+        (o.includes || []).length ? h('h2', { text: S.includes }) : null,
+        (o.includes || []).length ? h('ul', { class: 'esp-inc' }, o.includes.map(function (x) { return h('li', { text: x }); })) : null,
+        h('div', { class: 'esp-fee' }, [h('span', { text: S.fee }), h('b', null, [priceNode(o.amount_usd, o.amount_htg)])])
+      ].filter(Boolean)));
+      var opts = (o.pay && o.pay.options) || null;
+      if (opts) main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.ways }), h('div', { class: 'pay-opts' }, opts.map(function (op, i) {
+        return h('div', { class: 'pay-opt' }, [h('span', { class: 'n', text: String(i + 1) }), h('div', null, [h('b', { text: op.title })].concat((op.lines || []).map(function (l) { return h('span', { text: l }); })))]);
+      }))]));
+      /* Formulaire de confirmation : les libellés changent selon la façon de régler */
+      var methods = String((o.pay && o.pay.methods) || 'MonCash, NatCash').split(/\s*,\s*/);
+      var choices = opts ? [].concat.apply([], opts.map(function (op) { return op.kind === 'bank' ? [['Virement', L.mBank]] : op.kind === 'office' ? [['Bureau', L.mOffice]] : methods.map(function (m) { return [m, m]; }); }))
+        : methods.map(function (m) { return [m, m]; });
+      var pst = h('div', { 'aria-live': 'polite' }), pbtn = h('button', { class: 'btn btn-gold esp-btn', type: 'submit', text: S.send });
+      var refLbl = h('span'), proofLbl = h('span');
+      var chips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': S.how }, choices.map(function (c, i) {
+        return h('label', { class: 'chip' }, [h('input', { type: 'radio', name: 'method', value: c[0], checked: i === 0 }), h('span', { text: c[1] })]);
+      }));
+      var pf = h('form', { class: 'buy-form esp-pay', id: 'payer' }, [
+        h('fieldset', { class: 'q-field' }, [h('legend', { text: S.how }), chips]),
+        h('label', null, [refLbl, h('input', { name: 'ref', required: true, maxlength: 80 })]),
+        h('label', null, [proofLbl, h('input', { name: 'proof', type: 'file', accept: 'image/*' })]),
+        pbtn, pst
+      ]);
+      function relabel() { var m = (pf.querySelector('input[name=method]:checked') || {}).value || choices[0][0]; refLbl.textContent = S.refLabel[m] || L.ref; proofLbl.textContent = S.proofLabel[m] || L.proof; }
+      chips.addEventListener('change', relabel); relabel();
+      pf.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (expired) return msg(pst, S.expired, 'err');
+        if (!pf.ref.value.trim()) { pf.ref.reportValidity(); return; }
+        pbtn.disabled = true; pbtn.textContent = L.sending;
+        try {
+          var path = null, file = pf.proof.files[0];
+          if (file) {
+            if (file.size > 5 * 1024 * 1024) throw new Error('Image > 5 Mo');
+            var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+            path = crypto.randomUUID() + '/preuve.' + ext;
+            var up = await sb.storage.from('proofs').upload(path, file, { contentType: file.type || 'image/jpeg' });
+            if (up.error) throw up.error;
+          }
+          var x = await sb.rpc('submit_payment', { p_token: t, p_method: pf.querySelector('input[name=method]:checked').value, p_ref: pf.ref.value, p_proof_path: path });
+          if (x.error) throw x.error;
+          location.reload();
+        } catch (err) { msg(pst, /Délai|Référence|Fichier|Image/.test(err.message || '') ? err.message : L.errGeneric, 'err'); pbtn.disabled = false; pbtn.textContent = S.send; }
+      });
+      main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.formTitle }), h('p', { class: 'note', text: S.formLead }), pf]));
+    } else if (stage === 2) {
+      main.push(h('section', { class: 'esp-card esp-hero esp-wait' }, [h('div', { class: 'esp-spin', 'aria-hidden': 'true' }),
+        h('h2', { text: review ? S.appTitle : S.s2Title }), h('p', { text: review ? S.appLead : S.s2Lead }),
+        !review && o.payment_ref ? h('p', { class: 'esp-sent' }, [h('b', { text: S.sentRef + ' : ' }), (o.payment_method || '') + ' · ' + o.payment_ref + (o.payment_sent_at ? ' — ' + S.sentOn + when(o.payment_sent_at) : '')]) : null,
+        !review ? h('p', { class: 'note', text: S.wrongRef }) : null].filter(Boolean)));
+    } else {
+      main.push(h('section', { class: 'esp-card esp-hero esp-ok' }, [h('h2', { text: S.s3Title }), h('p', { text: S.s3Lead }),
+        h('div', { class: 'esp-badges' }, (o.tickets || []).map(function (code) {
+          var link = url((EN ? 'en/ticket/' : 'billet/') + '?c=' + code);
+          return h('a', { class: 'esp-badge', href: link }, [qr(link, 150), h('span', null, [h('b', { text: code }), h('span', { text: S.openBadge + ' →' })])]);
+        })),
+        h('div', { class: 'esp-warn', role: 'note' }, [h('b', { text: '⚠ ' + S.warnTitle }), h('p', { text: S.warnText })])]));
+    }
+    var sb2 = sessionsBlock(o.sessions, o.group);
+    if (sb2 && stage !== 'rej') main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.program }), sb2]));
+    if (o.pin) main.push(h('section', { class: 'esp-card esp-code' }, [h('h2', { text: S.code }), h('p', { class: 'esp-pin', text: o.pin.replace(/(\d{3})(\d{3})/, '$1 $2') }),
+      h('p', { class: 'note', text: S.codeLead(maskPhone(o.buyer_phone)) }), h('p', { class: 'note' }, [h('a', { href: accessUrl, text: accessUrl.replace(/^https?:\/\//, '') })]),
+      h('a', { class: 'btn btn-wa esp-btn', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href + '\n' + S.code + ' : ' + o.pin + BIZ_SIGN), target: '_blank', rel: 'noopener', text: S.keep })]));
+    var helpLinks = [org.email ? h('a', { href: 'mailto:' + org.email, text: org.email }) : null, org.whatsapp ? h('a', { href: waLink(String(org.whatsapp).replace(/\D/g, ''), L.waOrder(o.event.title)), target: '_blank', rel: 'noopener', text: 'WhatsApp' }) : null].filter(Boolean);
+    if (helpLinks.length) main.push(h('section', { class: 'esp-card esp-help' }, [h('h2', { text: S.help }), h('p', null, [S.helpText(org.name) + ' '].concat(helpLinks.reduce(function (a, x, i) { return a.concat(i ? [' · ', x] : [x]); }, [])))]));
+    kids.push(h('div', { class: 'esp-grid' }, main));
+    kids.push(h('a', { class: 'esp-foot', href: url(EN ? 'en/' : ''), text: S.poweredBy }));
+    app.replaceChildren(h('div', { class: 'esp', style: brandVars(org) }, kids));
+    /* Juste après la réservation : fenêtre de félicitations */
+    if (param('new') && window.HTMLDialogElement && stage === 1) {
+      history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(t));
+      var dlg = h('dialog', { class: 'congrats', 'aria-labelledby': 'cg-h' });
+      var closeDlg = function () { dlg.close(); dlg.remove(); };
+      dlg.append.apply(dlg, [
+        h('p', { class: 'cg-icon', 'aria-hidden': 'true', text: '🎉' }),
+        h('h2', { id: 'cg-h', tabindex: '-1', text: L.congrats(first) }),
+        h('p', { class: 'lead', text: L.booked(o.event.title) }),
+        o.pin ? h('div', { class: 'cg-pin' }, [h('span', { text: S.code }), h('b', { text: o.pin.replace(/(\d{3})(\d{3})/, '$1 $2') }), h('small', { text: S.codeLead(maskPhone(o.buyer_phone)) })]) : null,
+        h('div', { class: 'cg-pay' }, [h('b', { text: L.toConfirm }), h('p', { text: L.confirmTextOpts(money2, o.pay_by ? when(o.pay_by) : '') })]),
+        h('div', { class: 'actions' }, [
+          h('button', { class: 'btn btn-gold', type: 'button', text: L.paidNow, onclick: function () { closeDlg(); var f = $('#payer'); if (f) { f.scrollIntoView({ block: 'center' }); } } }),
+          h('button', { class: 'linkbtn dark', type: 'button', text: L.close, onclick: closeDlg })
+        ]),
+        h('p', { class: 'cg-biz' }, [h('img', { src: url('assets/favicon.svg'), alt: '', width: 16, height: 16 }), L.poweredShort + ' ', h('b', { text: 'BiZ Insider' })])
+      ].filter(Boolean));
+      dlg.addEventListener('cancel', function () { dlg.remove(); });
+      setTimeout(function () { document.body.append(dlg); dlg.showModal(); $('#cg-h', dlg).focus(); dlg.scrollTop = 0; }, 0);
+    }
+  }
+
   /* ---------- Billet ---------- */
   async function pageTicket() {
     var app = $('#app'); msg(app, L.loading);
@@ -882,7 +1106,8 @@
       h('img', { src: url('assets/favicon.svg'), alt: '', width: 42, height: 42 }),
       h('span', null, [h('b', { text: L.pitchTitle }), ' ' + L.pitchText + ' ', h('u', { text: L.pitchLink })])
     ]);
-    app.replaceChildren(h('div', { class: 'bt-wrap' }, [card, h('div', { class: 'actions bt-actions' }, [dl]), st, pitch]));
+    var warn = SPACE ? h('div', { class: 'esp-warn bt-warn', role: 'note' }, [h('b', { text: '⚠ ' + S.warnTitle }), h('p', { text: S.warnText })]) : null;
+    app.replaceChildren(h('div', { class: 'bt-wrap' }, [card, h('div', { class: 'actions bt-actions' }, [dl]), st, warn, pitch].filter(Boolean)));
   }
   function bgSessions(t) {
     if (!t.sessions || !t.sessions.length) return null;

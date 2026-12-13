@@ -435,3 +435,4 @@ img.ct-logo-box{padding:8px 12px}
 .dp-x:hover{background:var(--pale);color:var(--navy)}
 @media (max-width:640px){.draft-pop{right:16px;left:16px;bottom:16px;width:auto}}
 @media (prefers-reduced-motion:reduce){.draft-pop{transition:none}}
+.ct-access{margin-top:18px;font-size:14.5px}.ct-access a{color:var(--accent-dk);font-weight:700;text-decoration:none}.ct-access a:hover{text-decoration:underline}

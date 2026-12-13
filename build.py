@@ -872,6 +872,7 @@ CLIENTS = {
                        "Confirmez votre réservation dans les 72 heures en suivant les instructions affichées",
                        "Votre billet avec QR code s’affiche dès la confirmation : présentez-le à l’entrée"],
             visit_soon="Les réservations ouvriront bientôt.",
+            access_link="Déjà réservé ? Accéder à mon espace réservation →",
             vol_ey="Bénévoles", vol_h2="Rejoignez l’équipe.",
             vol_lead="Envie de contribuer au Cap Talent Lab ? Rejoignez l’équipe de bénévoles : accueil, orientation des participants, logistique. Proposez votre candidature pour la prochaine édition.",
             vol_pts=["Envoyez votre candidature avec le formulaire", "L’équipe examine chaque candidature et vous répond sur WhatsApp",
@@ -957,6 +958,7 @@ CLIENTS = {
                        "Confirm your booking within 72 hours by following the instructions shown",
                        "Your QR-code ticket appears once confirmed: show it at the entrance"],
             visit_soon="Bookings open soon.",
+            access_link="Already booked? Open my booking space →",
             vol_ey="Volunteers", vol_h2="Join the team.",
             vol_lead="Want to contribute to Cap Talent Lab? Join the volunteer team: welcome desk, guiding attendees, logistics. Apply for the next edition.",
             vol_pts=["Send your application with the form", "The team reviews every application and answers you on WhatsApp",
@@ -1175,7 +1177,7 @@ def client_page(slug):
 {partners}{gallery}
 {edition}{companies}{join}<section class="ct-sec ct-pale" id="participer">
 <div class="ct-grid2">
-<div><p class="ct-eyebrow">{e(k["visit_ey"])}</p><h2>{e(k["visit_h2"])}</h2><p class="ct-lead">{e(k["visit_lead"])}</p>{steps_list(k["visit_pts"])}</div>
+<div><p class="ct-eyebrow">{e(k["visit_ey"])}</p><h2>{e(k["visit_h2"])}</h2><p class="ct-lead">{e(k["visit_lead"])}</p>{steps_list(k["visit_pts"])}<p class="ct-access"><a href="{root}{"billetterie/commande/" if lang == "fr" else "en/tickets/order/"}?o={slug}">{e(k["access_link"])}</a></p></div>
 <div class="ct-reg" data-reg="participant" data-soon="{e(k["visit_soon"])}"></div>
 </div>
 </section>

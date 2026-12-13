@@ -135,6 +135,13 @@ export function render(kind, p, site) {
       + '</td></tr></table>' : '')
     + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr><td style="background:' + esc(acc) + ';border-radius:10px">'
     + '<a href="' + esc(c.cta[1]) + '" style="display:inline-block;padding:14px 26px;color:' + onAcc + ';font-size:15px;font-weight:700;text-decoration:none;' + font + '">' + esc(c.cta[0]) + '</a></td></tr></table>'
+    + (p.pin && ['reserved', 'payment_sent', 'confirmed', 'received'].indexOf(kind) >= 0
+      ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f1f5f9;border-radius:12px"><tr><td style="padding:14px 18px;' + font + '">'
+        + '<p style="margin:0;color:#64748b;font-size:12px;letter-spacing:1px;text-transform:uppercase">Votre espace réservation</p>'
+        + '<p style="margin:4px 0;color:#0f172a;font-size:24px;font-weight:700;letter-spacing:4px">' + esc(String(p.pin).replace(/(\d{3})(\d{3})/, '$1 $2')) + '</p>'
+        + '<p style="margin:0;color:#475569;font-size:13px;line-height:1.5">Votre code d’accès personnel. Avec votre numéro WhatsApp, il vous permet de retrouver votre espace à tout moment sur '
+        + '<a href="' + esc(site + '/billetterie/commande/?o=' + (o.slug || '')) + '" style="color:' + esc(main) + ';font-weight:700">' + esc((site + '/billetterie/commande/').replace(/^https?:\/\//, '')) + '</a>. Ne le communiquez à personne.</p>'
+        + '</td></tr></table>' : '')
     + plan
     + '</td></tr>'
     + '<tr><td style="padding:18px 28px 24px;color:#64748b;font-size:12.5px;line-height:1.6;' + font + '">'
@@ -150,6 +157,6 @@ export function render(kind, p, site) {
   const text = [c.title, '', ...c.lines.map((l) => l.replace(/<[^>]+>/g, '')),
     ...(c.includes && c.includes.length ? ['', 'Votre participation comprend :', ...c.includes.map((x) => '- ' + x)] : []),
     ...(c.pay ? ['', 'Frais de participation : ' + c.pay.amount, ...(c.pay.options || []).map((op, i) => (i + 1) + '. ' + op.title + ' — ' + (op.lines || []).join(' · ')), c.pay.how, c.pay.until] : []),
-    '', c.cta[0] + ' : ' + c.cta[1], '', 'Billetterie BiZ Insider · bizinsiderht.com'].join('\n');
+    '', c.cta[0] + ' : ' + c.cta[1], ...(p.pin ? ['', 'Votre code d’accès personnel : ' + p.pin + ' (avec votre numéro WhatsApp, sur ' + site + '/billetterie/commande/)'] : []), '', 'Billetterie BiZ Insider · bizinsiderht.com'].join('\n');
   return { subject: c.subject, html: html, text: text };
 }
