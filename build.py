@@ -722,7 +722,7 @@ def admin_page(depth, page, title):
 <main id="main"><section class="services app-sec"><div class="wrap"><div id="app"><p class="note">Chargement…</p></div></div></section></main>
 <script src="{SB_JS}"></script>
 {f'<script src="{SCAN_JS}"></script>' if page == "scan" else ""}
-<script src="{root}{v("assets/admin.js")}"></script>
+<script src="{root}{v("assets/espace.js" if page == "espace" else "assets/admin.js")}"></script>
 </body>
 </html>
 '''
@@ -1028,7 +1028,7 @@ for key, paths in PAGES.items():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(BUILDERS[key](lang), encoding="utf-8")
         print("OK:", out.relative_to(here))
-for depth, path, page, title in ((1, "admin/", "admin", "Administration"), (2, "admin/scan/", "scan", "Scanner"), (2, "admin/participants/", "people", "Base nationale")):
+for depth, path, page, title in ((1, "admin/", "admin", "Administration"), (2, "admin/scan/", "scan", "Scanner"), (2, "admin/participants/", "people", "Base nationale"), (2, "admin/evenements/", "espace", "Mes événements")):
     out = here / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(admin_page(depth, page, title), encoding="utf-8")

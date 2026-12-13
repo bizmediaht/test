@@ -74,6 +74,7 @@
       return false;
     }
     $('#who').replaceChildren(
+      h('a', { class: 'linkbtn', href: ROOT + 'admin/evenements/', text: 'Mes événements' }), ' · ',
       ACCESS.superadmin ? h('a', { class: 'linkbtn', href: ROOT + 'admin/participants/', text: 'Base nationale' }) : '',
       ACCESS.superadmin ? ' · ' : '',
       s.data.session.user.email + ' · ', h('button', { class: 'linkbtn', type: 'button', onclick: logout, text: 'Déconnexion' }));
@@ -90,8 +91,8 @@
         h('button', { class: 'btn btn-navy', type: 'submit', text: 'Se connecter' }),
         h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Créer le compte', onclick: async function () {
           if (!f.reportValidity()) return;
-          var r = await sb.auth.signUp({ email: f.email.value, password: f.pw.value });
-          st.textContent = r.error ? r.error.message : 'Compte créé. Confirmez votre e-mail avec le lien reçu, puis demandez à être ajouté comme administrateur.';
+          var r = await sb.auth.signUp({ email: f.email.value, password: f.pw.value, options: { emailRedirectTo: url('admin/') } });
+          st.textContent = r.error ? r.error.message : 'Compte créé. Confirmez votre e-mail avec le lien reçu, puis revenez vous connecter ici.';
         } })
       ]), st
     ]);

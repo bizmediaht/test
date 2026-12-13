@@ -1,0 +1,458 @@
+/* BiZ Insider — Espace organisateur : créer et modifier ses événements, ses types d'inscription et leurs formulaires.
+   L'équipe BiZ (super-admin) gère aussi les organisateurs et leurs accès. */
+(function () {
+  'use strict';
+  var SUPABASE_URL = 'https://sljzkbcpkecpvvpzskxa.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_SSQwmuNgdfpoK-RJdBD0pw_TWgG-uA4';
+  var app = document.querySelector('#app');
+  if (!window.supabase) {
+    app.replaceChildren(Object.assign(document.createElement('p'), { className: 'note err', textContent: 'La page n’a pas pu se charger. Vérifiez votre connexion, puis actualisez la page.' }));
+    return;
+  }
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var ROOT = document.body.getAttribute('data-root') || '';
+  var TZ = 'America/Port-au-Prince';
+  var ACCESS = null, ORG = null;
+
+  /* ---------- utilitaires ---------- */
+  function $(s, el) { return (el || document).querySelector(s); }
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k === 'value') el.value = attrs[k] == null ? '' : attrs[k];
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) el.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function url(path) { return new URL(ROOT + path, location.href).href; }
+  function msg(el, text, kind) { el.replaceChildren(text ? h('p', { class: 'note ' + (kind || ''), text: text }) : ''); }
+  function slugify(s, max) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, max || 40).replace(/-+$/, '');
+  }
+  function rand(n) { return Math.random().toString(36).slice(2, 2 + n); }
+  function money(n) { return n === 0 ? 'Gratuit' : new Intl.NumberFormat('fr-FR').format(n) + ' HTG'; }
+  function errText(e) {
+    var m = (e && e.message) || String(e || '');
+    if (/foreign key|violates foreign key/i.test(m)) return 'Impossible : des personnes sont déjà inscrites. Fermez plutôt les inscriptions.';
+    if (/duplicate key.*slug/i.test(m)) return 'Cette adresse est déjà utilisée par un autre événement.';
+    if (/ends_after_start/i.test(m)) return 'La date de fin doit être après la date de début.';
+    if (/row-level security|permission/i.test(m)) return 'Accès refusé : seul un responsable de l’organisation peut faire cette modification.';
+    return m;
+  }
+  /* Heure de Port-au-Prince <-> date enregistrée (UTC) */
+  function wall(t) {
+    var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date(t)).forEach(function (x) { p[x.type] = x.value; });
+    return p;
+  }
+  function toInput(iso) {
+    if (!iso) return '';
+    var p = wall(iso); return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+  }
+  function fromInput(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || ''); if (!m) return null;
+    var target = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    var t = target;
+    for (var i = 0; i < 3; i++) {   // corrige l'écart avec le fuseau (heure d'été comprise)
+      var p = wall(t);
+      var seen = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+      t += target - seen;
+    }
+    return new Date(t).toISOString();
+  }
+  function whenEvent(ev) {
+    var f = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+    var a = new Date(ev.starts_at), b = ev.ends_at ? new Date(ev.ends_at) : null;
+    if (b && f.format(a) !== f.format(b)) { try { return f.formatRange(a, b); } catch (_) { return f.format(a) + ' – ' + f.format(b); } }
+    return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: TZ }).format(a);
+  }
+  function canEdit() { return ACCESS.superadmin || (ORG && ORG.role === 'owner'); }
+
+  /* ---------- Modèles de types d'inscription (formulaires prêts à l'emploi) ---------- */
+  var OPT_STATUT = ['Étudiant', 'Jeune diplômé', 'Professionnel en poste', 'En recherche d’emploi', 'Entrepreneur', 'Autre'];
+  var TEMPLATES = [
+    { id: 'participant', label: 'Participant (réservation)', t: { name: 'Participant', description: 'Assistez à l’événement. Entrée sur réservation.', price_htg: 0, capacity: 300, requires_approval: false,
+      questions: [
+        { id: 'statut', type: 'select', label: 'Vous êtes', options: OPT_STATUT, required: true },
+        { id: 'ville', type: 'text', label: 'Ville de résidence', required: true },
+        { id: 'source', type: 'select', label: 'Comment avez-vous connu l’événement ?', options: ['WhatsApp', 'Facebook ou Instagram', 'Un ami ou un collègue', 'Mon école ou mon université', 'Radio ou télévision', 'Autre'], required: false }] } },
+    { id: 'benevole', label: 'Bénévole (candidature)', t: { name: 'Bénévole', description: 'Rejoignez l’équipe d’organisation.', price_htg: 0, capacity: 50, requires_approval: true,
+      questions: [
+        { id: 'ville', type: 'text', label: 'Ville de résidence', required: true },
+        { id: 'disponibilite', type: 'select', label: 'Disponibilité', options: ['Toute la durée de l’événement', 'Une partie seulement'], required: true },
+        { id: 'poste', type: 'select', label: 'Poste souhaité', options: ['Accueil', 'Orientation des participants', 'Logistique', 'Communication (photos, réseaux sociaux)', 'Peu importe'], required: true },
+        { id: 'motivation', type: 'textarea', label: 'Pourquoi voulez-vous être bénévole ?', required: true }] } },
+    { id: 'payant', label: 'Billet payant', t: { name: 'Billet', description: '', price_htg: 1000, capacity: 200, requires_approval: false, questions: [] } },
+    { id: 'exposant', label: 'Stand / exposant', t: { name: 'Stand', description: 'Un stand pour présenter votre entreprise.', price_htg: 10000, capacity: 20, requires_approval: false,
+      questions: [
+        { id: 'entreprise', type: 'text', label: 'Nom de l’entreprise', required: true },
+        { id: 'secteur', type: 'text', label: 'Secteur d’activité', required: true },
+        { id: 'fonction', type: 'text', label: 'Votre fonction', required: true }] } },
+    { id: 'vide', label: 'Type vide', t: { name: 'Nouveau type', description: '', price_htg: 0, capacity: 100, requires_approval: false, questions: [] } }
+  ];
+
+  /* ---------- Démarrage ---------- */
+  async function start() {
+    var s = await sb.auth.getSession();
+    if (!s.data.session) {
+      app.replaceChildren(h('div', { class: 'panel' }, [
+        h('h1', { class: 'ev-title', text: 'Espace organisateur' }),
+        h('p', { class: 'lead', text: 'Connectez-vous d’abord.' }),
+        h('a', { class: 'btn btn-navy', href: ROOT + 'admin/', text: 'Se connecter' })]));
+      return;
+    }
+    var a = await sb.rpc('my_access');
+    ACCESS = a.data || { orgs: [] };
+    $('#who').replaceChildren(
+      h('a', { class: 'linkbtn', href: ROOT + 'admin/', text: 'Inscriptions' }), ' · ',
+      s.data.session.user.email + ' · ',
+      h('button', { class: 'linkbtn', type: 'button', text: 'Déconnexion', onclick: async function () { await sb.auth.signOut(); location.href = ROOT + 'admin/'; } }));
+    if (!ACCESS.superadmin && !ACCESS.orgs.length) {
+      app.replaceChildren(h('div', { class: 'panel' }, [h('h1', { class: 'ev-title', text: 'Compte non autorisé' }),
+        h('p', { class: 'lead', text: 'Ce compte n’est rattaché à aucun organisateur. Demandez à BiZ Insider de vous ajouter.' })]));
+      return;
+    }
+    window.addEventListener('hashchange', route);
+    route();
+  }
+
+  function pickOrg() {
+    var want = sessionStorage.getItem('espace-org');
+    ORG = ACCESS.orgs.filter(function (o) { return o.id === want; })[0] || ACCESS.orgs[0] || null;
+  }
+
+  function topBar(extra) {
+    var kids = [];
+    if (ACCESS.orgs.length > 1) {
+      var sel = h('select', { 'aria-label': 'Organisateur', onchange: function () { sessionStorage.setItem('espace-org', sel.value); location.hash = ''; route(); } },
+        ACCESS.orgs.map(function (o) { return h('option', { value: o.id, selected: ORG && o.id === ORG.id, text: o.name }); }));
+      kids.push(sel);
+    } else if (ORG) kids.push(h('b', { class: 'ev-title', text: ORG.name }));
+    var acts = h('div', { class: 'actions' }, extra || []);
+    if (ACCESS.superadmin) acts.appendChild(h('a', { class: 'btn btn-ghost-dark', href: '#organisateurs', text: 'Organisateurs' }));
+    kids.push(acts);
+    return h('div', { class: 'adm-bar' }, kids);
+  }
+
+  function route() {
+    try { pickOrg(); } catch (_) { ORG = ACCESS.orgs[0]; }
+    var hsh = location.hash.slice(1);
+    if (hsh === 'organisateurs' && ACCESS.superadmin) return orgsView();
+    if (hsh === 'nouveau') return newEventView();
+    var m = /^ev=([0-9a-f-]{36})$/.exec(hsh);
+    if (m) return editorView(m[1]);
+    listView();
+  }
+
+  /* ---------- Liste des événements ---------- */
+  async function listView() {
+    if (!ORG) { app.replaceChildren(topBar(), h('p', { class: 'note', text: 'Aucun organisateur. Créez-en un dans « Organisateurs ».' })); return; }
+    app.replaceChildren(topBar(canEdit() ? [h('a', { class: 'btn btn-gold', href: '#nouveau', text: '+ Nouvel événement' })] : []), h('p', { class: 'note', text: 'Chargement…' }));
+    var r = await sb.from('events').select('id, slug, title, venue, starts_at, ends_at, is_published, is_listed, preview_token, ticket_types(id, name, is_open, capacity)').eq('org_id', ORG.id).order('starts_at', { ascending: false });
+    if (r.error) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: errText(r.error) })); return; }
+    var list = h('div', { class: 'orders' });
+    if (!canEdit()) list.appendChild(h('p', { class: 'note', text: 'Vous pouvez consulter ces événements. Seul un responsable de l’organisation peut les modifier.' }));
+    if (!r.data.length) list.appendChild(h('p', { class: 'note', text: 'Pas encore d’événement. Cliquez sur « Nouvel événement » pour commencer.' }));
+    r.data.forEach(function (ev) {
+      var open = ev.ticket_types.filter(function (t) { return t.is_open; }).map(function (t) { return t.name; });
+      list.appendChild(h('article', { class: 'oc ' + (ev.is_published ? 'oc-paid' : 'oc-pending') }, [
+        h('div', { class: 'oc-main' }, [
+          h('b', { class: 'oc-name', text: ev.title }),
+          h('span', { text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') }),
+          h('span', { class: 'oc-meta', text: (ev.is_published ? 'Publié' : 'Brouillon (non publié)') + ' · ' + ev.ticket_types.length + ' type(s) d’inscription' + (open.length ? ' · ouverts : ' + open.join(', ') : ' · aucun ouvert') })
+        ]),
+        h('div', { class: 'oc-actions' }, [
+          h('a', { class: 'btn btn-gold', href: '#ev=' + ev.id, text: canEdit() ? 'Modifier' : 'Voir' }),
+          h('a', { class: 'btn btn-ghost-dark', href: url('billetterie/?e=' + ev.slug + (ev.is_published ? '' : '&preview=' + ev.preview_token)), target: '_blank', rel: 'noopener', text: ev.is_published ? 'Page publique' : 'Aperçu privé' })
+        ])
+      ]));
+    });
+    app.replaceChildren(app.firstChild, list);
+  }
+
+  /* ---------- Détails d'un événement (création et modification) ---------- */
+  function detailsForm(ev, onSaved) {
+    var st = h('div', { 'aria-live': 'polite' });
+    var methods = (ev.payment_methods || 'MonCash, NatCash').split(/\s*,\s*/);
+    var f = h('form', { class: 'panel ed-form' }, [
+      h('h2', { text: ev.id ? 'Informations' : 'Nouvel événement' }),
+      h('label', null, ['Nom de l’événement', h('input', { name: 'title', required: true, maxlength: 120, value: ev.title })]),
+      h('label', null, ['Description courte', h('textarea', { name: 'description', rows: 3, maxlength: 600, value: ev.description })]),
+      h('label', null, ['Lieu', h('input', { name: 'venue', maxlength: 160, value: ev.venue, placeholder: 'Ex. Hôtel Roi Christophe, Cap-Haïtien' })]),
+      h('div', { class: 'row' }, [
+        h('label', null, ['Début (heure d’Haïti)', h('input', { name: 'starts', type: 'datetime-local', required: true, value: toInput(ev.starts_at) })]),
+        h('label', null, ['Fin (facultatif, pour plusieurs jours)', h('input', { name: 'ends', type: 'datetime-local', value: toInput(ev.ends_at) })])
+      ]),
+      h('div', { class: 'row' }, [
+        h('label', null, ['Numéro qui reçoit les paiements', h('input', { name: 'payment_number', required: true, maxlength: 30, value: ev.payment_number || '', placeholder: 'Ex. 4901-2257' })]),
+        h('fieldset', { class: 'ed-checks' }, [h('legend', { text: 'Moyens de paiement' })].concat(['MonCash', 'NatCash'].map(function (m) {
+          return h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'm_' + m, checked: methods.indexOf(m) >= 0 }), h('span', { text: m })]);
+        })))
+      ]),
+      h('button', { class: 'btn btn-navy', type: 'submit', text: ev.id ? 'Enregistrer' : 'Créer l’événement' }), st
+    ]);
+    if (!canEdit()) Array.prototype.forEach.call(f.elements, function (x) { x.disabled = true; });
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var starts = fromInput(f.starts.value), ends = f.ends.value ? fromInput(f.ends.value) : null;
+      if (ends && ends < starts) return msg(st, 'La fin doit être après le début.', 'err');
+      var pm = ['MonCash', 'NatCash'].filter(function (m) { return f['m_' + m].checked; });
+      if (!pm.length) return msg(st, 'Choisissez au moins un moyen de paiement.', 'err');
+      var row = { title: f.title.value.trim(), description: f.description.value.trim() || null, venue: f.venue.value.trim() || null,
+        starts_at: starts, ends_at: ends, payment_number: f.payment_number.value.trim(), payment_methods: pm.join(', ') };
+      var btn = $('button[type=submit]', f); btn.disabled = true;
+      var r;
+      if (ev.id) r = await sb.from('events').update(row).eq('id', ev.id).select('id').single();
+      else {
+        row.org_id = ORG.id; row.slug = (slugify(row.title, 50) || 'evenement') + '-' + rand(4); row.is_published = false;
+        r = await sb.from('events').insert(row).select('id').single();
+      }
+      btn.disabled = false;
+      if (r.error) return msg(st, errText(r.error), 'err');
+      msg(st, 'Enregistré ✓', 'ok');
+      onSaved(r.data.id);
+    });
+    return f;
+  }
+
+  function newEventView() {
+    if (!canEdit()) { location.hash = ''; return; }
+    app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Mes événements' })]),
+      detailsForm({}, function (id) { location.hash = 'ev=' + id; }));
+  }
+
+  /* ---------- Éditeur d'un événement ---------- */
+  async function editorView(id) {
+    app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Mes événements' })]), h('p', { class: 'note', text: 'Chargement…' }));
+    var r = await sb.from('events').select('*, organizations(slug, name), ticket_types(*)').eq('id', id).single();
+    if (r.error || !r.data) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: 'Événement introuvable.' })); return; }
+    var ev = r.data;
+    if (!ACCESS.orgs.some(function (o) { return o.id === ev.org_id; })) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: 'Accès refusé.' })); return; }
+    if (!ORG || ORG.id !== ev.org_id) { sessionStorage.setItem('espace-org', ev.org_id); pickOrg(); app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Mes événements' })])); }
+    var types = ev.ticket_types.slice().sort(function (a, b) { return a.sort - b.sort; });
+    var reload = function () { editorView(id); };
+
+    /* Publication et liens */
+    var pubSt = h('div', { 'aria-live': 'polite' });
+    var pubLink = url('billetterie/?e=' + ev.slug), prevLink = pubLink + '&preview=' + ev.preview_token;
+    var pub = h('section', { class: 'panel ed-pub' }, [
+      h('h1', { class: 'ev-title', text: ev.title }),
+      h('p', { class: 'lead', text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') }),
+      h('p', { class: 'ed-state ' + (ev.is_published ? 'on' : 'off'), text: ev.is_published ? 'Publié : les inscriptions ouvertes sont accessibles au public.' : 'Brouillon : seul l’aperçu privé est visible.' }),
+      h('div', { class: 'actions' }, [
+        canEdit() ? h('button', { class: 'btn ' + (ev.is_published ? 'btn-ghost-dark' : 'btn-gold'), type: 'button', text: ev.is_published ? 'Dépublier' : 'Publier', onclick: async function () {
+          var x = await sb.from('events').update({ is_published: !ev.is_published }).eq('id', ev.id);
+          if (x.error) return msg(pubSt, errText(x.error), 'err');
+          reload();
+        } }) : null,
+        h('a', { class: 'btn btn-ghost-dark', href: prevLink, target: '_blank', rel: 'noopener', text: 'Aperçu privé' }),
+        ev.is_published ? h('a', { class: 'btn btn-ghost-dark', href: pubLink, target: '_blank', rel: 'noopener', text: 'Page publique' }) : null
+      ]),
+      h('p', { class: 'note ed-link' }, ['Lien à partager : ', h('code', { text: pubLink })]),
+      ACCESS.superadmin ? h('label', { class: 'consent' }, [h('input', { type: 'checkbox', checked: ev.is_listed, onchange: async function (e2) {
+        var x = await sb.from('events').update({ is_listed: e2.target.checked }).eq('id', ev.id);
+        msg(pubSt, x.error ? errText(x.error) : 'Enregistré ✓', x.error ? 'err' : 'ok');
+      } }), h('span', { text: 'Afficher dans la liste publique de la billetterie BiZ (réservé à l’équipe BiZ)' })]) : null,
+      pubSt
+    ]);
+
+    /* Types d'inscription */
+    var typesBox = h('section', { class: 'ed-types' }, [
+      h('h2', { text: 'Inscriptions et formulaires' }),
+      h('p', { class: 'note', text: 'Chaque type d’inscription a son formulaire : participants, bénévoles, stands… Un type fermé reste invisible pour le public.' })
+    ]);
+    types.forEach(function (t, i) { typesBox.appendChild(typeCard(ev, t, i, types, reload)); });
+    if (canEdit()) {
+      var tplSel = h('select', { 'aria-label': 'Modèle' }, TEMPLATES.map(function (x) { return h('option', { value: x.id, text: x.label }); }));
+      var addSt = h('div', { 'aria-live': 'polite' });
+      typesBox.appendChild(h('div', { class: 'panel ed-add' }, [
+        h('h3', { text: 'Ajouter un type d’inscription' }),
+        h('div', { class: 'row' }, [h('label', null, ['Partir du modèle', tplSel]),
+          h('button', { class: 'btn btn-gold', type: 'button', text: 'Ajouter', onclick: async function () {
+            var tpl = TEMPLATES.filter(function (x) { return x.id === tplSel.value; })[0].t;
+            var keys = types.map(function (x) { return x.key; }), key = slugify(tpl.name, 30) || 'type', k = key, n = 2;
+            while (keys.indexOf(k) >= 0) k = key + '-' + (n++);
+            var row = Object.assign({}, tpl, { event_id: ev.id, key: k, sort: (types.length ? types[types.length - 1].sort : 0) + 1,
+              is_open: false, price_confirmed: tpl.price_htg === 0, questions: JSON.parse(JSON.stringify(tpl.questions)) });
+            var x = await sb.from('ticket_types').insert(row);
+            if (x.error) return msg(addSt, errText(x.error), 'err');
+            reload();
+          } })]), addSt]));
+    }
+
+    app.replaceChildren(app.firstChild, pub, typesBox, detailsForm(ev, reload),
+      canEdit() ? h('section', { class: 'panel ed-danger' }, [
+        h('h2', { text: 'Supprimer l’événement' }),
+        h('p', { class: 'note', text: 'Possible seulement si personne n’est encore inscrit.' }),
+        h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Supprimer définitivement', onclick: async function (e2) {
+          if (!confirm('Supprimer « ' + ev.title + ' » et tous ses formulaires ?')) return;
+          var x = await sb.from('events').delete().eq('id', ev.id);
+          if (x.error) return msg(e2.target.parentNode.appendChild(h('div')), errText(x.error), 'err');
+          location.hash = '';
+        } })]) : null);
+  }
+
+  /* ---------- Un type d'inscription et son formulaire ---------- */
+  function typeCard(ev, t, idx, all, reload) {
+    var st = h('div', { 'aria-live': 'polite' });
+    var qs = JSON.parse(JSON.stringify(t.questions || ev.questions || []));
+    var qBox = h('div', { class: 'q-list' });
+    function drawQuestions() {
+      qBox.replaceChildren.apply(qBox, qs.map(function (q, i) {
+        var opts = h('textarea', { rows: 3, 'aria-label': 'Choix', placeholder: 'Un choix par ligne', value: (q.options || []).join('\n'),
+          oninput: function () { q.options = opts.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); } });
+        var optWrap = h('label', { class: 'q-opts', hidden: q.type !== 'select' }, ['Choix proposés (un par ligne)', opts]);
+        var type = h('select', { 'aria-label': 'Type de réponse', onchange: function () { q.type = type.value; optWrap.hidden = q.type !== 'select'; if (q.type === 'select' && !q.options) q.options = []; } },
+          [['text', 'Réponse courte'], ['textarea', 'Réponse longue'], ['select', 'Liste de choix']].map(function (o) { return h('option', { value: o[0], selected: q.type === o[0], text: o[1] }); }));
+        return h('div', { class: 'q-row' }, [
+          h('div', { class: 'row' }, [
+            h('label', { class: 'q-label' }, ['Question ' + (i + 1), h('input', { maxlength: 140, required: true, value: q.label, oninput: function (e) { q.label = e.target.value; } })]),
+            h('label', null, ['Type de réponse', type])
+          ]),
+          optWrap,
+          h('div', { class: 'q-tools' }, [
+            h('label', { class: 'consent' }, [h('input', { type: 'checkbox', checked: !!q.required, onchange: function (e) { q.required = e.target.checked; } }), h('span', { text: 'Obligatoire' })]),
+            h('button', { class: 'linkbtn dark', type: 'button', text: '↑', title: 'Monter', disabled: i === 0, onclick: function () { qs.splice(i - 1, 0, qs.splice(i, 1)[0]); drawQuestions(); } }),
+            h('button', { class: 'linkbtn dark', type: 'button', text: '↓', title: 'Descendre', disabled: i === qs.length - 1, onclick: function () { qs.splice(i + 1, 0, qs.splice(i, 1)[0]); drawQuestions(); } }),
+            h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer', onclick: function () { qs.splice(i, 1); drawQuestions(); } })
+          ])
+        ]);
+      }));
+    }
+    drawQuestions();
+
+    var f = h('form', { class: 'ed-type-form' }, [
+      h('div', { class: 'row' }, [
+        h('label', null, ['Nom', h('input', { name: 'name', required: true, maxlength: 60, value: t.name })]),
+        h('label', null, ['Prix (HTG, 0 = gratuit)', h('input', { name: 'price', type: 'number', min: 0, step: 50, required: true, value: t.price_htg })]),
+        h('label', null, ['Places', h('input', { name: 'capacity', type: 'number', min: 0, step: 1, required: true, value: t.capacity })])
+      ]),
+      h('label', null, ['Description', h('input', { name: 'description', maxlength: 200, value: t.description })]),
+      h('div', { class: 'ed-checks-row' }, [
+        h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'review', checked: t.requires_approval }), h('span', { text: 'Sur candidature (vous acceptez ou refusez chaque demande)' })]),
+        h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'confirmed', checked: t.price_confirmed }), h('span', { text: 'Prix définitif' })]),
+        h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'open', checked: t.is_open }), h('span', { text: 'Inscriptions ouvertes au public' })])
+      ]),
+      h('h4', { text: 'Questions du formulaire' }),
+      h('p', { class: 'note', text: 'Le nom, le numéro WhatsApp, l’e-mail et les consentements sont toujours demandés : inutile de les ajouter.' }),
+      qBox,
+      h('button', { class: 'btn btn-ghost-dark', type: 'button', text: '+ Ajouter une question', onclick: function () { qs.push({ id: '', type: 'text', label: '', required: false }); drawQuestions(); } }),
+      h('div', { class: 'actions' }, [
+        h('button', { class: 'btn btn-navy', type: 'submit', text: 'Enregistrer ce type' }),
+        h('a', { class: 'btn btn-ghost-dark', href: url('billetterie/?e=' + ev.slug + '&preview=' + ev.preview_token), target: '_blank', rel: 'noopener', text: 'Voir le formulaire' }),
+        idx > 0 ? h('button', { class: 'linkbtn dark', type: 'button', text: '↑ Monter', onclick: async function () { await swap(all[idx - 1]); } }) : null,
+        h('button', { class: 'linkbtn dark', type: 'button', text: 'Supprimer ce type', onclick: async function () {
+          if (!confirm('Supprimer « ' + t.name + ' » ?')) return;
+          var x = await sb.from('ticket_types').delete().eq('id', t.id);
+          if (x.error) return msg(st, errText(x.error), 'err');
+          reload();
+        } })
+      ]), st
+    ]);
+    async function swap(other) {
+      var a = await sb.from('ticket_types').update({ sort: other.sort }).eq('id', t.id);
+      var b = await sb.from('ticket_types').update({ sort: t.sort === other.sort ? t.sort + 1 : t.sort }).eq('id', other.id);
+      if (a.error || b.error) return msg(st, errText(a.error || b.error), 'err');
+      reload();
+    }
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      // Identifiants des questions : stables pour celles qui existent, dérivés du libellé pour les nouvelles
+      var used = {};
+      for (var i = 0; i < qs.length; i++) {
+        var q = qs[i];
+        q.label = (q.label || '').trim();
+        if (!q.label) return msg(st, 'La question ' + (i + 1) + ' n’a pas de libellé.', 'err');
+        if (q.type === 'select' && !(q.options || []).length) return msg(st, 'Ajoutez des choix à la question « ' + q.label + ' ».', 'err');
+        if (!q.id) q.id = slugify(q.label, 30) || 'q';
+        var base = q.id, n = 2; while (used[q.id]) q.id = base + '-' + (n++);
+        used[q.id] = 1;
+        if (q.type !== 'select') delete q.options;
+        q.required = !!q.required;
+      }
+      var price = Math.max(0, Math.round(Number(f.price.value) || 0));
+      var row = { name: f.name.value.trim(), description: f.description.value.trim() || null, price_htg: price,
+        capacity: Math.max(0, Math.round(Number(f.capacity.value) || 0)), requires_approval: f.review.checked,
+        price_confirmed: f.confirmed.checked || price === 0, is_open: f.open.checked, questions: qs };
+      if (row.is_open && !row.price_confirmed) return msg(st, 'Cochez « Prix définitif » avant d’ouvrir les inscriptions.', 'err');
+      var btn = $('button[type=submit]', f); btn.disabled = true;
+      var x = await sb.from('ticket_types').update(row).eq('id', t.id);
+      btn.disabled = false;
+      if (x.error) return msg(st, errText(x.error), 'err');
+      Object.assign(t, row);
+      msg(st, 'Enregistré ✓', 'ok');
+      head.replaceChildren(h('b', { text: t.name }), h('span', { class: 'ed-badge ' + (t.is_open ? 'on' : 'off'), text: t.is_open ? 'Ouvert' : 'Fermé' }),
+        h('span', { class: 'note', text: money(t.price_htg) + ' · ' + t.capacity + ' places' + (t.requires_approval ? ' · sur candidature' : '') }));
+    });
+    if (!canEdit()) Array.prototype.forEach.call(f.querySelectorAll('input, select, textarea, button'), function (x) { x.disabled = true; });
+
+    var head = h('summary', { class: 'ed-type-head' }, [h('b', { text: t.name }), h('span', { class: 'ed-badge ' + (t.is_open ? 'on' : 'off'), text: t.is_open ? 'Ouvert' : 'Fermé' }),
+      h('span', { class: 'note', text: money(t.price_htg) + ' · ' + t.capacity + ' places' + (t.requires_approval ? ' · sur candidature' : '') })]);
+    return h('details', { class: 'panel ed-type' }, [head, f]);
+  }
+
+  /* ---------- Organisateurs (équipe BiZ) ---------- */
+  async function orgsView() {
+    app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Événements' })]), h('p', { class: 'note', text: 'Chargement…' }));
+    var r = await sb.from('organizations').select('id, slug, name, whatsapp, org_members(email, role)').order('name');
+    if (r.error) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: errText(r.error) })); return; }
+    var st = h('div', { 'aria-live': 'polite' });
+    var nf = h('form', { class: 'panel' }, [
+      h('h2', { text: 'Nouvel organisateur' }),
+      h('div', { class: 'row' }, [
+        h('label', null, ['Nom', h('input', { name: 'name', required: true, maxlength: 80, oninput: function () { if (!nf.slug.dataset.touched) nf.slug.value = slugify(nf.name.value, 40); } })]),
+        h('label', null, ['Identifiant (adresse)', h('input', { name: 'slug', required: true, pattern: '[a-z0-9-]{2,60}', oninput: function () { nf.slug.dataset.touched = '1'; } })])
+      ]),
+      h('div', { class: 'row' }, [
+        h('label', null, ['E-mail du responsable', h('input', { name: 'email', type: 'email', required: true })]),
+        h('label', null, ['WhatsApp (facultatif)', h('input', { name: 'whatsapp', maxlength: 20, placeholder: '509…' })])
+      ]),
+      h('button', { class: 'btn btn-gold', type: 'submit', text: 'Créer l’organisateur' }), st
+    ]);
+    nf.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var o = await sb.from('organizations').insert({ name: nf.name.value.trim(), slug: nf.slug.value.trim(), whatsapp: nf.whatsapp.value.replace(/\D/g, '') || null }).select('id').single();
+      if (o.error) return msg(st, /duplicate/i.test(o.error.message) ? 'Cet identifiant existe déjà.' : errText(o.error), 'err');
+      var m = await sb.from('org_members').insert({ org_id: o.data.id, email: nf.email.value.trim().toLowerCase(), role: 'owner' });
+      if (m.error) return msg(st, errText(m.error), 'err');
+      location.reload();
+    });
+    var list = h('div', { class: 'orders' }, r.data.map(function (o) {
+      var mst = h('div', { 'aria-live': 'polite' });
+      var mf = h('form', { class: 'row ed-member' }, [
+        h('input', { name: 'email', type: 'email', required: true, placeholder: 'E-mail', 'aria-label': 'E-mail' }),
+        h('select', { name: 'role', 'aria-label': 'Rôle' }, [h('option', { value: 'owner', text: 'Responsable (modifie les événements)' }), h('option', { value: 'staff', text: 'Équipe (inscriptions, scanner)' })]),
+        h('button', { class: 'btn btn-ghost-dark', type: 'submit', text: 'Ajouter' })
+      ]);
+      mf.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var x = await sb.from('org_members').insert({ org_id: o.id, email: mf.email.value.trim().toLowerCase(), role: mf.role.value });
+        if (x.error) return msg(mst, /duplicate/i.test(x.error.message) ? 'Cette personne a déjà accès.' : errText(x.error), 'err');
+        orgsView();
+      });
+      return h('article', { class: 'panel' }, [
+        h('h3', { text: o.name }), h('p', { class: 'note', text: 'Identifiant : ' + o.slug + (o.whatsapp ? ' · WhatsApp : ' + o.whatsapp : '') }),
+        h('ul', { class: 'ed-members' }, (o.org_members.length ? o.org_members : []).map(function (m) {
+          return h('li', null, [m.email + ' — ' + (m.role === 'owner' ? 'responsable' : 'équipe') + ' ',
+            h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer', onclick: async function () {
+              if (!confirm('Retirer l’accès de ' + m.email + ' ?')) return;
+              var x = await sb.from('org_members').delete().eq('org_id', o.id).eq('email', m.email);
+              if (x.error) return msg(mst, errText(x.error), 'err');
+              orgsView();
+            } })]);
+        })),
+        mf, mst
+      ]);
+    }));
+    app.replaceChildren(app.firstChild,
+      h('div', { class: 'panel' }, [h('h1', { class: 'ev-title', text: 'Organisateurs' }),
+        h('p', { class: 'note', text: 'Ajoutez l’e-mail d’une personne, puis envoyez-lui le lien de connexion : ' + url('admin/') + '. Elle crée son compte avec ce même e-mail et trouve son espace dans « Mes événements ».' })]),
+      nf, list);
+  }
+
+  start();
+})();

@@ -72,3 +72,16 @@ Paiement MonCash / NatCash envoyé par le client, vérifié à la main, puis bil
   `consent_biz` = la personne a coché « BiZ Insider peut me contacter ». Seules ces personnes peuvent être contactées par BiZ.
 - Le formulaire impose le consentement pour l'événement ; le consentement BiZ est facultatif et décoché par défaut.
   La page de commande permet de retirer ce consentement.
+
+## Espace organisateur
+
+`admin/evenements/` (lien « Mes événements » une fois connecté) :
+
+- Un **responsable** (`org_members.role = 'owner'`) crée et modifie les événements de son organisation :
+  informations, dates, numéro de paiement, types d'inscription (modèles : participant, bénévole, billet payant,
+  stand, vide), questions de chaque formulaire, ouverture au public, publication, aperçu privé.
+- Un membre **équipe** (`staff`) voit les événements sans pouvoir les modifier ; il garde l'accès aux inscriptions et au scanner.
+- L'équipe BiZ (table `admins`) gère en plus les organisateurs et leurs accès (« Organisateurs »), et décide
+  seule si un événement apparaît dans la liste publique `billetterie/` (`events.is_listed`).
+- Pour donner accès à un organisateur : « Organisateurs » → nouvel organisateur + e-mail du responsable.
+  La personne crée ensuite son compte sur `admin/` avec ce même e-mail.
