@@ -122,9 +122,8 @@ export function render(kind, p, site) {
     + '</td></tr>'
     + '<tr><td style="background:#0f172a;padding:14px 28px;' + font + '">'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-    + '<td style="' + font + '"><span style="color:#ffffff;font-size:17px;font-weight:800;letter-spacing:.5px">BiZ</span>'
-    + '<span style="color:#f5b841;font-size:17px;font-weight:800">.</span>'
-    + '<span style="color:#cbd5e1;font-size:10px;font-weight:700;letter-spacing:3px;padding-left:6px">INSIDER</span></td>'
+    + '<td><a href="https://bizinsiderht.com" style="text-decoration:none"><img src="' + esc(site) + '/assets/email/biz-insider.png" alt="BiZ Insider" width="68" height="20"'
+    + ' style="display:block;width:68px;height:20px;border:0;color:#ffffff;font-size:14px;font-weight:800;' + font + '"></a></td>'
     + '<td align="right" style="color:#cbd5e1;font-size:12px;' + font + '">Billetterie · <a href="https://bizinsiderht.com" style="color:#f5b841;text-decoration:none;font-weight:700">bizinsiderht.com</a></td>'
     + '</tr></table></td></tr>'
     + '</table></td></tr></table></body></html>';
