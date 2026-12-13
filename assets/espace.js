@@ -118,6 +118,7 @@
     document.body.classList.add('logged');
     if (ACCESS.superadmin) document.body.classList.add('super');
     if (ACCESS.superadmin || ACCESS.orgs.some(function (o) { return o.role === 'owner'; })) document.body.classList.add('owner');
+    if (ACCESS.superadmin || ACCESS.orgs.some(function (o) { return o.role === 'owner'; }) || ACCESS.events.some(function (e) { return e.role === 'owner'; })) document.body.classList.add('manager');
     $('#who').replaceChildren(h('span', { class: 'who-mail', text: s.data.session.user.email }),
       h('button', { class: 'side-out', type: 'button', onclick: async function () { await sb.auth.signOut(); location.href = ROOT + 'admin/'; } }, [h('span', { text: 'Déconnexion' })]));
     if (!ACCESS.superadmin && !ACCESS.orgs.length && !ACCESS.events.length) {
@@ -152,6 +153,7 @@
     if (hsh === 'organisateurs' && ACCESS.superadmin) return orgsView();
     if (hsh === 'nouveau') return newEventView();
     if (hsh === 'page') return pageView();
+    if (hsh === 'equipe-scan') return scanTeamView();
     var m = /^ev=([0-9a-f-]{36})$/.exec(hsh);
     if (m) return editorView(m[1]);
     listView();
@@ -309,8 +311,28 @@
         } })]) : null);
   }
 
+  /* ---------- Onglet « Équipe de scan » : les accès de scan d'un événement, sans passer par l'éditeur ---------- */
+  async function scanTeamView() {
+    app.replaceChildren(topBar(), h('p', { class: 'note', text: 'Chargement…' }));
+    var q = sb.from('events').select('id, org_id, slug, title, starts_at, ends_at, venue').order('starts_at', { ascending: false });
+    q = !ORG || ORG.id === SHARED.id ? q.in('id', ACCESS.events.map(function (e) { return e.id; })) : q.eq('org_id', ORG.id);
+    var r = await q;
+    var evs = (r.data || []).filter(canEditEvent);
+    if (!evs.length) { app.replaceChildren(app.firstChild, h('p', { class: 'note', text: 'Aucun événement que vous pouvez gérer ici.' })); return; }
+    // Par défaut : le prochain événement (ou en cours), sinon le plus récent
+    var now = Date.now();
+    var upcoming = evs.filter(function (e) { return new Date(e.ends_at || e.starts_at).getTime() >= now; }).sort(function (a, b) { return new Date(a.starts_at) - new Date(b.starts_at); });
+    var want = sessionStorage.getItem('espace-scan-ev');
+    var cur = evs.filter(function (e) { return e.id === want; })[0] || upcoming[0] || evs[0];
+    var sel = h('select', { 'aria-label': 'Événement', onchange: function () { sessionStorage.setItem('espace-scan-ev', sel.value); scanTeamView(); } },
+      evs.map(function (e) { return h('option', { value: e.id, selected: e.id === cur.id, text: e.title + ' — ' + whenEvent(e) }); }));
+    var panel = await scanPanel(cur, scanTeamView);
+    app.replaceChildren(app.firstChild, h('div', { class: 'adm-bar' }, [sel]), panel);
+  }
+
   /* ---------- Équipe de scan : un code par personne, sans compte, pour scanner à l'entrée ---------- */
-  async function scanPanel(ev) {
+  async function scanPanel(ev, refresh) {
+    refresh = refresh || function () { refresh(); };
     var st = h('div', { 'aria-live': 'polite' });
     var scanUrl = url('scan/');
     var r = await sb.from('scan_access').select('id, label, code, created_at, revoked_at, last_used_at, scans').eq('event_id', ev.id).order('created_at');
@@ -336,7 +358,7 @@
             if (!confirm('Retirer l’accès de ' + a.label + ' ? Son code ne fonctionnera plus.')) return;
             var x = await sb.from('scan_access').update({ revoked_at: new Date().toISOString() }).eq('id', a.id);
             if (x.error) return msg(st, errText(x.error), 'err');
-            editorView(ev.id);
+            refresh();
           } })
         ])
       ]);
@@ -349,7 +371,7 @@
       e.preventDefault();
       var x = await sb.rpc('create_scan_access', { p_event: ev.id, p_label: f.label.value.trim() });
       if (x.error) return msg(st, errText(x.error), 'err');
-      editorView(ev.id);
+      refresh();
     });
     return h('section', { class: 'panel ed-scan' }, [
       h('h2', { text: 'Équipe de scan' }),

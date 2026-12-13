@@ -708,6 +708,7 @@ ADMIN_ICONS = {
     "people": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M17 11a3 3 0 1 0 0-6 M22 21a6 6 0 0 0-5-5.7",
     "organisateurs": "M4 21V5l8-3 8 3v16 M9 21v-5h6v5 M8 9h2 M14 9h2 M8 13h2 M14 13h2",
     "logout": "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
+    "equipe-scan": "M4 7V4h3 M17 4h3v3 M20 17v3h-3 M7 20H4v-3 M8 12h8 M12 8v8",
 }
 # Titre et sous-titre de chaque page de l'administration (la page « espace » change selon l'adresse : #page, #organisateurs)
 ADMIN_HEADS = {
@@ -716,6 +717,7 @@ ADMIN_HEADS = {
     "page": ("Ma page", "La page publique de votre organisation : identité, textes et contacts."),
     "organisateurs": ("Organisateurs", "Les organisations sur BiZ et les personnes qui y ont accès."),
     "scan": ("Scanner", "Vérifiez les billets à l’entrée avec la caméra ou le code."),
+    "equipe-scan": ("Équipe de scan", "Donnez un code à chaque personne qui scanne à l’entrée : pas de compte à créer."),
     "people": ("Base nationale", "Toutes les personnes inscrites sur BiZ, tous organisateurs confondus."),
 }
 
@@ -724,7 +726,7 @@ def admin_page(depth, page, title):
     def icon(k):
         return f'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{ADMIN_ICONS[k]}"/></svg>'
     links = [("admin", "admin/", "Inscriptions", ""), ("espace", "admin/evenements/", "Mes événements", ""),
-             ("page", "admin/evenements/#page", "Ma page", " only-owner"), ("scan", "admin/scan/", "Scanner", ""),
+             ("page", "admin/evenements/#page", "Ma page", " only-owner"), ("scan", "admin/scan/", "Scanner", ""), ("equipe-scan", "admin/evenements/#equipe-scan", "Équipe de scan", " only-manager"),
              ("people", "admin/participants/", "Base nationale", " only-super"), ("organisateurs", "admin/evenements/#organisateurs", "Organisateurs", " only-super")]
     nav = "\n".join(f'<a class="side-l{extra}" data-k="{k}" href="{root}{href}">{icon(k)}<span>{e(label)}</span></a>' for k, href, label, extra in links)
     heads = "{" + ",".join(f'"{k}":[{json.dumps(t)},{json.dumps(d)}]' for k, (t, d) in ADMIN_HEADS.items()) + "}"
@@ -759,7 +761,7 @@ def admin_page(depth, page, title):
 </div>
 <script>
 (function(){{var H={heads};function mark(){{var k=document.body.getAttribute('data-page'),hs=location.hash.slice(1);
-if(k==='espace'&&(hs==='page'||hs==='organisateurs'))k=hs;
+if(k==='espace'&&(hs==='page'||hs==='organisateurs'||hs==='equipe-scan'))k=hs;
 document.querySelectorAll('.side-l').forEach(function(a){{if(a.getAttribute('data-k')===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}});
 if(H[k]){{document.getElementById('pg-title').textContent=H[k][0];document.getElementById('pg-sub').textContent=H[k][1];document.title=H[k][0]+' — BiZ Insider';}}}}
 mark();window.addEventListener('hashchange',mark);}})();

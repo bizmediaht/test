@@ -84,6 +84,7 @@
     document.body.classList.add('logged');
     if (ACCESS.superadmin) document.body.classList.add('super');
     if (ACCESS.superadmin || ACCESS.orgs.some(function (o) { return o.role === 'owner'; })) document.body.classList.add('owner');
+    if (ACCESS.superadmin || ACCESS.orgs.some(function (o) { return o.role === 'owner'; }) || (ACCESS.events || []).some(function (e) { return e.role === 'owner'; })) document.body.classList.add('manager');
     $('#who').replaceChildren(h('span', { class: 'who-mail', text: email }),
       h('button', { class: 'side-out', type: 'button', onclick: logout }, [h('span', { text: 'Déconnexion' })]));
   }
