@@ -75,14 +75,18 @@
       ]));
       return false;
     }
-    $('#who').replaceChildren(
-      h('a', { class: 'linkbtn', href: ROOT + 'admin/evenements/', text: 'Mes événements' }), ' · ',
-      ACCESS.superadmin ? h('a', { class: 'linkbtn', href: ROOT + 'admin/participants/', text: 'Base nationale' }) : '',
-      ACCESS.superadmin ? ' · ' : '',
-      s.data.session.user.email + ' · ', h('button', { class: 'linkbtn', type: 'button', onclick: logout, text: 'Déconnexion' }));
+    shellUser(s.data.session.user.email);
     return true;
   }
   async function logout() { await sb.auth.signOut(); location.reload(); }
+  /* Menu de l'administration : personne connectée, liens réservés (responsable, équipe BiZ) */
+  function shellUser(email) {
+    document.body.classList.add('logged');
+    if (ACCESS.superadmin) document.body.classList.add('super');
+    if (ACCESS.superadmin || ACCESS.orgs.some(function (o) { return o.role === 'owner'; })) document.body.classList.add('owner');
+    $('#who').replaceChildren(h('span', { class: 'who-mail', text: email }),
+      h('button', { class: 'side-out', type: 'button', onclick: logout }, [h('span', { text: 'Déconnexion' })]));
+  }
   function loginView() {
     var st = h('p', { 'aria-live': 'polite' });
     var f = h('form', { class: 'panel login' }, [
@@ -145,10 +149,15 @@
       var cash = paid.reduce(function (s, o) { return s + o.amount_htg; }, 0);
       var pend = all.data.filter(function (o) { return o.status === 'pending'; }).length;
       var inn = (tk.data || []).filter(function (t) { return t.checked_in_at; }).length;
-      stats.replaceChildren.apply(stats, [['Billets émis', sold], ['Encaissé', money(cash)], ['À vérifier', pend], ['Entrées pointées', inn + ' / ' + sold]].map(function (s) {
-        return h('div', null, [h('b', { text: String(s[1]) }), h('span', { text: s[0] })]);
+      stats.replaceChildren.apply(stats, [['Billets émis', sold, 'blue'], ['Encaissé', money(cash), 'green'], ['À vérifier', pend, pend ? 'gold' : 'grey'], ['Entrées pointées', inn + ' / ' + sold, 'violet']].map(function (s) {
+        return h('div', { class: 'st st-' + s[2] }, [h('span', { text: s[0] }), h('b', { text: String(s[1]) })]);
       }));
       cache.orders = all.data; cache.byOrder = byOrder; cache.questions = questionsOf(all.data);
+      var counts = { pending: pend, paid: paid.length, rejected: all.data.filter(function (o) { return o.status === 'rejected'; }).length, people: paid.length };
+      tabs.querySelectorAll('button').forEach(function (b) {
+        var k = b.getAttribute('data-s'), old = b.querySelector('.cnt'); if (old) old.remove();
+        if (counts[k] != null) b.appendChild(h('span', { class: 'cnt' + (k === 'pending' && counts[k] ? ' hot' : ''), text: String(counts[k]) }));
+      });
       cache.event = evs.data.filter(function (e) { return e.id === state.event; })[0];
       if (state.status === 'people') return peopleView(list, cache);
       if (state.status === 'messages') return messagesView(list, cache);
@@ -468,7 +477,7 @@
       h('button', { class: 'btn btn-navy', type: 'submit', text: 'Vérifier' })
     ]);
     manual.addEventListener('submit', function (e) { e.preventDefault(); check(manual.code.value); manual.code.value = ''; });
-    app.replaceChildren(h('a', { class: 'dark-link back', href: '../', text: '← Tableau de bord' }), h('div', { id: 'reader' }), res, manual);
+    app.replaceChildren(h('div', { class: 'panel scan-box' }, [h('div', { id: 'reader' }), res, manual]));
     var busy = false, last = '', lastAt = 0;
     async function check(raw) {
       var code = String(raw || '').trim();
@@ -505,8 +514,6 @@
     var onlyC = h('input', { type: 'checkbox' });
     var list = h('div', { class: 'orders' });
     app.replaceChildren(
-      h('a', { class: 'dark-link back', href: '../', text: '← Tableau de bord' }),
-      h('h1', { class: 'ev-title', text: 'Base nationale des participants' }),
       h('div', { class: 'adm-stats' }, [['Personnes', d.people], ['Contactables (consentement BiZ)', d.contactable], ['Venues à 2 événements ou plus', d.multi_event], ['Clients différents', d.multi_org]].map(function (x) {
         return h('div', null, [h('b', { text: String(x[1]) }), h('span', { text: x[0] })]);
       })),

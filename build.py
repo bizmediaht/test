@@ -4,6 +4,7 @@ Modifier les textes, les prix ou les coordonnées ici, puis lancer :  python3 bu
 """
 from html import escape
 from pathlib import Path
+import json
 from proof_data import proof_html
 
 # Adresse publique actuelle du site. À remplacer par https://bizinsiderht.com quand le domaine sera connecté.
@@ -699,8 +700,34 @@ def ticket(lang):
     k = TK[lang]
     return app_shell(lang, "ticket", k["ticketT"], k["shopD"], "ticket", noindex=True)
 
+ADMIN_ICONS = {
+    "admin": "M3 9a3 3 0 0 0 0 6v3h18v-3a3 3 0 0 1 0-6V6H3z M14 6v12",
+    "espace": "M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4",
+    "page": "M3 4h18v16H3z M3 9h18 M9 9v11",
+    "scan": "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z M14 18h2 M18 14h2",
+    "people": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M17 11a3 3 0 1 0 0-6 M22 21a6 6 0 0 0-5-5.7",
+    "organisateurs": "M4 21V5l8-3 8 3v16 M9 21v-5h6v5 M8 9h2 M14 9h2 M8 13h2 M14 13h2",
+    "logout": "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
+}
+# Titre et sous-titre de chaque page de l'administration (la page « espace » change selon l'adresse : #page, #organisateurs)
+ADMIN_HEADS = {
+    "admin": ("Inscriptions", "Validez les paiements, suivez vos inscrits et envoyez vos messages."),
+    "espace": ("Mes événements", "Créez vos événements, leurs inscriptions et leurs formulaires."),
+    "page": ("Ma page", "La page publique de votre organisation : identité, textes et contacts."),
+    "organisateurs": ("Organisateurs", "Les organisations sur BiZ et les personnes qui y ont accès."),
+    "scan": ("Scanner", "Vérifiez les billets à l’entrée avec la caméra ou le code."),
+    "people": ("Base nationale", "Toutes les personnes inscrites sur BiZ, tous organisateurs confondus."),
+}
+
 def admin_page(depth, page, title):
     root = "../" * depth
+    def icon(k):
+        return f'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{ADMIN_ICONS[k]}"/></svg>'
+    links = [("admin", "admin/", "Inscriptions", ""), ("espace", "admin/evenements/", "Mes événements", ""),
+             ("page", "admin/evenements/#page", "Ma page", " only-owner"), ("scan", "admin/scan/", "Scanner", ""),
+             ("people", "admin/participants/", "Base nationale", " only-super"), ("organisateurs", "admin/evenements/#organisateurs", "Organisateurs", " only-super")]
+    nav = "\n".join(f'<a class="side-l{extra}" data-k="{k}" href="{root}{href}">{icon(k)}<span>{e(label)}</span></a>' for k, href, label, extra in links)
+    heads = "{" + ",".join(f'"{k}":[{json.dumps(t)},{json.dumps(d)}]' for k, (t, d) in ADMIN_HEADS.items()) + "}"
     return f'''<!doctype html>
 <html lang="fr">
 <head>
@@ -713,13 +740,30 @@ def admin_page(depth, page, title):
 <link rel="stylesheet" href="{root}{v("assets/style.css")}">
 </head>
 <body data-page="{page}" data-root="{root}" class="adm">
-<header><div class="wrap nav">
-<a class="brand" href="{root}admin/" aria-label="BiZ Insider — administration">
+<div class="adm-shell">
+<aside class="side" aria-label="Menu de l’administration">
+<a class="brand side-brand" href="{root}admin/" aria-label="BiZ Insider — administration">
 <span class="biz" aria-hidden="true"><span>B</span><span class="i"><span class="dot"></span><span class="stem"></span></span><span>Z</span></span>
-<span class="sep" aria-hidden="true"></span><span class="media" aria-hidden="true">BILLETTERIE</span></a>
-<span id="who" class="who"></span>
-</div></header>
-<main id="main"><section class="services app-sec"><div class="wrap"><div id="app"><p class="note">Chargement…</p></div></div></section></main>
+<span class="sep" aria-hidden="true"></span><span class="media" aria-hidden="true">ESPACE</span></a>
+<nav class="side-nav">
+{nav}
+</nav>
+<div id="who" class="who side-foot"></div>
+</aside>
+<div class="adm-main">
+<main id="main">
+<div class="pg-head"><h1 id="pg-title">{e(ADMIN_HEADS[page][0])}</h1><p id="pg-sub">{e(ADMIN_HEADS[page][1])}</p></div>
+<div id="app"><p class="note">Chargement…</p></div>
+</main>
+</div>
+</div>
+<script>
+(function(){{var H={heads};function mark(){{var k=document.body.getAttribute('data-page'),hs=location.hash.slice(1);
+if(k==='espace'&&(hs==='page'||hs==='organisateurs'))k=hs;
+document.querySelectorAll('.side-l').forEach(function(a){{if(a.getAttribute('data-k')===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}});
+if(H[k]){{document.getElementById('pg-title').textContent=H[k][0];document.getElementById('pg-sub').textContent=H[k][1];document.title=H[k][0]+' — BiZ Insider';}}}}
+mark();window.addEventListener('hashchange',mark);}})();
+</script>
 <script src="{SB_JS}"></script>
 {f'<script src="{SCAN_JS}"></script>' if page == "scan" else ""}
 <script src="{root}{v("assets/espace.js" if page == "espace" else "assets/admin.js")}"></script>

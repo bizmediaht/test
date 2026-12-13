@@ -7,18 +7,40 @@
 <title>Scanner — BiZ Insider</title>
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../../assets/style.css?v=2026f1cf">
+<link rel="stylesheet" href="../../assets/style.css?v=f8f12930">
 </head>
 <body data-page="scan" data-root="../../" class="adm">
-<header><div class="wrap nav">
-<a class="brand" href="../../admin/" aria-label="BiZ Insider — administration">
+<div class="adm-shell">
+<aside class="side" aria-label="Menu de l’administration">
+<a class="brand side-brand" href="../../admin/" aria-label="BiZ Insider — administration">
 <span class="biz" aria-hidden="true"><span>B</span><span class="i"><span class="dot"></span><span class="stem"></span></span><span>Z</span></span>
-<span class="sep" aria-hidden="true"></span><span class="media" aria-hidden="true">BILLETTERIE</span></a>
-<span id="who" class="who"></span>
-</div></header>
-<main id="main"><section class="services app-sec"><div class="wrap"><div id="app"><p class="note">Chargement…</p></div></div></section></main>
+<span class="sep" aria-hidden="true"></span><span class="media" aria-hidden="true">ESPACE</span></a>
+<nav class="side-nav">
+<a class="side-l" data-k="admin" href="../../admin/"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a3 3 0 0 0 0 6v3h18v-3a3 3 0 0 1 0-6V6H3z M14 6v12"/></svg><span>Inscriptions</span></a>
+<a class="side-l" data-k="espace" href="../../admin/evenements/"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4"/></svg><span>Mes événements</span></a>
+<a class="side-l only-owner" data-k="page" href="../../admin/evenements/#page"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3z M3 9h18 M9 9v11"/></svg><span>Ma page</span></a>
+<a class="side-l" data-k="scan" href="../../admin/scan/"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 18h2v2h-2z M14 18h2 M18 14h2"/></svg><span>Scanner</span></a>
+<a class="side-l only-super" data-k="people" href="../../admin/participants/"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M17 11a3 3 0 1 0 0-6 M22 21a6 6 0 0 0-5-5.7"/></svg><span>Base nationale</span></a>
+<a class="side-l only-super" data-k="organisateurs" href="../../admin/evenements/#organisateurs"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-3 8 3v16 M9 21v-5h6v5 M8 9h2 M14 9h2 M8 13h2 M14 13h2"/></svg><span>Organisateurs</span></a>
+</nav>
+<div id="who" class="who side-foot"></div>
+</aside>
+<div class="adm-main">
+<main id="main">
+<div class="pg-head"><h1 id="pg-title">Scanner</h1><p id="pg-sub">Vérifiez les billets à l’entrée avec la caméra ou le code.</p></div>
+<div id="app"><p class="note">Chargement…</p></div>
+</main>
+</div>
+</div>
+<script>
+(function(){var H={"admin":["Inscriptions","Validez les paiements, suivez vos inscrits et envoyez vos messages."],"espace":["Mes \u00e9v\u00e9nements","Cr\u00e9ez vos \u00e9v\u00e9nements, leurs inscriptions et leurs formulaires."],"page":["Ma page","La page publique de votre organisation : identit\u00e9, textes et contacts."],"organisateurs":["Organisateurs","Les organisations sur BiZ et les personnes qui y ont acc\u00e8s."],"scan":["Scanner","V\u00e9rifiez les billets \u00e0 l\u2019entr\u00e9e avec la cam\u00e9ra ou le code."],"people":["Base nationale","Toutes les personnes inscrites sur BiZ, tous organisateurs confondus."]};function mark(){var k=document.body.getAttribute('data-page'),hs=location.hash.slice(1);
+if(k==='espace'&&(hs==='page'||hs==='organisateurs'))k=hs;
+document.querySelectorAll('.side-l').forEach(function(a){if(a.getAttribute('data-k')===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+if(H[k]){document.getElementById('pg-title').textContent=H[k][0];document.getElementById('pg-sub').textContent=H[k][1];document.title=H[k][0]+' — BiZ Insider';}}
+mark();window.addEventListener('hashchange',mark);})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="../../assets/admin.js?v=7c93465c"></script>
+<script src="../../assets/admin.js?v=890d22d2"></script>
 </body>
 </html>

@@ -115,10 +115,11 @@
     var a = await sb.rpc('my_access');
     ACCESS = a.data || { orgs: [] };
     ACCESS.events = ACCESS.events || [];
-    $('#who').replaceChildren(
-      h('a', { class: 'linkbtn', href: ROOT + 'admin/', text: 'Inscriptions' }), ' · ',
-      s.data.session.user.email + ' · ',
-      h('button', { class: 'linkbtn', type: 'button', text: 'Déconnexion', onclick: async function () { await sb.auth.signOut(); location.href = ROOT + 'admin/'; } }));
+    document.body.classList.add('logged');
+    if (ACCESS.superadmin) document.body.classList.add('super');
+    if (ACCESS.superadmin || ACCESS.orgs.some(function (o) { return o.role === 'owner'; })) document.body.classList.add('owner');
+    $('#who').replaceChildren(h('span', { class: 'who-mail', text: s.data.session.user.email }),
+      h('button', { class: 'side-out', type: 'button', onclick: async function () { await sb.auth.signOut(); location.href = ROOT + 'admin/'; } }, [h('span', { text: 'Déconnexion' })]));
     if (!ACCESS.superadmin && !ACCESS.orgs.length && !ACCESS.events.length) {
       app.replaceChildren(h('div', { class: 'panel' }, [h('h1', { class: 'ev-title', text: 'Compte non autorisé' }),
         h('p', { class: 'lead', text: 'Ce compte n’est rattaché à aucun organisateur. Demandez à BiZ Insider de vous ajouter.' })]));
@@ -139,10 +140,8 @@
       var sel = h('select', { 'aria-label': 'Organisateur', onchange: function () { sessionStorage.setItem('espace-org', sel.value); location.hash = ''; route(); } },
         choices().map(function (o) { return h('option', { value: o.id, selected: ORG && o.id === ORG.id, text: o.name }); }));
       kids.push(sel);
-    } else if (ORG) kids.push(h('b', { class: 'ev-title', text: ORG.name }));
+    } else if (ORG) kids.push(h('b', { class: 'org-name', text: ORG.name }));
     var acts = h('div', { class: 'actions' }, extra || []);
-    if (ORG && ORG.id !== SHARED.id && canEdit()) acts.appendChild(h('a', { class: 'btn btn-ghost-dark', href: '#page', text: 'Ma page' }));
-    if (ACCESS.superadmin) acts.appendChild(h('a', { class: 'btn btn-ghost-dark', href: '#organisateurs', text: 'Organisateurs' }));
     kids.push(acts);
     return h('div', { class: 'adm-bar' }, kids);
   }
@@ -501,7 +500,7 @@
       ]);
     }));
     app.replaceChildren(app.firstChild,
-      h('div', { class: 'panel' }, [h('h1', { class: 'ev-title', text: 'Organisateurs' }),
+      h('div', { class: 'panel' }, [
         h('p', { class: 'note', text: 'Ajoutez l’e-mail d’une personne, puis envoyez-lui le lien de connexion : ' + url('admin/') + '. Elle crée son compte avec ce même e-mail et trouve son espace dans « Mes événements ».' })]),
       nf, list);
   }
@@ -536,7 +535,6 @@
     } });
     var stats = (p.stats || []).concat([{}, {}, {}, {}]).slice(0, 4), points = (p.points || []).concat([{}, {}, {}]).slice(0, 3);
     var f = h('form', { class: 'panel ed-form ed-page' }, [
-      h('h1', { class: 'ev-title', text: 'Ma page' }),
       h('p', { class: 'note' }, ['Votre page publique : ', h('a', { href: link, target: '_blank', rel: 'noopener', text: link }), '. Elle présente votre prochain événement et ses inscriptions ouvertes.']),
       h('h2', { text: 'Identité' }),
       h('div', { class: 'row' }, [h('div', { class: 'ed-logo-wrap' }, [logoImg]), h('label', null, ['Logo (PNG, JPG ou WebP, 2 Mo au maximum)', file, logoSt])]),
