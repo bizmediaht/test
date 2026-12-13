@@ -1094,6 +1094,43 @@ def organizer_shell():
 
 BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
 
+# Scanner d'équipe : scan/ — sans compte, avec un code d'accès créé par l'organisateur (« Équipe de scan »).
+def scan_shell():
+    root = "../"
+    return f'''<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Scanner — BiZ Insider</title>
+<meta name="theme-color" content="#0B1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BiZ Scan">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="{root}{v("assets/scan.css")}">
+</head>
+<body>
+<div id="app"><p class="sc-sub">Chargement…</p></div>
+<script src="{SB_JS}"></script>
+<script src="{SCAN_JS}"></script>
+<script src="{root}{v("assets/scan.js")}"></script>
+</body>
+</html>
+'''
+
+SCAN_MANIFEST = {
+    "name": "BiZ Scan — scanner les billets", "short_name": "BiZ Scan", "lang": "fr",
+    "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+    "background_color": "#0B1120", "theme_color": "#0B1120",
+    "icons": [{"src": "../assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+              {"src": "../assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
+}
+
 here = Path(__file__).parent
 for key, paths in PAGES.items():
     for lang, p in paths.items():
@@ -1101,6 +1138,10 @@ for key, paths in PAGES.items():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(BUILDERS[key](lang), encoding="utf-8")
         print("OK:", out.relative_to(here))
+(here / "scan").mkdir(exist_ok=True)
+(here / "scan" / "index.html").write_text(scan_shell(), encoding="utf-8")
+(here / "scan" / "manifest.webmanifest").write_text(json.dumps(SCAN_MANIFEST, ensure_ascii=False, indent=1), encoding="utf-8")
+print("OK: scan/index.html")
 (here / "p").mkdir(exist_ok=True)
 (here / "p" / "index.html").write_text(organizer_shell(), encoding="utf-8")
 print("OK: p/index.html")

@@ -1,0 +1,36 @@
+/* BiZ Insider — scanner d'équipe (scan/) : écran de téléphone, sombre, gros boutons */
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;background:#0B1120;color:#F1F5F9;font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#app{max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 32px;display:flex;flex-direction:column;gap:14px;min-height:100vh;min-height:100svh}
+.sc-brand{display:flex;align-items:center;gap:10px;padding:6px 2px 2px;color:#94A3B8;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.sc-brand b{color:#fff;font-size:20px;letter-spacing:0}.sc-brand i{color:#F5B841;font-style:normal}
+.sc-card{background:#111A2E;border:1px solid #1E293B;border-radius:20px;padding:24px 20px;display:flex;flex-direction:column;gap:14px;margin-top:8vh}
+.sc-card h1{margin:0;font-size:26px;letter-spacing:-.4px}
+.sc-sub{margin:0;color:#94A3B8;font-size:15px;line-height:1.5}
+#sc-code{font:inherit;font-size:30px;font-weight:800;letter-spacing:.18em;text-align:center;padding:14px;border-radius:14px;border:2px solid #334155;background:#0B1120;color:#fff;width:100%;text-transform:uppercase}
+#sc-code:focus{outline:none;border-color:#F5B841}
+.sc-btn{font:inherit;font-size:17px;font-weight:800;min-height:52px;border:none;border-radius:14px;background:#F5B841;color:#0F172A;cursor:pointer;padding:12px 18px}
+.sc-btn:disabled{opacity:.6}
+.sc-btn-light{background:#1E293B;color:#fff}
+.sc-err{margin:0;color:#FCA5A5;font-weight:700;font-size:15px;line-height:1.5}
+.sc-err:empty{display:none}
+.sc-hint{display:flex;flex-direction:column;gap:10px;color:#94A3B8;font-size:14px;line-height:1.5;padding:0 4px}
+.sc-hint p{margin:0}
+.sc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#111A2E;border:1px solid #1E293B;border-radius:16px;padding:12px 14px}
+.sc-ev{display:block;font-size:16px;line-height:1.3}
+.sc-meta{display:block;color:#94A3B8;font-size:13px;margin-top:2px}
+.sc-count{text-align:right;flex-shrink:0}.sc-count b{display:block;font-size:24px;color:#F5B841}.sc-count span{font-size:12px;color:#94A3B8;text-transform:uppercase;letter-spacing:.1em}
+#reader{width:100%;border-radius:18px;overflow:hidden;background:#000;min-height:200px}
+#reader video{width:100%!important;height:auto!important;display:block}
+#reader .sc-err{padding:20px}
+.sc-res{border-radius:18px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:4px;min-height:96px;justify-content:center;transition:background .15s}
+.sc-res b{font-size:26px;letter-spacing:.02em}.sc-res span{font-size:16px;font-weight:600;line-height:1.4}
+.sc-res.idle{background:#111A2E;border:1px dashed #334155;color:#94A3B8}.sc-res.idle b{font-size:19px;color:#E2E8F0}
+.sc-res.ok{background:#16A34A;color:#fff}
+.sc-res.warn{background:#F59E0B;color:#1F1300}
+.sc-res.bad{background:#DC2626;color:#fff}
+.sc-manual{display:flex;gap:8px}
+.sc-manual input{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid #334155;background:#0B1120;color:#fff;text-transform:uppercase}
+.sc-manual input:focus{outline:none;border-color:#F5B841}
+.sc-link{background:none;border:none;color:#94A3B8;font:inherit;font-size:14px;text-decoration:underline;align-self:center;padding:10px;cursor:pointer;margin-top:auto}

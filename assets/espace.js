@@ -297,7 +297,7 @@
           } })]), addSt]));
     }
 
-    app.replaceChildren(app.firstChild, pub, typesBox, await teamPanel(ev), detailsForm(ev, reload),
+    app.replaceChildren(app.firstChild, pub, canEditEvent(ev) ? await scanPanel(ev) : null, typesBox, await teamPanel(ev), detailsForm(ev, reload),
       canEditEvent(ev) ? h('section', { class: 'panel ed-danger' }, [
         h('h2', { text: 'Supprimer l’événement' }),
         h('p', { class: 'note', text: 'Possible seulement si personne n’est encore inscrit.' }),
@@ -307,6 +307,58 @@
           if (x.error) return msg(e2.target.parentNode.appendChild(h('div')), errText(x.error), 'err');
           location.hash = '';
         } })]) : null);
+  }
+
+  /* ---------- Équipe de scan : un code par personne, sans compte, pour scanner à l'entrée ---------- */
+  async function scanPanel(ev) {
+    var st = h('div', { 'aria-live': 'polite' });
+    var scanUrl = url('scan/');
+    var r = await sb.from('scan_access').select('id, label, code, created_at, revoked_at, last_used_at, scans').eq('event_id', ev.id).order('created_at');
+    function fmt(c) { return c.slice(0, 4) + '-' + c.slice(4); }
+    function share(a) {
+      return 'Bonjour ' + a.label + ', voici ton accès pour scanner les billets de « ' + ev.title + ' ».\n'
+        + 'Ouvre ce lien sur ton téléphone : ' + scanUrl + '#' + a.code + '\n'
+        + '(ou ouvre ' + scanUrl + ' et tape le code ' + fmt(a.code) + ')';
+    }
+    var active = (r.data || []).filter(function (a) { return !a.revoked_at; });
+    var rows = h('div', { class: 'orders' }, active.map(function (a) {
+      return h('article', { class: 'oc oc-paid scan-acc' }, [
+        h('div', { class: 'oc-main' }, [
+          h('b', { class: 'oc-name', text: a.label }),
+          h('span', { class: 'scan-code', text: fmt(a.code) }),
+          h('span', { class: 'oc-meta', text: a.scans + ' entrée(s) validée(s)' + (a.last_used_at ? ' · dernière utilisation ' + new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: TZ }).format(new Date(a.last_used_at)) : ' · pas encore utilisé') })
+        ]),
+        h('div', { class: 'oc-actions' }, [
+          h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(share(a)), target: '_blank', rel: 'noopener', text: 'Envoyer sur WhatsApp' }),
+          h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Copier le lien', onclick: function (e) {
+            navigator.clipboard.writeText(scanUrl + '#' + a.code).then(function () { e.target.textContent = 'Lien copié ✓'; }); } }),
+          h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer l’accès', onclick: async function () {
+            if (!confirm('Retirer l’accès de ' + a.label + ' ? Son code ne fonctionnera plus.')) return;
+            var x = await sb.from('scan_access').update({ revoked_at: new Date().toISOString() }).eq('id', a.id);
+            if (x.error) return msg(st, errText(x.error), 'err');
+            editorView(ev.id);
+          } })
+        ])
+      ]);
+    }));
+    var f = h('form', { class: 'row' }, [
+      h('input', { name: 'label', required: true, maxlength: 60, placeholder: 'Nom de la personne (ex. Jean — porte A)', 'aria-label': 'Nom de la personne' }),
+      h('button', { class: 'btn btn-gold', type: 'submit', text: 'Créer un accès' })
+    ]);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var x = await sb.rpc('create_scan_access', { p_event: ev.id, p_label: f.label.value.trim() });
+      if (x.error) return msg(st, errText(x.error), 'err');
+      editorView(ev.id);
+    });
+    return h('section', { class: 'panel ed-scan' }, [
+      h('h2', { text: 'Équipe de scan' }),
+      h('p', { class: 'note' }, ['Créez un accès pour chaque personne qui scanne à l’entrée : pas de compte à créer. Envoyez-lui son lien ; '
+        + 'le téléphone garde le code et la personne peut ajouter le scanner à son écran d’accueil. Lien général : ', h('code', { text: scanUrl }),
+        '. Les codes cessent de fonctionner 2 jours après la fin de l’événement.']),
+      active.length ? rows : h('p', { class: 'note', text: 'Aucun accès pour l’instant.' }),
+      f, st
+    ]);
   }
 
   /* ---------- Organisateurs de l'événement (plusieurs e-mails par événement) ---------- */

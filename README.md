@@ -115,3 +115,12 @@ Dans `admin/` (page des inscriptions d'un événement) :
 - Onglet **Participants** : cliquer sur une ligne ouvre la fiche (réponses, billets, messages reçus, notes de suivi
   de l'équipe — table `order_notes`).
 - Envoi automatique (WhatsApp Business API, SMS, e-mail) : non branché ; nécessite un compte et des frais d'envoi.
+
+## Scanner d'équipe (sans compte)
+
+- L'organisateur crée un accès par personne dans l'éditeur de l'événement → **Équipe de scan** (table `scan_access`,
+  code de 8 caractères tiré par la base, `create_scan_access`). Il envoie le lien personnel `scan/#CODE` sur WhatsApp.
+- `scan/` : la personne tape son code (ou ouvre son lien) ; le téléphone garde le code ; la page s'installe sur
+  l'écran d'accueil (`scan/manifest.webmanifest`). Pointage par `scan_check` : seulement les billets de l'événement du code ;
+  « déjà utilisé » indique qui a scanné et quand ; son et vibration ; compteur d'entrées.
+- Un accès retiré ne fonctionne plus ; tous les codes expirent 2 jours après la fin de l'événement.
