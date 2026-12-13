@@ -309,7 +309,8 @@
           } })]), addSt]));
     }
 
-    app.replaceChildren(app.firstChild, pub, canEditEvent(ev) ? await scanPanel(ev) : null, typesBox, await teamPanel(ev), detailsForm(ev, reload),
+    /* replaceChildren écrirait « null » pour un panneau absent : on ne lui passe que des éléments */
+    app.replaceChildren.apply(app, [app.firstChild, pub, canEditEvent(ev) ? await scanPanel(ev) : null, await sessionsPanel(ev), typesBox, await teamPanel(ev), detailsForm(ev, reload),
       canEditEvent(ev) ? h('section', { class: 'panel ed-danger' }, [
         h('h2', { text: 'Supprimer l’événement' }),
         h('p', { class: 'note', text: 'Possible seulement si personne n’est encore inscrit.' }),
@@ -318,7 +319,7 @@
           var x = await sb.from('events').delete().eq('id', ev.id);
           if (x.error) return msg(e2.target.parentNode.appendChild(h('div')), errText(x.error), 'err');
           location.hash = '';
-        } })]) : null);
+        } })]) : null].filter(Boolean));
   }
 
   /* ---------- Onglet « Équipe de scan » : les accès de scan d'un événement, sans passer par l'éditeur ---------- */
@@ -338,6 +339,34 @@
       evs.map(function (e) { return h('option', { value: e.id, selected: e.id === cur.id, text: e.title + ' — ' + whenEvent(e) }); }));
     var panel = await scanPanel(cur, scanTeamView);
     app.replaceChildren(app.firstChild, h('div', { class: 'adm-bar' }, [sel]), panel);
+  }
+
+  /* Ateliers réservables de l'événement : places prises / capacité, par session (lecture seule) */
+  async function sessionsPanel(ev) {
+    var r = await sb.from('event_sessions').select('id, slot, title, room, starts_at, ends_at, capacity, sort, order_sessions(orders(status))').eq('event_id', ev.id).order('sort');
+    var list = r.data || [];
+    if (!list.length) return null;
+    function hm(d) { return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Port-au-Prince' }).format(new Date(d)).replace(':', 'h'); }
+    var slots = {};
+    list.forEach(function (x) {
+      x.taken = (x.order_sessions || []).filter(function (y) { return y.orders && y.orders.status !== 'rejected'; }).length;
+      (slots[x.slot] = slots[x.slot] || []).push(x);
+    });
+    return h('section', { class: 'panel' }, [
+      h('h2', { text: 'Ateliers réservés' }),
+      h('p', { class: 'note', text: 'Places prises dans chaque atelier, en direct. Les inscriptions refusées ne comptent pas.' }),
+      h('div', { class: 'ses-grid' }, Object.keys(slots).sort(function (a, b) { return a - b; }).map(function (k) {
+        var xs = slots[k];
+        return h('div', { class: 'ses-col' }, [h('h3', { text: 'Session ' + k + ' · ' + hm(xs[0].starts_at) + ' – ' + hm(xs[0].ends_at) })].concat(xs.map(function (x) {
+          var pct = Math.min(100, Math.round(100 * x.taken / x.capacity));
+          return h('div', { class: 'ses-row' }, [
+            h('div', { class: 'ses-top' }, [h('b', { text: x.title }), h('span', { text: x.taken + ' / ' + x.capacity })]),
+            h('small', { text: x.room || '' }),
+            h('div', { class: 'ses-bar', role: 'img', 'aria-label': pct + ' % des places prises' }, [h('i', { style: 'width:' + pct + '%' })])
+          ]);
+        })));
+      }))
+    ]);
   }
 
   /* ---------- Équipe de scan : un code par personne, sans compte, pour scanner à l'entrée ---------- */

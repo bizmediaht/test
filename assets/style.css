@@ -650,3 +650,20 @@ body.adm form.scan-manual .btn{width:auto;min-height:45px}
 .scan-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:800;letter-spacing:.12em;color:var(--navy)}
 body.adm .ed-scan .note code{word-break:break-all}
 body.adm:not(.manager) .only-manager{display:none}
+/* Ateliers et entrevues d'une inscription (commande et billet) */
+.tk-sessions{display:flex;flex-direction:column;gap:8px;text-align:left;border-top:1px dashed #cbd5e1;padding-top:16px;margin-top:4px}
+.tk-sessions h2{font-size:15px;margin:6px 0 0}
+.tk-sessions ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tk-sessions li{display:flex;gap:10px;flex-wrap:wrap;font-size:14.5px;background:#f1f5f9;border-radius:10px;padding:9px 12px}
+.tk-sessions li b{min-width:112px}
+.tk-sessions .note{font-size:13.5px}
+/* Ateliers réservés (espace organisateur) */
+.ses-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:8px}
+.ses-col{display:flex;flex-direction:column;gap:10px}
+.ses-col h3{font-size:14px;margin:0}
+.ses-row{display:flex;flex-direction:column;gap:3px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px}
+.ses-top{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ses-top span{font-weight:700;white-space:nowrap}
+.ses-row small{color:#64748b;font-size:12.5px}
+.ses-bar{height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin-top:4px}
+.ses-bar i{display:block;height:100%;background:#2563eb;border-radius:99px}

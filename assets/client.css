@@ -346,3 +346,21 @@ img.ct-logo-box{padding:8px 12px}
 .ct-links a{white-space:nowrap}
 @media (max-width:1240px) and (min-width:981px){.ct-nav{padding:0 3vw}.ct-links{gap:16px}.ct-links a{font-size:11px;letter-spacing:.05em}.ct-lang{padding-left:12px}}
 @media (max-width:1120px) and (min-width:981px){.ct-links .ct-l[href="#apropos"],.ct-links .ct-l[href="#galerie"]{display:none}}
+/* ---- Choix des ateliers dans le formulaire d'inscription ---- */
+.sess{display:flex;flex-direction:column;gap:14px;border-top:1.5px solid var(--line-soft);padding-top:18px}
+.sess-h{font-family:var(--font-d);font-size:18px;font-weight:700;color:var(--navy)}
+.sess-help{font-size:14px;color:var(--ink);margin-top:-6px}
+.sess-slot{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sess-slot legend{font-family:var(--font-d);font-size:13px;font-weight:700;color:var(--accent-dk);padding:0 6px;letter-spacing:.02em}
+.sess-opt{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;cursor:pointer;border-radius:8px;padding:8px 10px;margin:0 -4px}
+.sess-opt:has(input:checked){background:var(--pale)}
+.sess-opt input{width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:var(--accent)}
+.sess-opt b{display:block;font-size:14.5px;color:var(--navy)}
+.sess-opt small{display:block;font-size:12.5px;color:var(--gray);font-weight:500}
+.sess-none span{font-size:13.5px;color:var(--gray)}
+.sess-opt.tt-out{opacity:.55;cursor:not-allowed}
+.sess-info{background:var(--pale);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--navy)}
+.sess-info:empty{display:none}
+.sess-info ul{margin:6px 0 4px 18px}
+.sess-info p{font-size:13px;color:var(--ink)}
+.ct-dark .sess-info{color:var(--navy)}

@@ -61,6 +61,8 @@
       closedNow: 'Fermé au public pour l’instant',
       /* Billet confirmé : le garder sous la main jusqu'au jour de l'événement */
       keepHint: 'Gardez ce lien ou faites une capture d’écran du QR code : il vous sera demandé à l’entrée.',
+      noSession: 'Pas d’atelier à cette session', session: 'Session', pickSessions: function (n) { return 'Choisissez ' + n + ' ateliers, dans ' + n + ' sessions différentes.'; },
+      badCombo: 'Cette combinaison de sessions n’est pas possible. Choisissez une autre session.', yourGroup: 'Votre parcours', interviews: 'Vos entrevues', workshops: 'Vos ateliers', bonus: 'En plus',
       keepWa: 'Garder mon billet dans WhatsApp', waKeep: function (t) { return 'Mon billet — ' + t + ' :'; },
       htg: ' HTG'
     },
@@ -93,6 +95,8 @@
       pickEvent: 'First choose an event in the registration section.',
       closedNow: 'Not open to the public yet',
       keepHint: 'Keep this link or take a screenshot of the QR code: you will be asked for it at the entrance.',
+      noSession: 'No workshop in this session', session: 'Session', pickSessions: function (n) { return 'Choose ' + n + ' workshops, in ' + n + ' different sessions.'; },
+      badCombo: 'This combination of sessions is not possible. Choose another session.', yourGroup: 'Your schedule', interviews: 'Your interviews', workshops: 'Your workshops', bonus: 'Also',
       keepWa: 'Keep my ticket in WhatsApp', waKeep: function (t) { return 'My ticket — ' + t + ':'; },
       htg: ' HTG'
     }
@@ -135,6 +139,18 @@
     wrap.innerHTML = q.createSvgTag({ cellSize: Math.max(2, Math.floor(size / (q.getModuleCount() + 8))), margin: 4, scalable: true });
     return wrap;
   }
+  function hm(d) { return new Intl.DateTimeFormat(EN ? 'en-US' : 'fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Port-au-Prince' }).format(new Date(d)).replace(':', 'h'); }
+  /* Ateliers choisis et parcours (groupe, entrevues) d'une inscription : bloc affiché sur la commande et le billet */
+  function sessionsBlock(sessions, group) {
+    if (!sessions || !sessions.length) return null;
+    return h('div', { class: 'tk-sessions' }, [
+      h('h2', { text: L.workshops }),
+      h('ul', null, sessions.map(function (x) { return h('li', null, [h('b', { text: hm(x.starts_at) + ' – ' + hm(x.ends_at) }), h('span', { text: x.title + (x.room ? ' · ' + x.room : '') })]); })),
+      group ? h('h2', { text: L.interviews + (group.label ? ' · ' + group.label : '') }) : null,
+      group ? h('ul', null, (group.interviews || []).map(function (x) { return h('li', null, [h('span', { text: x })]); })) : null,
+      group && group.bonus ? h('p', { class: 'note', text: L.bonus + ' : ' + group.bonus }) : null
+    ].filter(Boolean));
+  }
   function msg(el, text, kind) { el.replaceChildren(h('p', { class: 'note ' + (kind || ''), text: text })); }
   function errText(e) { var m = (e && (e.message || e.error_description)) || ''; return /places|Quantité|introuvable|invalide|Consentement|seats/i.test(m) ? m : L.errGeneric; }
 
@@ -152,7 +168,7 @@
     }
     say(L.loading);
     var slug = param('e') || body.getAttribute('data-event');   // page d'un organisateur : l'événement choisi par la page
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
     /* Liste publique de la billetterie BiZ : seulement les événements qui acceptent d'y figurer */
@@ -253,6 +269,59 @@
       }));
       qBox.hidden = !list.length;
     }
+    /* Ateliers à choisir (ex. 2 ateliers dans 2 sessions différentes) : une liste par session, avec les places restantes */
+    var sBox = h('div', { class: 'sess', hidden: true }), sShown = null, sessCache = null, sInfo = h('div', { class: 'sess-info', 'aria-live': 'polite' });
+    async function loadSessions() {
+      if (sessCache) return sessCache;
+      var rs = await sb.from('event_sessions').select('id, slot, title, room, starts_at, ends_at, capacity, sort').eq('event_id', ev.id).order('sort');
+      var list = rs.data || [], lf = {};
+      if (!preview) { var av = await sb.rpc('event_session_availability', { p_slug: ev.slug }); (av.data || []).forEach(function (x) { lf[x.session_id] = x.seats_left; }); }
+      list.forEach(function (x) { x.left = preview ? x.capacity : (lf[x.id] || 0); });
+      return (sessCache = list);
+    }
+    function chosenSessions() { return Array.prototype.map.call(sBox.querySelectorAll('input[type=radio]:checked'), function (i) { return i.value; }).filter(Boolean); }
+    function groupFor(t) {
+      var slots = Array.prototype.map.call(sBox.querySelectorAll('input[type=radio]:checked'), function (i) { return i.value ? Number(i.getAttribute('data-slot')) : null; })
+        .filter(function (x) { return x !== null; }).sort(function (a, b) { return a - b; });
+      var groups = (t.session_rules && t.session_rules.groups) || [];
+      return { slots: slots, group: groups.filter(function (g) { return g.slots.slice().sort(function (a, b) { return a - b; }).join() === slots.join(); })[0] || null, hasRules: groups.length > 0 };
+    }
+    function updateSessInfo() {
+      var t = current(); if (!t || !t.session_pick) return;
+      var g = groupFor(t), n = t.session_pick, kids;
+      if (g.slots.length !== n) kids = [h('p', { class: 'note', text: L.pickSessions(n) })];
+      else if (g.hasRules && !g.group) kids = [h('p', { class: 'note err', text: L.badCombo })];
+      else kids = g.group ? [h('b', { text: L.yourGroup + (g.group.label ? ' · ' + g.group.label : '') }),
+        h('ul', null, (g.group.interviews || []).map(function (x) { return h('li', { text: x }); })),
+        g.group.bonus ? h('p', { text: g.group.bonus }) : null].filter(Boolean) : [];
+      sInfo.replaceChildren.apply(sInfo, kids);
+    }
+    async function renderSessions() {
+      var t = current(), n = t ? t.session_pick || 0 : 0;
+      if (t === sShown) return; sShown = t;
+      if (!n) { sBox.hidden = true; sBox.replaceChildren(); return; }
+      var list = await loadSessions(), slots = {};
+      list.forEach(function (x) { (slots[x.slot] = slots[x.slot] || []).push(x); });
+      var rules = t.session_rules || {};
+      sBox.replaceChildren.apply(sBox, [
+        h('h4', { class: 'sess-h', text: rules.title || L.workshops }),
+        rules.help ? h('p', { class: 'sess-help', text: rules.help }) : null
+      ].filter(Boolean).concat(Object.keys(slots).sort(function (a, b) { return a - b; }).map(function (k) {
+        var xs = slots[k], name = rname + '_s' + k;
+        return h('fieldset', { class: 'sess-slot' }, [
+          h('legend', { text: L.session + ' ' + k + ' · ' + hm(xs[0].starts_at) + ' – ' + hm(xs[0].ends_at) }),
+          h('label', { class: 'sess-opt sess-none' }, [h('input', { type: 'radio', name: name, value: '', 'data-slot': k, checked: true }), h('span', { text: L.noSession })])
+        ].concat(xs.map(function (x) {
+          return h('label', { class: 'sess-opt' + (x.left <= 0 ? ' tt-out' : '') }, [
+            h('input', { type: 'radio', name: name, value: x.id, 'data-slot': k, disabled: x.left <= 0 }),
+            h('span', null, [h('b', { text: x.title }), h('small', { text: (x.room ? x.room + ' · ' : '') + L.seatsLeft(x.left) })])
+          ]);
+        })));
+      })).concat([sInfo]));
+      sBox.hidden = false;
+      updateSessInfo();
+    }
+    sBox.addEventListener('change', updateSessInfo);
     function answers() {
       var a = {}; currentQuestions().forEach(function (qq) { var v = form['q_' + qq.id].value.trim(); if (v) a[qq.id] = v; }); return a;
     }
@@ -268,7 +337,7 @@
         h('label', null, [L.name, h('input', { name: 'name', required: true, autocomplete: 'name', minlength: 2, maxlength: 120 })]),
         h('label', null, [L.phone, h('input', { name: 'phone', type: 'tel', required: true, autocomplete: 'tel', placeholder: '+509', minlength: 8, maxlength: 20 })])
       ]),
-      qBox,
+      qBox, sBox,
       payRow, proofRow,
       h('label', null, [L.email, h('input', { name: 'email', type: 'email', autocomplete: 'email', maxlength: 160 })]),
       h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cEvent', required: true }), h('span', { text: L.cEvent(org) })]),
@@ -281,6 +350,13 @@
       submitBtn.disabled = true; submitBtn.textContent = L.sending;
       try {
         var t = current(); if (!t) throw new Error(L.soldOut);
+        var sessions = [];
+        if (t.session_pick) {
+          var g = groupFor(t);
+          if (g.slots.length !== t.session_pick) throw new Error(L.pickSessions(t.session_pick));
+          if (g.hasRules && !g.group) throw new Error(L.badCombo);
+          sessions = chosenSessions();
+        }
         var free = isFree();
         var proofPath = null, file = free ? null : form.proof.files[0];
         if (file) {
@@ -293,7 +369,7 @@
         var r = await sb.rpc('create_order', {
           p_ticket_type: t.id, p_quantity: Number(qty.value), p_name: form.name.value, p_phone: form.phone.value,
           p_method: free ? null : form.method.value, p_ref: free ? null : form.ref.value, p_proof_path: free ? null : proofPath,
-          p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers()
+          p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers(), p_sessions: sessions
         });
         if (r.error) throw r.error;
         location.href = url((EN ? 'en/tickets/order/' : 'billetterie/commande/') + '?t=' + r.data);
@@ -308,7 +384,7 @@
     var totalLine = h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]);
     var qtyLabel = h('label', { class: 'qty' }, [L.qty, qty]);
     function update() {
-      renderQuestions();
+      renderQuestions(); renderSessions();
       var free = isFree(), review = needsReview(), t = current();
       if (SINGLE || review) qty.value = '1';              // une inscription = une personne, un stand ou une candidature
       qtyLabel.hidden = SINGLE || review;
@@ -376,6 +452,7 @@
         h('div', null, [h('dt', { text: L.date }), h('dd', { text: whenEvent(o.event) })])
       ])
     ];
+    if (o.status !== 'rejected') { var sbk = sessionsBlock(o.sessions, o.group); if (sbk) kids.push(sbk); }
     if (o.status === 'pending') {
       kids.push(h('p', { class: 'lead', text: review ? L.applyPendingText : L.orderPendingText }));
       kids.push(h('div', { class: 'actions' }, [
@@ -426,8 +503,9 @@
       ]),
       qr(location.href, 260),
       h('p', { class: 'tk-code' }, [L.code + ' : ', h('b', { text: t.code })]),
-      h('p', { class: 'tk-state ' + (t.checked_in_at ? 'used' : 'ok'), text: t.checked_in_at ? L.ticketUsed + when(t.checked_in_at) : L.ticketValid })
-    ]));
+      h('p', { class: 'tk-state ' + (t.checked_in_at ? 'used' : 'ok'), text: t.checked_in_at ? L.ticketUsed + when(t.checked_in_at) : L.ticketValid }),
+      sessionsBlock(t.sessions, t.group)
+    ].filter(Boolean)));
   }
 
   var page = body.getAttribute('data-page');

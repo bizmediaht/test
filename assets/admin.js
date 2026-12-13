@@ -317,6 +317,8 @@
     var notes = await sb.from('order_notes').select('id, body, author, created_at').eq('order_id', o.id).order('created_at', { ascending: false });
     var qs = (o.ticket_types && o.ticket_types.questions) || (o.events && o.events.questions) || [];
     var tk = c.byOrder[o.id] || [];
+    var os = await sb.from('order_sessions').select('event_sessions(title, room, starts_at, slot)').eq('order_id', o.id);
+    var mine = (os.data || []).map(function (x) { return x.event_sessions; }).filter(Boolean).sort(function (a, b) { return a.slot - b.slot; });
     var nst = h('div', { 'aria-live': 'polite' });
     var nf = h('form', { class: 'row' }, [h('input', { name: 'body', required: true, maxlength: 1000, placeholder: 'Ajouter une note (appel, besoin particulier, suivi…)', 'aria-label': 'Note' }), h('button', { class: 'btn btn-ghost-dark', type: 'submit', text: 'Ajouter' })]);
     nf.addEventListener('submit', async function (e) {
@@ -331,6 +333,7 @@
       h('div', { class: 'actions' }, [h('a', { class: 'btn btn-wa', href: waTo(o.buyer_phone, 'Bonjour ' + firstName(o.buyer_name) + ',\n'), target: '_blank', rel: 'noopener', text: 'Écrire sur WhatsApp' }),
         h('a', { class: 'btn btn-ghost-dark', href: personalLink(o, c), target: '_blank', rel: 'noopener', text: tk.length ? 'Voir son billet' : 'Voir son suivi' })]),
       qs.length ? h('dl', { class: 'oc-answers' }, qs.filter(function (q) { return (o.answers || {})[q.id]; }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,
+      mine.length ? h('p', { class: 'note', text: 'Ateliers : ' + mine.map(function (x) { return 'session ' + x.slot + ' · ' + x.title + (x.room ? ' (' + x.room + ')' : ''); }).join(' — ') }) : null,
       h('p', { class: 'note', text: tk.length ? 'Billet(s) : ' + tk.map(function (t) { return t.code + (t.checked_in_at ? ' (présent ✓)' : ''); }).join(', ') : 'Pas encore de billet.' }),
       h('h3', { text: 'Messages reçus' }),
       (sends.data || []).length ? h('ul', { class: 'ed-members' }, sends.data.map(function (x) { return h('li', { text: (x.messages ? x.messages.title : 'Message') + ' — ' + when(x.sent_at) + ' par ' + x.sent_by }); })) : h('p', { class: 'note', text: 'Aucun message groupé envoyé.' }),
