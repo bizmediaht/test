@@ -4,6 +4,7 @@
   var SUPABASE_URL = 'https://sljzkbcpkecpvvpzskxa.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_SSQwmuNgdfpoK-RJdBD0pw_TWgG-uA4';
   var BIZ_WHATSAPP = '50949012257';
+  var BIZ_SIGN = '\n🎟 Billetterie BiZ Insider · bizinsiderht.com';
 
   if (!window.supabase) {
     /* La bibliothèque de la base n'a pas pu se charger (connexion instable) : on le dit, avec un bouton pour réessayer */
@@ -66,6 +67,7 @@
       toConfirm: 'Pour confirmer votre place', confirmText: function (amt, m, num, by) { return 'Envoyez ' + amt + ' par ' + m + ' au ' + num + (by ? ' avant le ' + by : '') + ', puis indiquez le numéro de transaction sur cette page.'; },
       paidNow: 'J’ai payé : indiquer ma transaction', close: 'Fermer',
       payWithin: function (n) { return 'Vous avez ' + n + ' heures pour payer ; passé ce délai, la réservation est annulée.'; }, payBy: 'À payer avant le ',
+      ticketing: 'Billetterie', pitchTitle: 'Vous organisez un événement ?', pitchText: 'Billetterie, inscriptions et scan des billets avec BiZ Insider.', pitchLink: 'Découvrir →', poweredShort: 'Propulsé par',
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
       reservedTitle: 'Réservation enregistrée — en attente de paiement',
@@ -110,6 +112,7 @@
       toConfirm: 'To confirm your place', confirmText: function (amt, m, num, by) { return 'Send ' + amt + ' by ' + m + ' to ' + num + (by ? ' before ' + by : '') + ', then enter the transaction number on this page.'; },
       paidNow: 'I have paid: enter my transaction', close: 'Close',
       payWithin: function (n) { return 'You have ' + n + ' hours to pay; after that, the booking is cancelled.'; }, payBy: 'Pay before ',
+      ticketing: 'Ticketing', pitchTitle: 'Organising an event?', pitchText: 'Ticketing, registration and ticket scanning with BiZ Insider.', pitchLink: 'Discover →', poweredShort: 'Powered by',
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
       reservedTitle: 'Booking saved — awaiting payment',
@@ -529,9 +532,10 @@
             h('p', { text: L.confirmText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '', o.pay_by ? when(o.pay_by) : '') })]),
           h('div', { class: 'actions' }, [
             h('button', { class: 'btn btn-gold', type: 'button', text: L.paidNow, onclick: function () { closeDlg(); pf.scrollIntoView({ block: 'center' }); pf.ref.focus(); } }),
-            h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.keepResa }),
+            h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href + BIZ_SIGN), target: '_blank', rel: 'noopener', text: L.keepResa }),
             h('button', { class: 'linkbtn dark', type: 'button', text: L.close, onclick: closeDlg })
-          ])
+          ]),
+          h('p', { class: 'cg-biz' }, [h('img', { src: url('assets/favicon.svg'), alt: '', width: 16, height: 16 }), L.poweredShort + ' ', h('b', { text: 'BiZ Insider' })])
         ].filter(Boolean));
         dlg.addEventListener('cancel', function () { dlg.remove(); });
         setTimeout(function () { document.body.append(dlg); dlg.showModal(); $('#cg-h', dlg).focus(); dlg.scrollTop = 0; }, 0);
@@ -540,7 +544,7 @@
       kids.push(pf);
       kids.push(h('p', { class: 'note', text: L.keepLink }));
       kids.push(h('div', { class: 'actions' }, [
-        h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.keepResa }),
+        h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href + BIZ_SIGN), target: '_blank', rel: 'noopener', text: L.keepResa }),
         h('a', { class: 'btn btn-navy', href: waLink(BIZ_WHATSAPP, wa + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.contact })
       ]));
     } else if (o.status === 'pending') {
@@ -560,7 +564,7 @@
       /* Le billet doit rester retrouvable jusqu'au jour J : un bouton l'envoie dans une conversation WhatsApp au choix (soi-même, par exemple) */
       kids.push(h('p', { class: 'lead', text: L.keepHint }));
       kids.push(h('div', { class: 'actions' }, [
-        h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.keepWa })
+        h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href + BIZ_SIGN), target: '_blank', rel: 'noopener', text: L.keepWa })
       ]));
     }
     if (o.consent_biz) {
@@ -616,30 +620,29 @@
   }
   function dateRange(ev) { return whenEvent(ev).replace(/^./, function (c) { return c.toUpperCase(); }); }
 
+  /* Billet « badge » aux couleurs de l'organisateur. BiZ Insider signe discrètement le bas du billet. */
   async function brandedTicket(app, t) {
     var o = t.org, main = o.main, acc = o.accent || main, sec = o.second || acc;
     var onAcc = onColor(acc, main), logo = o.logo_white || o.logo_url, logoOnDark = !!o.logo_white;
     await loadBrandFonts();
     var used = !!t.checked_in_at;
-    var card = h('article', { class: 'bt' + (used ? ' bt-used' : ''), style: '--bt-m:' + main + ';--bt-a:' + acc + ';--bt-s:' + sec + ';--bt-on-a:' + onAcc }, [
-      h('header', { class: 'bt-hd' }, [
-        h('div', { class: 'bt-top' }, [
-          logo ? h('img', { class: 'bt-logo' + (logoOnDark ? '' : ' bt-logo-chip'), src: url(logo), alt: o.name }) : h('b', { class: 'bt-org', text: o.name }),
-          h('span', { class: 'bt-type', text: t.ticket_type })
-        ]),
-        h('p', { class: 'bt-date', text: dateRange(t.event) }),
-        h('h1', { class: 'bt-title', text: t.event.title }),
-        t.event.venue ? h('p', { class: 'bt-venue', text: t.event.venue }) : null
+    var parts = String(t.holder || '').trim().split(/\s+/), first = parts.shift() || '', rest = parts.join(' ');
+    var home = url(EN ? 'en/' : '');
+    var card = h('article', { class: 'bg' + (used ? ' bg-used' : ''), style: '--bg-m:' + main + ';--bg-a:' + acc + ';--bg-s:' + sec + ';--bg-on-a:' + onAcc }, [
+      h('div', { class: 'bg-slot', 'aria-hidden': 'true' }),
+      h('div', { class: 'bg-in' }, [
+        logo ? h('img', { class: 'bg-logo' + (logoOnDark ? '' : ' bg-logo-chip'), src: url(logo), alt: o.name }) : h('b', { class: 'bg-org', text: o.name }),
+        h('p', { class: 'bg-date', text: dateRange(t.event) }),
+        h('p', { class: 'bg-ev', text: t.event.title }),
+        h('h1', { class: 'bg-name' }, [first, rest ? h('em', { text: rest }) : null]),
+        t.event.venue ? h('p', { class: 'bg-venue', text: t.event.venue }) : null,
+        h('div', { class: 'bg-qr' }, [qr(location.href, 260)]),
+        h('p', { class: 'bg-code', 'aria-label': L.code + ' ' + t.code, text: t.code }),
+        h('p', { class: 'bg-state ' + (used ? 'used' : 'ok'), text: used ? L.ticketUsed + when(t.checked_in_at) : L.ticketValid }),
+        bgSessions(t)
       ].filter(Boolean)),
-      h('div', { class: 'bt-body' }, [
-        h('div', { class: 'bt-holder' }, [h('small', { text: L.holder }), h('b', { text: t.holder })]),
-        h('div', { class: 'bt-cut', 'aria-hidden': 'true' }),
-        h('div', { class: 'bt-qrbox' }, [qr(location.href, 260)]),
-        h('p', { class: 'bt-code' }, [h('small', { text: L.code }), h('b', { text: t.code })]),
-        h('p', { class: 'bt-state ' + (used ? 'used' : 'ok'), text: used ? L.ticketUsed + when(t.checked_in_at) : L.ticketValid }),
-        btSessions(t)
-      ].filter(Boolean)),
-      h('footer', { class: 'bt-ft', text: L.poweredBy })
+      h('p', { class: 'bg-type', text: t.ticket_type }),
+      h('a', { class: 'bg-biz', href: home }, [h('img', { src: url('assets/logo-blan.svg'), alt: 'BiZ Insider' }), h('span', null, [L.ticketing + ' · ', h('b', { text: 'bizinsiderht.com' })])])
     ]);
     var st = h('div', { 'aria-live': 'polite' });
     var dl = h('button', { class: 'btn btn-gold bt-dl', type: 'button', text: L.download, onclick: async function () {
@@ -648,19 +651,23 @@
       catch (e) { msg(st, L.errGeneric, 'err'); }
       dl.disabled = false; dl.textContent = L.download;
     } });
-    app.replaceChildren(h('div', { class: 'bt-wrap' }, [card, h('div', { class: 'actions bt-actions' }, [dl]), st]));
+    var pitch = h('a', { class: 'bg-pitch', href: home }, [
+      h('img', { src: url('assets/favicon.svg'), alt: '', width: 42, height: 42 }),
+      h('span', null, [h('b', { text: L.pitchTitle }), ' ' + L.pitchText + ' ', h('u', { text: L.pitchLink })])
+    ]);
+    app.replaceChildren(h('div', { class: 'bt-wrap' }, [card, h('div', { class: 'actions bt-actions' }, [dl]), st, pitch]));
   }
-  function btSessions(t) {
+  function bgSessions(t) {
     if (!t.sessions || !t.sessions.length) return null;
-    return h('div', { class: 'bt-sess' }, [
-      h('div', null, [h('small', { text: L.workshops }), h('ul', null, t.sessions.map(function (x) { return h('li', null, [h('b', { text: hm(x.starts_at) }), ' ' + x.title + (x.room ? ' · ' + x.room : '')]); }))]),
-      t.group ? h('div', null, [h('small', { text: L.interviews + (t.group.label ? ' · ' + t.group.label : '') }), h('ul', null, (t.group.interviews || []).map(function (x) { return h('li', { text: x }); }))]) : null
-    ].filter(Boolean));
+    var g = t.group;
+    return h('div', { class: 'bg-sess' }, t.sessions.map(function (x) {
+      return h('div', null, [h('b', { text: hm(x.starts_at) }), x.title + (x.room ? ' · ' + x.room : '')]);
+    }).concat(g ? [h('div', { class: 'wide' }, [h('b', { text: L.interviews + (g.label ? ' · ' + g.label : '') }), (g.interviews || []).join(' · ')])] : []));
   }
 
-  /* Dessine le billet dans une image PNG (même mise en page que la carte) et la télécharge */
+  /* Dessine le badge dans une image PNG nette (même mise en page) et la télécharge */
   async function downloadTicket(t, c) {
-    var W = 1080, P = 72, sc = 2;
+    var W = 1080, P = 70, sc = 2;
     var cv = document.createElement('canvas'), x = cv.getContext('2d');
     var F = { h: "800 {s}px Poppins, 'Space Grotesk', sans-serif", d: "700 {s}px 'Space Grotesk', sans-serif", b: "{w} {s}px 'DM Sans', sans-serif" };
     function font(k, s, w) { return F[k].replace('{s}', s).replace('{w}', w || 500); }
@@ -669,81 +676,89 @@
       words.forEach(function (w) { var tst = line ? line + ' ' + w : w; if (x.measureText(tst).width > maxW && line) { lines.push(line); line = w; } else line = tst; });
       if (line) lines.push(line); return lines;
     }
-    var logoImg = null;
-    if (c.logo) logoImg = await new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = url(c.logo); });
+    function img(src) { return new Promise(function (res) { if (!src) return res(null); var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
+    function ratio(im, d) { return im && im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : d; }
+    var logoImg = await img(c.logo ? url(c.logo) : null), bizImg = await img(url('assets/logo-blan.svg'));
     var q = window.qrcode(0, 'M'); q.addData(location.href); q.make();
-    var titleL = wrap(t.event.title.toUpperCase(), W - 2 * P, font('h', 62));
+    var parts = String(t.holder || '').trim().split(/\s+/), first = (parts.shift() || '').toUpperCase(), rest = parts.join(' ').toUpperCase();
+    var nameF = font('h', 92), firstL = wrap(first, W - 2 * P, nameF), restL = rest ? wrap(rest, W - 2 * P, nameF) : [];
+    var evL = wrap(t.event.title.toUpperCase(), W - 2 * P, font('h', 34));
     var sess = t.sessions || [], g = t.group;
-    function layout(draw) {
-      var y = 0;
-      // en-tête coloré
-      var hdH = 64 + 90 + 40 + 44 + titleL.length * 70 + (t.event.venue ? 54 : 0) + 56;
-      if (draw) {
-        var gr = x.createLinearGradient(0, 0, W, hdH); gr.addColorStop(0, c.main); gr.addColorStop(1, shade(c.main, -18));
-        x.fillStyle = gr; x.fillRect(0, 0, W, hdH);
-        x.fillStyle = c.acc; x.fillRect(0, hdH - 10, W / 2, 10); x.fillStyle = c.sec; x.fillRect(W / 2, hdH - 10, W / 2, 10);
-        y = 64;
-        if (logoImg) {
-          var lh = 90, lw = lh * ((logoImg.naturalWidth && logoImg.naturalHeight) ? logoImg.naturalWidth / logoImg.naturalHeight : 2.5);
-          if (!c.logoOnDark) { x.fillStyle = '#fff'; rr(P - 12, y - 12, lw + 24, lh + 24, 14); x.fill(); }
-          x.drawImage(logoImg, P, y, lw, lh);
-        }
-        x.font = font('b', 30, 700); var tw = x.measureText(t.ticket_type).width + 48;
-        x.fillStyle = c.acc; rr(W - P - tw, y + 22, tw, 52, 26); x.fill();
-        x.fillStyle = c.onAcc; x.textBaseline = 'middle'; x.fillText(t.ticket_type, W - P - tw + 24, y + 49); x.textBaseline = 'alphabetic';
-        y += 90 + 40;
-        x.fillStyle = c.acc; x.font = font('d', 30); x.fillText(dateRange(t.event).toUpperCase(), P, y + 30);
-        y += 44 + 6;
-        x.fillStyle = '#fff'; x.font = font('h', 62); titleL.forEach(function (l) { y += 64; x.fillText(l, P, y); }); y += 6;
-        if (t.event.venue) { x.fillStyle = 'rgba(255,255,255,.82)'; x.font = font('b', 30, 500); x.fillText(t.event.venue, P, y + 46); }
-      }
-      y = hdH;
-      // titulaire
-      y += 70; if (draw) { x.fillStyle = '#64748b'; x.font = font('b', 26, 700); x.fillText(L.holder.toUpperCase(), P, y); }
-      y += 58; if (draw) { x.fillStyle = c.main; x.font = font('d', 50); x.fillText(t.holder, P, y); }
-      // découpe
-      y += 50; if (draw) {
-        x.setLineDash([14, 12]); x.strokeStyle = '#cbd5e1'; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); x.setLineDash([]);
-        x.fillStyle = '#e2e8f0'; x.beginPath(); x.arc(0, y, 30, 0, 7); x.arc(W, y, 30, 0, 7); x.fill();
-      }
-      // QR
-      var qs = 460, n = q.getModuleCount(), cell = qs / (n + 8);
-      y += 50; if (draw) {
-        x.fillStyle = '#fff'; x.fillRect((W - qs) / 2, y, qs, qs); x.fillStyle = '#000';
-        for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) x.fillRect((W - qs) / 2 + (cc + 4) * cell, y + (r + 4) * cell, Math.ceil(cell), Math.ceil(cell));
-      }
-      y += qs + 56; if (draw) {
-        x.textAlign = 'center'; x.fillStyle = '#64748b'; x.font = font('b', 26, 700); x.fillText(L.code.toUpperCase(), W / 2, y);
-        x.fillStyle = c.main; x.font = font('d', 52); x.fillText(t.code.split('').join(' '), W / 2, y + 62); x.textAlign = 'left';
-      }
-      y += 62;
-      // ateliers et entrevues
-      if (sess.length) {
-        y += 70; if (draw) { x.fillStyle = '#64748b'; x.font = font('b', 26, 700); x.fillText(L.workshops.toUpperCase(), P, y); }
-        sess.forEach(function (s) {
-          y += 56; if (draw) { x.fillStyle = c.main; x.font = font('d', 32); x.fillText(hm(s.starts_at), P, y); x.font = font('b', 32, 500); x.fillStyle = '#0f172a'; x.fillText(s.title + (s.room ? ' · ' + s.room : ''), P + 150, y); }
-        });
-        if (g) {
-          y += 64; if (draw) { x.fillStyle = '#64748b'; x.font = font('b', 26, 700); x.fillText((L.interviews + (g.label ? ' · ' + g.label : '')).toUpperCase(), P, y); }
-          (g.interviews || []).forEach(function (s) { y += 52; if (draw) { x.fillStyle = '#0f172a'; x.font = font('b', 30, 500); x.fillText(s, P, y); } });
-        }
-      }
-      // pied
-      y += 80; if (draw) { x.fillStyle = '#f1f5f9'; x.fillRect(0, y, W, 90); x.fillStyle = '#64748b'; x.font = font('b', 26, 600); x.textAlign = 'center'; x.fillText(L.poweredBy, W / 2, y + 55); x.textAlign = 'left'; }
-      return y + 90;
-    }
     function rr(a, b, w, hh, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + hh, r); x.arcTo(a + w, b + hh, a, b + hh, r); x.arcTo(a, b + hh, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-    function shade(hex, pct) {
-      var n = parseInt(hex.slice(1), 16), f = function (v) { return Math.max(0, Math.min(255, Math.round(v + v * pct / 100))); };
-      return 'rgb(' + f(n >> 16 & 255) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')';
+    function glow(cx, cy, r, col) { var gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
+    function alpha(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+    function layout(draw) {
+      var y = 40;
+      if (draw) { x.fillStyle = 'rgba(255,255,255,.85)'; rr(W / 2 - 90, y, 180, 30, 15); x.fill(); }
+      y += 30 + 56;
+      var lh = 120, lw = lh * ratio(logoImg, 2.5);
+      if (draw && logoImg) { if (!c.logoOnDark) { x.fillStyle = '#fff'; rr((W - lw) / 2 - 16, y - 16, lw + 32, lh + 32, 18); x.fill(); } x.drawImage(logoImg, (W - lw) / 2, y, lw, lh); }
+      y += lh + 60;
+      x.textAlign = 'center';
+      if (draw) { x.fillStyle = c.sec; x.font = font('d', 32); x.fillText(dateRange(t.event).toUpperCase(), W / 2, y); }
+      evL.forEach(function (l) { y += 48; if (draw) { x.fillStyle = 'rgba(255,255,255,.92)'; x.font = font('h', 34); x.fillText(l, W / 2, y); } });
+      y += 40;
+      firstL.forEach(function (l) { y += 96; if (draw) { x.fillStyle = '#fff'; x.font = nameF; x.fillText(l, W / 2, y); } });
+      restL.forEach(function (l) { y += 96; if (draw) { x.fillStyle = c.acc; x.font = nameF; x.fillText(l, W / 2, y); } });
+      if (t.event.venue) { y += 56; if (draw) { x.fillStyle = 'rgba(255,255,255,.78)'; x.font = font('b', 32, 500); x.fillText(t.event.venue, W / 2, y); } }
+      // QR dans un carré blanc
+      var box = 520, n = q.getModuleCount(), cell = (box - 60) / n;
+      y += 50;
+      if (draw) {
+        x.fillStyle = 'rgba(255,255,255,.08)'; rr((W - box) / 2 - 16, y - 16, box + 32, box + 32, 56); x.fill();
+        x.fillStyle = '#fff'; rr((W - box) / 2, y, box, box, 44); x.fill(); x.fillStyle = '#000';
+        for (var r = 0; r < n; r++) for (var cc = 0; cc < n; cc++) if (q.isDark(r, cc)) x.fillRect((W - box) / 2 + 30 + cc * cell, y + 30 + r * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+      y += box + 70;
+      if (draw) { x.fillStyle = '#fff'; x.font = font('d', 44); x.fillText(t.code.split('').join(' '), W / 2, y); }
+      x.textAlign = 'left';
+      // ateliers et entrevues : petites cartes
+      if (sess.length) {
+        y += 46;
+        var cw = (W - 2 * P - 20) / 2, ch = 120;
+        for (var i = 0; i < sess.length; i += 2) {
+          [sess[i], sess[i + 1]].forEach(function (s, k) {
+            if (!s || !draw) return;
+            var bx = P + k * (cw + 20);
+            x.fillStyle = 'rgba(255,255,255,.08)'; rr(bx, y, cw, ch, 22); x.fill(); x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; x.stroke();
+            x.fillStyle = c.acc; x.font = font('d', 32); x.fillText(hm(s.starts_at), bx + 24, y + 48);
+            x.fillStyle = '#fff'; x.font = font('b', 27, 500); var tl = wrap(s.title, cw - 48, font('b', 27, 500))[0]; x.fillText(tl, bx + 24, y + 90);
+          });
+          y += ch + 20;
+        }
+        if (g) {
+          var gl = wrap((g.interviews || []).join(' · '), W - 2 * P - 48, font('b', 27, 500)), gh = 64 + gl.length * 38;
+          if (draw) {
+            x.fillStyle = 'rgba(255,255,255,.08)'; rr(P, y, W - 2 * P, gh, 22); x.fill(); x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke();
+            x.fillStyle = c.acc; x.font = font('d', 30); x.fillText(L.interviews + (g.label ? ' · ' + g.label : ''), P + 24, y + 46);
+            x.fillStyle = '#fff'; x.font = font('b', 27, 500); gl.forEach(function (l, j) { x.fillText(l, P + 24, y + 88 + j * 38); });
+          }
+          y += gh;
+        }
+      }
+      y += 60;
+      // bandeau du type de billet
+      if (draw) { x.fillStyle = c.acc; x.fillRect(0, y, W, 130); x.fillStyle = c.onAcc; x.font = font('h', 56); x.textAlign = 'center';
+        x.fillText(t.ticket_type.toUpperCase().split('').join(String.fromCharCode(8202)), W / 2, y + 86); x.textAlign = 'left'; }
+      y += 130;
+      // signature BiZ Insider
+      if (draw) {
+        x.fillStyle = '#0B1120'; x.fillRect(0, y, W, 110);
+        if (bizImg) { var bh = 40; x.drawImage(bizImg, P, y + 35, bh * ratio(bizImg, 3.4), bh); }
+        x.textAlign = 'right'; x.font = font('b', 28, 600); x.fillStyle = '#F5B841'; x.fillText('bizinsiderht.com', W - P, y + 66);
+        var tw = x.measureText('bizinsiderht.com').width; x.fillStyle = '#CBD5E1'; x.fillText(L.ticketing + ' · ', W - P - tw, y + 66); x.textAlign = 'left';
+      }
+      return y + 110;
     }
     var H = layout(false);
     cv.width = W * sc; cv.height = H * sc; x.scale(sc, sc);
-    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    var bgr = x.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, c.main); bgr.addColorStop(1, c.main);
+    x.fillStyle = bgr; x.fillRect(0, 0, W, H);
+    glow(W - 60, 120, 420, alpha(c.acc, .38)); glow(40, 760, 460, alpha(c.sec, .26));
     layout(true);
     var blob = await new Promise(function (res) { cv.toBlob(res, 'image/png'); });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = (L.ticketOf + '-' + (t.event.title || '').split(/[—-]/)[0].trim() + '-' + t.code).replace(/[^\w\u00C0-\u017F-]+/g, '-') + '.png';
+    a.download = (L.ticketOf + '-' + (t.event.title || '').split(/[—-]/)[0].trim() + '-' + t.code).replace(/[^\wÀ-ſ-]+/g, '-') + '.png';
     document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
 
