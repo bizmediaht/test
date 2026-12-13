@@ -61,6 +61,10 @@
       closedNow: 'Fermé au public pour l’instant',
       /* Billet confirmé : le garder sous la main jusqu'au jour de l'événement */
       keepHint: 'Gardez ce lien ou faites une capture d’écran du QR code : il vous sera demandé à l’entrée.',
+      laterLine: function (p, n) { return 'Participation : ' + p + (n ? ' · à régler sous ' + n + '\u00a0h' : '') + '. Vous réservez maintenant, vous confirmez ensuite.'; },
+      congrats: function (n) { return 'Félicitations ' + n + ' !'; }, booked: function (e) { return 'Votre place au ' + e + ' est réservée.'; },
+      toConfirm: 'Pour confirmer votre place', confirmText: function (amt, m, num, by) { return 'Envoyez ' + amt + ' par ' + m + ' au ' + num + (by ? ' avant le ' + by : '') + ', puis indiquez le numéro de transaction sur cette page.'; },
+      paidNow: 'J’ai payé : indiquer ma transaction', close: 'Fermer',
       payWithin: function (n) { return 'Vous avez ' + n + ' heures pour payer ; passé ce délai, la réservation est annulée.'; }, payBy: 'À payer avant le ',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
       reservedTitle: 'Réservation enregistrée — en attente de paiement',
@@ -100,6 +104,10 @@
       pickEvent: 'First choose an event in the registration section.',
       closedNow: 'Not open to the public yet',
       keepHint: 'Keep this link or take a screenshot of the QR code: you will be asked for it at the entrance.',
+      laterLine: function (p, n) { return 'Participation: ' + p + (n ? ' · to be paid within ' + n + '\u00a0h' : '') + '. Book now, confirm later.'; },
+      congrats: function (n) { return 'Congratulations ' + n + '!'; }, booked: function (e) { return 'Your place at ' + e + ' is booked.'; },
+      toConfirm: 'To confirm your place', confirmText: function (amt, m, num, by) { return 'Send ' + amt + ' by ' + m + ' to ' + num + (by ? ' before ' + by : '') + ', then enter the transaction number on this page.'; },
+      paidNow: 'I have paid: enter my transaction', close: 'Close',
       payWithin: function (n) { return 'You have ' + n + ' hours to pay; after that, the booking is cancelled.'; }, payBy: 'Pay before ',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
       reservedTitle: 'Booking saved — awaiting payment',
@@ -258,7 +266,7 @@
         h('input', { type: 'radio', name: rname, value: t.id, 'data-key': t.key || null, checked: i === 0 && n > 0, disabled: n <= 0, hidden: one }),
         h('span', { class: 'tt-main' }, [h('b', { text: t.name }), h('small', { text: t.description || '' })]),
         h('span', { class: 'tt-side' }, [
-          review && t.price_htg === 0 ? h('b', { text: L.onApplication }) : h('b', null, [priceNode(t.price_usd, t.price_htg)]),
+          review && t.price_htg === 0 ? h('b', { text: L.onApplication }) : t.pay_later ? null : h('b', null, [priceNode(t.price_usd, t.price_htg)]),
           h('small', { text: [review && n > 0 ? '' : L.seatsLeft(n), preview && !isOpen(t) ? L.closedNow : ''].filter(Boolean).join(' · ') })
         ])
       ]);
@@ -349,6 +357,7 @@
     ]);
     var proofRow = h('label', null, [L.proof, h('input', { name: 'proof', type: 'file', accept: 'image/*' })]);
     var submitBtn = h('button', { class: 'btn btn-gold', type: 'submit', text: L.submit });
+    var laterNote = h('p', { class: 'later-line', hidden: true });
     var form = h('form', { class: 'buy-form' }, [
       h('div', { class: 'row' }, [
         h('label', null, [L.name, h('input', { name: 'name', required: true, autocomplete: 'name', minlength: 2, maxlength: 120 })]),
@@ -359,7 +368,7 @@
       h('label', null, [L.email, h('input', { name: 'email', type: 'email', autocomplete: 'email', maxlength: 160 })]),
       h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cEvent', required: true }), h('span', { text: L.cEvent(org) })]),
       h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cBiz' }), h('span', { text: L.cBiz })]),
-      submitBtn, status
+      laterNote, submitBtn, status
     ]);
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -389,7 +398,7 @@
           p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers(), p_sessions: sessions
         });
         if (r.error) throw r.error;
-        location.href = url((EN ? 'en/tickets/order/' : 'billetterie/commande/') + '?t=' + r.data);
+        location.href = url((EN ? 'en/tickets/order/' : 'billetterie/commande/') + '?t=' + r.data + (later ? '&new=1' : ''));
       } catch (err) {
         msg(status, errText(err), 'err'); submitBtn.disabled = false; submitBtn.textContent = submitLabel();
       }
@@ -398,7 +407,6 @@
     var payBox = h('div', { class: 'pay' }, [h(INLINE ? 'h4' : 'h3', { text: L.payTitle }), h('ol', null, [step1, h('li', { text: L.payStep2 }), h('li', { text: L.payStep3 })])]);
     var freeNote = h('p', { class: 'pay free', text: L.freeNote, hidden: true });
     var applyNote = h('p', { class: 'pay apply', text: L.applyNote, hidden: true });
-    var laterNote = h('p', { class: 'pay later', text: L.laterNote, hidden: true });
     var totalLine = h('p', { class: 'total-line' }, [L.total + ' : ', totalEl]);
     var qtyLabel = h('label', { class: 'qty' }, [L.qty, qty]);
     function update() {
@@ -410,12 +418,12 @@
       payBox.hidden = free || later; payRow.hidden = free || later; proofRow.hidden = free || later; form.ref.required = !free && !later;
       laterNote.hidden = !later;
       freeNote.hidden = !(free && !review); applyNote.hidden = !review;
-      totalLine.hidden = free && (SINGLE || review);
+      totalLine.hidden = (free && (SINGLE || review)) || later;
       submitBtn.textContent = submitLabel();
       var amt = t ? t.price_htg * Number(qty.value) : 0, amtUsd = t && t.price_usd ? t.price_usd * Number(qty.value) : 0;
       totalEl.replaceChildren(priceNode(amtUsd, amt));
       step1.textContent = L.payStep1(priceText(amtUsd, amt), methods.join(' / '), ev.payment_number);
-      laterNote.textContent = L.laterNote + (t && t.pay_hours ? ' ' + L.payWithin(t.pay_hours) : '');
+      laterNote.textContent = L.laterLine(priceText(amtUsd, amt), t && t.pay_hours);
     }
     typeBox.addEventListener('change', update); qty.addEventListener('change', update);
 
@@ -442,7 +450,7 @@
       info,
       h('div', { class: 'shop-buy' }, [
         one ? null : h(INLINE ? 'h3' : 'h2', { class: 'shop-h', text: chooseLabel }),
-        typeBox, qtyLabel, totalLine, payBox, freeNote, applyNote, laterNote, form
+        typeBox, qtyLabel, totalLine, payBox, freeNote, applyNote, form
       ])
     ]);
     /* replaceChildren écrirait « null » pour un élément absent : on ne lui passe que des éléments */
@@ -505,6 +513,27 @@
         } catch (err) { msg(pst, errText(err), 'err'); pbtn.disabled = false; pbtn.textContent = L.paySend; }
       });
       kids.push(h('p', { class: 'lead', text: L.reservedText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '') }));
+      /* Juste après la réservation : une fenêtre de félicitations qui rappelle comment confirmer */
+      if (param('new') && window.HTMLDialogElement) {
+        history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(t));
+        var dlg = h('dialog', { class: 'congrats', 'aria-labelledby': 'cg-h' });
+        var closeDlg = function () { dlg.close(); dlg.remove(); };
+        dlg.append.apply(dlg, [
+          h('p', { class: 'cg-icon', 'aria-hidden': 'true', text: '🎉' }),
+          h('h2', { id: 'cg-h', tabindex: '-1', text: L.congrats(String(o.buyer_name || '').trim().split(/\s+/)[0]) }),
+          h('p', { class: 'lead', text: L.booked(o.event.title) }),
+          sessionsBlock(o.sessions, o.group),
+          h('div', { class: 'cg-pay' }, [h('b', { text: L.toConfirm }),
+            h('p', { text: L.confirmText(priceText(o.amount_usd, o.amount_htg), methods.join(' / '), (o.pay && o.pay.number) || '', o.pay_by ? when(o.pay_by) : '') })]),
+          h('div', { class: 'actions' }, [
+            h('button', { class: 'btn btn-gold', type: 'button', text: L.paidNow, onclick: function () { closeDlg(); pf.scrollIntoView({ block: 'center' }); pf.ref.focus(); } }),
+            h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(L.waKeep(o.event.title) + '\n' + location.href), target: '_blank', rel: 'noopener', text: L.keepResa }),
+            h('button', { class: 'linkbtn dark', type: 'button', text: L.close, onclick: closeDlg })
+          ])
+        ].filter(Boolean));
+        dlg.addEventListener('cancel', function () { dlg.remove(); });
+        setTimeout(function () { document.body.append(dlg); dlg.showModal(); $('#cg-h', dlg).focus(); dlg.scrollTop = 0; }, 0);
+      }
       if (o.pay_by) kids.push(h('p', { class: 'pay-by', text: L.payBy + when(o.pay_by) }));
       kids.push(pf);
       kids.push(h('p', { class: 'note', text: L.keepLink }));

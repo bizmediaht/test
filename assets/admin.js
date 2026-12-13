@@ -181,13 +181,14 @@
 
   /* ---------- CRM : messages groupés et fiche d'un inscrit ---------- */
   var TEMPLATES = [
+    ['paiement', 'Rappel de paiement', 'Bonjour {prenom} 👋\nVotre place pour {evenement} est réservée, mais pas encore confirmée.\nPour la garder, payez avant le {delai} et indiquez votre numéro de transaction ici : {lien}\nPassé ce délai, la place sera libérée pour une autre personne.\n— {organisateur}'],
     ['rappel', 'Rappel la veille', 'Bonjour {prenom} 👋\nRappel : {evenement}, c’est demain ({date}), à {lieu}.\nVotre billet : {lien}\nPrésentez le QR code à l’entrée. À demain !\n— {organisateur}'],
     ['infos', 'Informations pratiques', 'Bonjour {prenom},\nVoici les informations pratiques pour {evenement} ({date}, {lieu}) :\n- \n- \nVotre billet : {lien}\n— {organisateur}'],
     ['candidature', 'Candidature en cours d’examen', 'Bonjour {prenom},\nNous avons bien reçu votre candidature pour {evenement}. L’équipe l’examine et vous répondra très bientôt.\nSuivi : {lien}\n— {organisateur}'],
     ['merci', 'Merci après l’événement', 'Bonjour {prenom},\nMerci d’avoir participé à {evenement} ! Votre avis compte : qu’avez-vous pensé de l’événement ?\nÀ très bientôt.\n— {organisateur}'],
     ['libre', 'Message libre', 'Bonjour {prenom},\n\n— {organisateur}']
   ];
-  var VARS = '{prenom} {nom} {evenement} {date} {lieu} {lien} {organisateur}';
+  var VARS = '{prenom} {nom} {evenement} {date} {lieu} {lien} {delai} {organisateur}';
   function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
   function personalLink(o, c) {
     var tk = c.byOrder[o.id] || [];
@@ -196,12 +197,13 @@
   function fillMessage(body, o, c) {
     var ev = c.event || {};
     var map = { prenom: firstName(o.buyer_name), nom: o.buyer_name, evenement: ev.title || '', date: ev.starts_at ? whenEvent(ev) : '',
-      lieu: ev.venue || '', lien: personalLink(o, c), organisateur: (ev.organizations && ev.organizations.name) || 'BiZ Insider' };
-    return body.replace(/\{(prenom|nom|evenement|date|lieu|lien|organisateur)\}/g, function (_, k) { return map[k]; });
+      lieu: ev.venue || '', lien: personalLink(o, c), delai: o.pay_by ? when(o.pay_by) : '', organisateur: (ev.organizations && ev.organizations.name) || 'BiZ Insider' };
+    return body.replace(/\{(prenom|nom|evenement|date|lieu|lien|delai|organisateur)\}/g, function (_, k) { return map[k]; });
   }
   function audienceOf(c, a) {
     return c.orders.filter(function (o) {
-      if (a.status !== 'all' && o.status !== a.status) return false;
+      if (a.status === 'unpaid') { if (!(o.status === 'pending' && !o.payment_method && o.amount_htg > 0)) return false; }
+      else if (a.status !== 'all' && o.status !== a.status) return false;
       if (a.type && o.ticket_types.name !== a.type) return false;
       if (a.presence === 'present' && !present(c, o)) return false;
       if (a.presence === 'absent' && (o.status !== 'paid' || present(c, o))) return false;
@@ -209,7 +211,7 @@
     });
   }
   function audienceLabel(a) {
-    var st = { paid: 'confirmés', pending: 'en attente', rejected: 'refusés', all: 'tous les statuts' }[a.status] || '';
+    var st = { paid: 'confirmés', pending: 'en attente', unpaid: 'réservations non payées', rejected: 'refusés', all: 'tous les statuts' }[a.status] || '';
     return [a.type || 'tous les types', st, a.presence === 'present' ? 'présents le jour J' : a.presence === 'absent' ? 'absents le jour J' : ''].filter(Boolean).join(' · ');
   }
   function waTo(phone, text) { return 'https://wa.me/' + normPhone(phone) + (text ? '?text=' + encodeURIComponent(text) : ''); }
@@ -225,7 +227,7 @@
       h('h2', { text: 'Nouveau message' }),
       h('div', { class: 'row' }, [
         h('label', null, ['Type d’inscription', h('select', { name: 'type' }, [h('option', { value: '', text: 'Tous les types' })].concat(types.map(function (t) { return h('option', { value: t, text: t }); })))]),
-        h('label', null, ['Statut', h('select', { name: 'status' }, [['paid', 'Confirmés'], ['pending', 'En attente (paiement ou candidature)'], ['rejected', 'Refusés'], ['all', 'Tous']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }))]),
+        h('label', null, ['Statut', h('select', { name: 'status' }, [['paid', 'Confirmés'], ['pending', 'En attente (paiement ou candidature)'], ['unpaid', 'Réservations pas encore payées'], ['rejected', 'Refusés'], ['all', 'Tous']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }))]),
         h('label', null, ['Présence le jour J', h('select', { name: 'presence' }, [['', 'Peu importe'], ['present', 'Présents (QR scanné)'], ['absent', 'Absents (confirmés non scannés)']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }))])
       ]),
       count,

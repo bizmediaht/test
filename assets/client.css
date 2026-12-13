@@ -366,3 +366,4 @@ img.ct-logo-box{padding:8px 12px}
 .ct-dark .sess-info{color:var(--navy)}
 .px{display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .px-htg{font-size:.72em;font-weight:500;color:var(--gray)}
+.later-line{font-size:13px;color:var(--gray);line-height:1.5;margin:-4px 0 0}
