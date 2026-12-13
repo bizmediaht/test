@@ -73,6 +73,24 @@ export function compose(kind, p, site) {
     lines: [hi, 'C’est confirmé : nous avons le plaisir de vous accueillir au <b>' + esc(ev.title) + '</b>.',
       'Votre badge nominatif est prêt. Présentez son QR code à l’accueil ; vous pouvez aussi l’enregistrer en image depuis sa page.'],
     cta: ['Ouvrir mon badge', ticketUrl], showPlan: true };
+  else if (kind === 'reminder') c = {
+    subject: 'Votre place vous attend — ' + short, title: 'Votre place vous attend', emoji: '',
+    lines: [hi, 'Votre place au <b>' + esc(ev.title) + '</b> et vos ateliers sont toujours réservés à votre nom'
+      + (p.pay_by ? ', jusqu’au <b>' + esc(longDate(p.pay_by)) + '</b>' : '') + '.',
+      'Pour finaliser votre inscription, il ne reste qu’à confirmer votre participation.'],
+    includes: includes,
+    pay: { amount: money(p.amount_htg, p.amount_usd), options: ev.pay_options || null,
+      how: 'Après le paiement, indiquez sa référence (numéro de transaction, de virement ou de reçu) dans votre espace de réservation.', until: '' },
+    cta: ['Finaliser mon inscription', orderUrl], showPlan: false };
+  else if (kind === 'broadcast') {
+    const m = p.message || {}, hasTicket = p.tickets && p.tickets.length;
+    const vars = { prenom: first(p.name), nom: p.name || '', evenement: ev.title, date: dates(ev), lieu: ev.venue || '',
+      lien: hasTicket ? ticketUrl : orderUrl, delai: p.pay_by ? longDate(p.pay_by) : '', organisateur: (p.org && p.org.name) || '' };
+    const body = String(m.body || '').replace(/\{(prenom|nom|evenement|date|lieu|lien|delai|organisateur)\}/g, (x, k) => vars[k]);
+    c = { subject: m.title || short, title: m.title || short, emoji: '',
+      lines: body.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => esc(l)),
+      cta: [hasTicket ? 'Ouvrir mon badge' : 'Mon espace réservation', hasTicket ? ticketUrl : orderUrl], showPlan: false };
+  }
   else if (kind === 'rejected') {
     const late = /délai/i.test(p.reviewed_by || '');
     c = {
@@ -135,7 +153,7 @@ export function render(kind, p, site) {
       + '</td></tr></table>' : '')
     + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr><td style="background:' + esc(acc) + ';border-radius:10px">'
     + '<a href="' + esc(c.cta[1]) + '" style="display:inline-block;padding:14px 26px;color:' + onAcc + ';font-size:15px;font-weight:700;text-decoration:none;' + font + '">' + esc(c.cta[0]) + '</a></td></tr></table>'
-    + (p.pin && ['reserved', 'payment_sent', 'confirmed', 'received'].indexOf(kind) >= 0
+    + (p.pin && ['reserved', 'payment_sent', 'confirmed', 'received', 'reminder'].indexOf(kind) >= 0
       ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f1f5f9;border-radius:12px"><tr><td style="padding:14px 18px;' + font + '">'
         + '<p style="margin:0;color:#64748b;font-size:12px;letter-spacing:1px;text-transform:uppercase">Votre espace réservation</p>'
         + '<p style="margin:4px 0;color:#0f172a;font-size:24px;font-weight:700;letter-spacing:4px">' + esc(String(p.pin).replace(/(\d{3})(\d{3})/, '$1 $2')) + '</p>'

@@ -715,10 +715,12 @@ ADMIN_ICONS = {
     "organisateurs": "M4 21V5l8-3 8 3v16 M9 21v-5h6v5 M8 9h2 M14 9h2 M8 13h2 M14 13h2",
     "logout": "M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
     "equipe-scan": "M4 7V4h3 M17 4h3v3 M20 17v3h-3 M7 20H4v-3 M8 12h8 M12 8v8",
+    "crm": "M3 3v18h18 M7 15l4-4 3 3 5-6",
 }
 # Titre et sous-titre de chaque page de l'administration (la page « espace » change selon l'adresse : #page, #organisateurs)
 ADMIN_HEADS = {
     "admin": ("Inscriptions", "Validez les paiements, suivez vos inscrits et envoyez vos messages."),
+    "crm": ("CRM", "Tableau de bord, étapes des inscrits, fiches complètes et messages groupés."),
     "espace": ("Mes événements", "Créez vos événements, leurs inscriptions et leurs formulaires."),
     "page": ("Ma page", "La page publique de votre organisation : identité, textes et contacts."),
     "organisateurs": ("Organisateurs", "Les organisations sur BiZ et les personnes qui y ont accès."),
@@ -731,7 +733,7 @@ def admin_page(depth, page, title):
     root = "../" * depth
     def icon(k):
         return f'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{ADMIN_ICONS[k]}"/></svg>'
-    links = [("admin", "admin/", "Inscriptions", ""), ("espace", "admin/evenements/", "Mes événements", ""),
+    links = [("crm", "admin/crm/", "CRM", ""), ("admin", "admin/", "Inscriptions", ""), ("espace", "admin/evenements/", "Mes événements", ""),
              ("page", "admin/evenements/#page", "Ma page", " only-owner"), ("scan", "admin/scan/", "Scanner", ""), ("equipe-scan", "admin/evenements/#equipe-scan", "Équipe de scan", " only-manager"),
              ("people", "admin/participants/", "Base nationale", " only-super"), ("organisateurs", "admin/evenements/#organisateurs", "Organisateurs", " only-super")]
     nav = "\n".join(f'<a class="side-l{extra}" data-k="{k}" href="{root}{href}">{icon(k)}<span>{e(label)}</span></a>' for k, href, label, extra in links)
@@ -774,7 +776,7 @@ mark();window.addEventListener('hashchange',mark);}})();
 </script>
 <script src="{SB_JS}"></script>
 {f'<script src="{SCAN_JS}"></script>' if page == "scan" else ""}
-<script src="{root}{v("assets/espace.js" if page == "espace" else "assets/admin.js")}"></script>
+<script src="{root}{v("assets/espace.js" if page == "espace" else "assets/crm.js" if page == "crm" else "assets/admin.js")}"></script>
 </body>
 </html>
 '''
@@ -1319,7 +1321,7 @@ print("OK: scan/index.html")
 (here / "p").mkdir(exist_ok=True)
 (here / "p" / "index.html").write_text(organizer_shell(), encoding="utf-8")
 print("OK: p/index.html")
-for depth, path, page, title in ((1, "admin/", "admin", "Administration"), (2, "admin/scan/", "scan", "Scanner"), (2, "admin/participants/", "people", "Base nationale"), (2, "admin/evenements/", "espace", "Mes événements")):
+for depth, path, page, title in ((1, "admin/", "admin", "Administration"), (2, "admin/scan/", "scan", "Scanner"), (2, "admin/participants/", "people", "Base nationale"), (2, "admin/evenements/", "espace", "Mes événements"), (2, "admin/crm/", "crm", "CRM")):
     out = here / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(admin_page(depth, page, title), encoding="utf-8")

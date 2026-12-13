@@ -28,6 +28,7 @@ Deno.serve(async () => {
   for (const row of rows || []) {
     try {
       const p = await rpc('email_payload', { p_order: row.order_id });
+      if (p && row.message_id) p.message = await rpc('email_message', { p_id: row.message_id });
       const mail = p && render(row.kind, p, SITE);
       if (!mail) { await mark(row.id, { sent_at: new Date().toISOString(), error: 'rien à envoyer' }); continue; }
       const from = (p.org && p.org.name ? p.org.name.replace(/[<>"]/g, '') + ' ' : '') + '<' + FROM_ADDR + '>';
