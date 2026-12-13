@@ -792,18 +792,26 @@ CLIENTS = {
                  ("LinkedIn", "https://linkedin.com/company/captalentlab")],
         hero_img="assets/clients/ctl/hero.jpg",   # photo de fond du haut de page (site du client)
         # Galerie « en images » : photos de la 1re édition, reprises du site du client (fichier, texte FR, texte EN)
-        gallery=[("recrute-1", "Un candidat recruté pendant le salon", "A candidate hired during the fair"),
-                 ("entretien", "Entretien au stand d’une entreprise", "Interview at a company booth"),
-                 ("public", "Le public pendant une conférence", "The audience during a talk"),
-                 ("panel", "Panel sur le marché du travail dans le Nord", "Panel on the job market in the North"),
-                 ("arrivee", "Arrivée des candidats", "Candidates arriving"),
-                 ("discours", "Prise de parole d’ouverture", "Opening speech"),
-                 ("stand", "Démonstration au stand d’un partenaire", "Demonstration at a partner booth"),
-                 ("inscription", "Inscription des candidats", "Candidate registration"),
-                 ("cap-haitien", "Vue aérienne du Cap-Haïtien", "Aerial view of Cap-Haïtien"),
-                 ("musique", "Performance musicale du cocktail de lancement", "Live music at the launch evening"),
-                 ("cocktail", "Cocktail de lancement", "Launch evening"),
-                 ("recrute-2", "Une candidate recrutée pendant le salon", "A candidate hired during the fair")],
+        gallery=[('entretien-1', 'Entretien entre un recruteur et un candidat', 'Interview between a recruiter and a candidate'),
+                 ('entretien-2', 'Entretien au stand d’une entreprise', 'Interview at a company booth'),
+                 ('recruteurs', 'L’équipe de recrutement d’une entreprise', 'A company’s hiring team'),
+                 ('stand-tech', 'Stand d’une entreprise partenaire', 'A partner company’s booth'),
+                 ('inscription', 'Inscription des candidats', 'Candidate registration'),
+                 ('arrivee', 'Arrivée des candidats', 'Candidates arriving'),
+                 ('public-1', 'Le public de la journée', 'The audience of the day'),
+                 ('public-2', 'Candidats pendant une conférence', 'Candidates during a talk'),
+                 ('public-3', 'Candidats attentifs en salle', 'Candidates listening in the hall'),
+                 ('conference', 'Conférence dans la grande salle', 'Talk in the main hall'),
+                 ('panel', 'Panel sur le marché du travail dans le Nord', 'Panel on the job market in the North'),
+                 ('accueil', 'Table d’accueil', 'Welcome desk'),
+                 ('cocktail-echange', 'Échanges pendant le cocktail de lancement', 'Conversations at the launch evening'),
+                 ('cocktail', 'Cocktail de lancement', 'Launch evening'),
+                 ('organisateurs', 'Organisateurs et partenaires', 'Organizers and partners'),
+                 ('musique', 'Performance musicale de la soirée', 'Live music at the launch evening'),
+                 ('hotesses', 'Hôtesses de l’événement', 'Event hostesses'),
+                 ('echange', 'Échange entre participants', 'Participants talking'),
+                 ('candidates', 'Candidates venues au salon', 'Candidates at the fair'),
+                 ('file', 'File d’attente à l’inscription', 'Line at registration')],
         bg_word="TALENT LAB",  # grand mot en filigrane derrière le titre
         theme={"navy": "#002548", "navy-mid": "#0D3460", "sky": "#30A1FC", "sky-light": "#A2C4DF",
                "accent": "#FF5D21", "accent-dk": "#E04A10", "pale": "#F0F5FC"},
@@ -837,7 +845,7 @@ CLIENTS = {
             steps=[("Présélection rigoureuse", "Appel à candidatures, analyse de CV, entretiens et évaluation des compétences techniques et comportementales."),
                    ("Préparation des talents", "Ateliers pratiques, simulations d’entretiens, formation sur les attentes réelles du marché du travail."),
                    ("Rencontres directes", "Entretiens en continu avec les recruteurs et panel public sur le marché du travail dans le Nord.")],
-            gal_ey="Édition 2026", gal_h2="La 1re édition en images.", gal_note="Images : vidéos récapitulatives de Cap Talent Lab, 23–24 janvier 2026.",
+            gal_ey="Édition 2026", gal_h2="La 1re édition en images.", gal_note="Photos : Cap Talent Lab, 23–24 janvier 2026.",
             impact_ey="Ce que ça représente", impact_h2="Une preuve que c’est possible.",
             impact_lead="Le Cap Talent Lab a démontré qu’il est possible de structurer la rencontre entre talents et entreprises dans le Grand Nord, de rendre visibles les compétences locales, et de créer un espace utile, concret et reproductible.",
             impact_pts=["Structurer la rencontre entre talents et entreprises", "Rendre visibles les compétences locales du Nord",
@@ -891,7 +899,7 @@ CLIENTS = {
             steps=[("Rigorous shortlisting", "Call for applications, CV review, interviews and assessment of technical and behavioural skills."),
                    ("Talent preparation", "Hands-on workshops, mock interviews, training on what the job market really expects."),
                    ("Direct meetings", "Back-to-back interviews with recruiters and a public panel on the job market in the North.")],
-            gal_ey="2026 edition", gal_h2="The 1st edition in pictures.", gal_note="Images: Cap Talent Lab recap videos, January 23–24, 2026.",
+            gal_ey="2026 edition", gal_h2="The 1st edition in pictures.", gal_note="Photos: Cap Talent Lab, January 23–24, 2026.",
             impact_ey="What it means", impact_h2="Proof that it can be done.",
             impact_lead="Cap Talent Lab has shown that it is possible to structure the meeting between talent and companies in the Greater North, to make local skills visible, and to create a space that is useful, concrete and replicable.",
             impact_pts=["Structure the meeting between talent and companies", "Make the North’s local skills visible",
@@ -967,12 +975,9 @@ def client_page(slug):
         gallery = ""
         if c.get("gallery"):
             idx = 0 if lang == "fr" else 1
-            # Version légère (640 px) pour les téléphones, version complète (1280 px) pour les grands écrans
-            sizes = ["(max-width: 980px) 100vw, 66vw"] + ["(max-width: 980px) 50vw, 33vw"] * (len(c["gallery"]) - 1)
-            figs = "".join(
-                f'<figure><img src="{root}assets/clients/ctl/{f}.jpg" srcset="{root}assets/clients/ctl/{f}-640.jpg 640w, {root}assets/clients/ctl/{f}.jpg 1280w" '
-                f'sizes="{sizes[i]}" alt="{e(alts[idx])}" width="1280" height="720" loading="lazy" decoding="async"></figure>'
-                for i, (f, *alts) in enumerate(c["gallery"]))
+            # Photos originales du client (480 px) : affichées petites, jamais agrandies, pour rester nettes
+            figs = "".join(f'<figure><img src="{root}assets/clients/ctl/{f}.jpg" alt="{e(alts[idx])}" width="480" height="320" loading="lazy" decoding="async"></figure>'
+                           for f, *alts in c["gallery"])
             gallery = (f'<section class="ct-sec" id="galerie"><p class="ct-eyebrow">{e(k["gal_ey"])}</p><h2>{e(k["gal_h2"])}</h2>'
                        f'<div class="ct-gallery">{figs}</div><p class="ct-src">{e(k["gal_note"])}</p></section>')
         hero_cls = "ct-hero has-img" if c["hero_img"] else "ct-hero"
