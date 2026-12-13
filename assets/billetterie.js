@@ -683,6 +683,9 @@
 
   /* ---------- Suivi de commande ---------- */
   async function pageOrder() {
+    try { await pageOrderInner(); } finally { document.documentElement.classList.remove('esp-wait'); }
+  }
+  async function pageOrderInner() {
     var app = $('#app'); msg(app, L.loading);
     var t = param('t');
     if (!t && SPACE) return accessView(app);

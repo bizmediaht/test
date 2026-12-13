@@ -259,6 +259,11 @@ def rel(frm, to, anchor=""):
 def svg(name, color="#F5B841", size=26):
     return f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>'
 
+# Espace réservation : rien de la page BiZ ne s'affiche tant qu'on ne sait pas s'il faut l'habiller aux couleurs de l'organisateur
+ESP_WAIT = ('<style>html.esp-wait body>header,html.esp-wait body>footer,html.esp-wait #app{visibility:hidden}html.esp-wait body{background:#eef2f7}</style>'
+            '<script>if(/[?&](o|t)=/.test(location.search)){document.documentElement.classList.add("esp-wait");'
+            'setTimeout(function(){document.documentElement.classList.remove("esp-wait")},6000)}</script>')
+
 def layout(lang, key, title, desc, body, page=None, scripts=(), noindex=False, attrs=""):
     t = T[lang]; me = PAGES[key][lang]; root = "../" * me.count("/")
     other = "en" if lang == "fr" else "fr"
@@ -289,7 +294,7 @@ def layout(lang, key, title, desc, body, page=None, scripts=(), noindex=False, a
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="{root}{v("assets/style.css")}">{'<meta name="robots" content="noindex">' if noindex else ""}
+<link rel="stylesheet" href="{root}{v("assets/style.css")}">{'<meta name="robots" content="noindex">' if noindex else ""}{ESP_WAIT if page == "order" else ""}
 </head>
 <body{f' data-page="{page}" data-root="{root}"' if page else ""}{attrs}>
 <a class="skip" href="#main">{e(t["skip"])}</a>
