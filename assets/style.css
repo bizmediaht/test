@@ -630,3 +630,12 @@ body.adm .tabs button .cnt{margin-left:2px}
 body.adm .ed-types{margin:8px 0 20px}
 body.adm .ed-types>h2{margin-top:8px}
 body.adm input[type=file]{max-width:100%;padding:8px}
+/* Administration : les petits formulaires sur une ligne (ajouter un e-mail, une note) ne prennent pas le style
+   des grands formulaires du site public (carte, hauteur minimale, colonne) */
+body.adm form{flex:none}
+body.adm form.row{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:0;border:none;border-radius:0;background:none;box-shadow:none}
+body.adm form.row input{flex:1 1 260px;min-width:0}
+body.adm form.row select{flex:0 1 auto}
+body.adm form.row .btn{width:auto;min-height:44px}
+body.adm .panel h2{font-size:20px;line-height:1.25;margin:0;color:var(--a-text)}
+body.adm .panel h3{font-size:17px;margin:0}
