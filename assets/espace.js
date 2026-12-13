@@ -141,6 +141,7 @@
       kids.push(sel);
     } else if (ORG) kids.push(h('b', { class: 'ev-title', text: ORG.name }));
     var acts = h('div', { class: 'actions' }, extra || []);
+    if (ORG && ORG.id !== SHARED.id && canEdit()) acts.appendChild(h('a', { class: 'btn btn-ghost-dark', href: '#page', text: 'Ma page' }));
     if (ACCESS.superadmin) acts.appendChild(h('a', { class: 'btn btn-ghost-dark', href: '#organisateurs', text: 'Organisateurs' }));
     kids.push(acts);
     return h('div', { class: 'adm-bar' }, kids);
@@ -151,6 +152,7 @@
     var hsh = location.hash.slice(1);
     if (hsh === 'organisateurs' && ACCESS.superadmin) return orgsView();
     if (hsh === 'nouveau') return newEventView();
+    if (hsh === 'page') return pageView();
     var m = /^ev=([0-9a-f-]{36})$/.exec(hsh);
     if (m) return editorView(m[1]);
     listView();
@@ -261,7 +263,8 @@
           reload();
         } }) : null,
         h('a', { class: 'btn btn-ghost-dark', href: prevLink, target: '_blank', rel: 'noopener', text: 'Aperçu privé' }),
-        ev.is_published ? h('a', { class: 'btn btn-ghost-dark', href: pubLink, target: '_blank', rel: 'noopener', text: 'Page publique' }) : null
+        ev.is_published ? h('a', { class: 'btn btn-ghost-dark', href: pubLink, target: '_blank', rel: 'noopener', text: 'Page publique' }) : null,
+        ev.organizations ? h('a', { class: 'btn btn-ghost-dark', href: url('p/?o=' + ev.organizations.slug + (ev.is_published ? '&e=' + ev.slug : '&e=' + ev.slug + '&preview=' + ev.preview_token)), target: '_blank', rel: 'noopener', text: 'Page de l’organisateur' }) : null
       ]),
       h('p', { class: 'note ed-link' }, ['Lien à partager : ', h('code', { text: pubLink })]),
       ACCESS.superadmin ? h('label', { class: 'consent' }, [h('input', { type: 'checkbox', checked: ev.is_listed, onchange: async function (e2) {
@@ -376,6 +379,10 @@
         h('label', null, ['Places', h('input', { name: 'capacity', type: 'number', min: 0, step: 1, required: true, value: t.capacity })])
       ]),
       h('label', null, ['Description', h('input', { name: 'description', maxlength: 200, value: t.description })]),
+      h('div', { class: 'row' }, [
+        h('label', null, ['Titre de la section sur votre page', h('input', { name: 'section_title', maxlength: 120, value: t.section_title, placeholder: 'Ex. Réservez votre place.' })]),
+        h('label', null, ['Texte de la section', h('textarea', { name: 'section_text', rows: 2, maxlength: 800, value: t.section_text, placeholder: 'Quelques phrases pour présenter cette inscription' })])
+      ]),
       h('div', { class: 'ed-checks-row' }, [
         h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'review', checked: t.requires_approval }), h('span', { text: 'Sur candidature (vous acceptez ou refusez chaque demande)' })]),
         h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'confirmed', checked: t.price_confirmed }), h('span', { text: 'Prix définitif' })]),
@@ -421,7 +428,8 @@
       var price = Math.max(0, Math.round(Number(f.price.value) || 0));
       var row = { name: f.name.value.trim(), description: f.description.value.trim() || null, price_htg: price,
         capacity: Math.max(0, Math.round(Number(f.capacity.value) || 0)), requires_approval: f.review.checked,
-        price_confirmed: f.confirmed.checked || price === 0, is_open: f.open.checked, questions: qs };
+        price_confirmed: f.confirmed.checked || price === 0, is_open: f.open.checked, questions: qs,
+        section_title: f.section_title.value.trim() || null, section_text: f.section_text.value.trim() || null };
       if (row.is_open && !row.price_confirmed) return msg(st, 'Cochez « Prix définitif » avant d’ouvrir les inscriptions.', 'err');
       var btn = $('button[type=submit]', f); btn.disabled = true;
       var x = await sb.from('ticket_types').update(row).eq('id', t.id);
@@ -496,6 +504,91 @@
       h('div', { class: 'panel' }, [h('h1', { class: 'ev-title', text: 'Organisateurs' }),
         h('p', { class: 'note', text: 'Ajoutez l’e-mail d’une personne, puis envoyez-lui le lien de connexion : ' + url('admin/') + '. Elle crée son compte avec ce même e-mail et trouve son espace dans « Mes événements ».' })]),
       nf, list);
+  }
+
+  /* ---------- Ma page : la page publique de l'organisateur (p/?o=…) ---------- */
+  var STYLES = [['moderne', 'Moderne (comme Cap Talent Lab)'], ['sobre', 'Sobre'], ['classique', 'Classique (titres à empattement)']];
+  function lumOf(hex) {
+    var n = parseInt((hex || '#000000').slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  async function pageView() {
+    if (!ORG || ORG.id === SHARED.id || !canEdit()) { location.hash = ''; return; }
+    app.replaceChildren(topBar([h('a', { class: 'btn btn-ghost-dark', href: '#', text: '← Mes événements' })]), h('p', { class: 'note', text: 'Chargement…' }));
+    var r = await sb.from('organizations').select('id, slug, name, logo_url, brand_color, accent_color, whatsapp, page').eq('id', ORG.id).single();
+    if (r.error) { app.replaceChildren(app.firstChild, h('p', { class: 'note err', text: errText(r.error) })); return; }
+    var org = r.data, p = JSON.parse(JSON.stringify(org.page || {})), colors = p.colors || {};
+    var st = h('div', { 'aria-live': 'polite' }), logoSt = h('div', { 'aria-live': 'polite' });
+    var link = url('p/?o=' + org.slug);
+    function field(label, name, value, opts) { opts = opts || {}; return h('label', { class: opts.wide ? 'q-wide' : null }, [label, h(opts.area ? 'textarea' : 'input', Object.assign({ name: name, value: value || '', maxlength: opts.max || 160, rows: opts.area ? (opts.rows || 4) : null, type: opts.type || null, placeholder: opts.ph || null }))]); }
+    var logoImg = h('img', { class: 'ed-logo' + (p.logo_light ? ' dark' : ''), alt: 'Logo', src: org.logo_url ? (/^https:/.test(org.logo_url) ? org.logo_url : ROOT + org.logo_url) : null, hidden: !org.logo_url });
+    var logoUrl = org.logo_url;
+    var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Logo', onchange: async function () {
+      var fl = file.files[0]; if (!fl) return;
+      if (fl.size > 2 * 1024 * 1024) return msg(logoSt, 'Image trop lourde (2 Mo au maximum).', 'err');
+      var ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[fl.type]; if (!ext) return msg(logoSt, 'Format accepté : PNG, JPG ou WebP.', 'err');
+      msg(logoSt, 'Envoi…');
+      var path = org.id + '/logo-' + rand(6) + '.' + ext;
+      var up = await sb.storage.from('logos').upload(path, fl, { contentType: fl.type, upsert: false });
+      if (up.error) return msg(logoSt, errText(up.error), 'err');
+      logoUrl = sb.storage.from('logos').getPublicUrl(path).data.publicUrl;
+      logoImg.src = logoUrl; logoImg.hidden = false; msg(logoSt, 'Logo prêt : pensez à enregistrer.', 'ok');
+    } });
+    var stats = (p.stats || []).concat([{}, {}, {}, {}]).slice(0, 4), points = (p.points || []).concat([{}, {}, {}]).slice(0, 3);
+    var f = h('form', { class: 'panel ed-form ed-page' }, [
+      h('h1', { class: 'ev-title', text: 'Ma page' }),
+      h('p', { class: 'note' }, ['Votre page publique : ', h('a', { href: link, target: '_blank', rel: 'noopener', text: link }), '. Elle présente votre prochain événement et ses inscriptions ouvertes.']),
+      h('h2', { text: 'Identité' }),
+      h('div', { class: 'row' }, [h('div', { class: 'ed-logo-wrap' }, [logoImg]), h('label', null, ['Logo (PNG, JPG ou WebP, 2 Mo au maximum)', file, logoSt])]),
+      h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'logo_light', checked: !!p.logo_light, onchange: function (e) { logoImg.classList.toggle('dark', e.target.checked); } }), h('span', { text: 'Mon logo est blanc ou clair (il s’affiche sur le fond foncé, sans cadre blanc)' })]),
+      h('div', { class: 'row' }, [
+        h('label', null, ['Couleur principale (fonds foncés)', h('input', { type: 'color', name: 'c_main', value: colors.main || org.brand_color || '#0F172A' })]),
+        h('label', null, ['Couleur d’accent (boutons)', h('input', { type: 'color', name: 'c_accent', value: colors.accent || org.accent_color || '#F5B841' })]),
+        h('label', null, ['Couleur secondaire (détails)', h('input', { type: 'color', name: 'c_second', value: colors.second || '#30A1FC' })]),
+        h('label', null, ['Style des titres', h('select', { name: 'style' }, STYLES.map(function (x) { return h('option', { value: x[0], selected: (p.style || 'moderne') === x[0], text: x[1] }); }))])
+      ]),
+      h('h2', { text: 'Haut de page' }),
+      h('div', { class: 'row' }, [field('Grand titre', 'hero_title', p.hero_title, { max: 120, ph: 'Par défaut : le nom de l’événement' }), field('Mot(s) en couleur dans le titre', 'hero_accent', p.hero_accent, { max: 60, ph: 'Ex. opportunités' })]),
+      field('Petit texte au-dessus du titre', 'eyebrow', p.eyebrow, { max: 120, ph: 'Par défaut : les dates et le lieu de l’événement' }),
+      field('Phrase d’accroche', 'tagline', p.tagline, { max: 300, area: true, rows: 2 }),
+      h('h2', { text: 'Chiffres clés (facultatif)' }),
+      field('Légende', 'stats_caption', p.stats_caption, { max: 100, ph: 'Ex. Bilan de la 1re édition' }),
+      h('div', { class: 'ed-stats' }, stats.map(function (x, i) { return h('div', { class: 'row' }, [field('Chiffre ' + (i + 1), 'sn' + i, x.n, { max: 12, ph: '+200' }), field('Libellé', 'sl' + i, x.l, { max: 60, ph: 'Candidatures' })]); })),
+      h('h2', { text: 'À propos (facultatif)' }),
+      field('Titre', 'about_title', p.about_title, { max: 120 }),
+      field('Texte (laissez une ligne vide entre deux paragraphes)', 'about_text', p.about_text, { max: 2000, area: true, rows: 6 }),
+      h('div', { class: 'ed-stats' }, points.map(function (x, i) { return h('div', { class: 'row' }, [field('Point fort ' + (i + 1), 'pt' + i, x.t, { max: 60 }), field('Explication', 'pd' + i, x.d, { max: 200 })]); })),
+      h('h2', { text: 'Contact et réseaux' }),
+      h('div', { class: 'row' }, [field('E-mail', 'email', p.email, { type: 'email', max: 120 }), field('Téléphone', 'phone', p.phone, { max: 30 }), field('WhatsApp (chiffres, ex. 509…)', 'whatsapp', org.whatsapp, { max: 20 })]),
+      h('div', { class: 'row' }, [field('Site web', 'website', p.website, { type: 'url', max: 200, ph: 'https://…' }), field('Facebook', 'facebook', p.facebook, { type: 'url', max: 200, ph: 'https://facebook.com/…' })]),
+      h('div', { class: 'row' }, [field('Instagram', 'instagram', p.instagram, { type: 'url', max: 200, ph: 'https://instagram.com/…' }), field('LinkedIn', 'linkedin', p.linkedin, { type: 'url', max: 200 }), field('TikTok', 'tiktok', p.tiktok, { type: 'url', max: 200 })]),
+      field('Texte du pied de page', 'footer_text', p.footer_text, { max: 300, area: true, rows: 2 }),
+      h('p', { class: 'note', text: 'Les sections d’inscription viennent de vos événements : leur titre et leur texte se règlent dans chaque type d’inscription.' }),
+      h('div', { class: 'actions' }, [h('button', { class: 'btn btn-navy', type: 'submit', text: 'Enregistrer' }), h('a', { class: 'btn btn-ghost-dark', href: link, target: '_blank', rel: 'noopener', text: 'Voir ma page' })]),
+      st
+    ]);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (lumOf(f.c_main.value) > 0.25) return msg(st, 'La couleur principale est trop claire : le texte blanc ne serait pas lisible. Choisissez une couleur plus foncée.', 'err');
+      var v = function (n) { return f[n].value.trim(); };
+      var bad = ['website', 'facebook', 'instagram', 'linkedin', 'tiktok'].filter(function (n) { return v(n) && !/^https?:\/\/\S+$/i.test(v(n)); });
+      if (bad.length) return msg(st, 'Adresse invalide (elle doit commencer par https://) : ' + bad.join(', '), 'err');
+      var page = {
+        colors: { main: f.c_main.value, accent: f.c_accent.value, second: f.c_second.value }, style: f.style.value, logo_light: f.logo_light.checked,
+        hero_title: v('hero_title'), hero_accent: v('hero_accent'), eyebrow: v('eyebrow'), tagline: v('tagline'),
+        stats_caption: v('stats_caption'), stats: [0, 1, 2, 3].map(function (i) { return { n: v('sn' + i), l: v('sl' + i) }; }).filter(function (x) { return x.n || x.l; }),
+        about_title: v('about_title'), about_text: v('about_text'),
+        points: [0, 1, 2].map(function (i) { return { t: v('pt' + i), d: v('pd' + i) }; }).filter(function (x) { return x.t || x.d; }),
+        email: v('email'), phone: v('phone'), website: v('website'), facebook: v('facebook'), instagram: v('instagram'), linkedin: v('linkedin'), tiktok: v('tiktok'),
+        footer_text: v('footer_text')
+      };
+      var btn = $('button[type=submit]', f); btn.disabled = true;
+      var x = await sb.from('organizations').update({ page: page, logo_url: logoUrl || null, brand_color: f.c_main.value.toUpperCase(), accent_color: f.c_accent.value.toUpperCase(), whatsapp: v('whatsapp').replace(/\D/g, '') || null }).eq('id', org.id);
+      btn.disabled = false;
+      if (x.error) return msg(st, errText(x.error), 'err');
+      msg(st, 'Enregistré ✓ — ouvrez « Voir ma page » pour vérifier.', 'ok');
+    });
+    app.replaceChildren(app.firstChild, f);
   }
 
   start();

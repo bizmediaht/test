@@ -1019,6 +1019,35 @@ document.querySelectorAll('a[data-pick]').forEach(function(a){{a.addEventListene
 '''
     return build
 
+# Page publique d'un organisateur, construite dans le navigateur à partir de la base : p/?o=<organisation>
+# (contenu modifiable dans « Mes événements » → « Ma page »). Mise en page : assets/client.css ; contenu : assets/page.js.
+def organizer_shell():
+    root = "../"
+    fonts = CLIENTS["cap-talent-lab"]["fonts"]
+    faces = "".join(
+        f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{weight};font-display:swap;src:url('{root}{path}') format('woff2')}}"
+        for fam, weight, path in fonts)
+    return f'''<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscriptions — BiZ Insider</title>
+<meta name="description" content="Inscriptions et billetterie propulsées par BiZ Insider.">
+<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
+<style>{faces}</style>
+<link rel="stylesheet" href="{root}{v("assets/client.css")}">
+</head>
+<body class="ct" data-page="shop" data-root="{root}" data-inline data-single data-compact data-defer>
+<a class="ct-skip" href="#main">Aller au contenu</a>
+<main id="main"><section class="ct-sec"><p class="note">Chargement…</p><noscript><p class="note">Activez JavaScript pour voir cette page.</p></noscript></section></main>
+<script src="{SB_JS}"></script>
+<script src="{root}{v("assets/page.js")}"></script>
+<script src="{root}{v("assets/billetterie.js")}"></script>
+</body>
+</html>
+'''
+
 BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
 
 here = Path(__file__).parent
@@ -1028,6 +1057,9 @@ for key, paths in PAGES.items():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(BUILDERS[key](lang), encoding="utf-8")
         print("OK:", out.relative_to(here))
+(here / "p").mkdir(exist_ok=True)
+(here / "p" / "index.html").write_text(organizer_shell(), encoding="utf-8")
+print("OK: p/index.html")
 for depth, path, page, title in ((1, "admin/", "admin", "Administration"), (2, "admin/scan/", "scan", "Scanner"), (2, "admin/participants/", "people", "Base nationale"), (2, "admin/evenements/", "espace", "Mes événements")):
     out = here / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)

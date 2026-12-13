@@ -28,6 +28,7 @@
   var INLINE = body.hasAttribute('data-inline');   // formulaire intégré à la page (pas de page séparée)
   var SINGLE = body.hasAttribute('data-single');   // une inscription = une personne ou un stand (pas de quantité)
   var CHOOSE = body.getAttribute('data-choose');   // titre au-dessus des types de billet
+  var COMPACT = body.hasAttribute('data-compact'); // page d'organisateur : l'événement est déjà présenté par la page
 
   var L = {
     fr: {
@@ -150,7 +151,7 @@
       all.forEach(function (m) { msg(m, (soon && m.getAttribute('data-soon')) || text, kind); });
     }
     say(L.loading);
-    var slug = param('e');
+    var slug = param('e') || body.getAttribute('data-event');   // page d'un organisateur : l'événement choisi par la page
     var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
@@ -323,7 +324,7 @@
 
     var lg = ev.organizations && ev.organizations.logo_url;
     var top = null, info;
-    if (header) {
+    if (header && !COMPACT) {
       /* En haut : bandeau d'aperçu, ou lien de retour vers la liste (inutile quand le formulaire est intégré à la page) */
       top = preview
         ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
@@ -336,7 +337,8 @@
         ev.description ? h('p', { text: ev.description }) : null
       ]);
     } else {
-      /* Autres sections de la page : un simple rappel de la date et du lieu */
+      /* Autres sections de la page (ou page d'organisateur) : un simple rappel de la date et du lieu */
+      if (header && preview) top = h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })]);
       info = h('p', { class: 'shop-when', text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') });
     }
     var shop = h('div', { class: 'shop' }, [
@@ -429,5 +431,8 @@
   }
 
   var page = body.getAttribute('data-page');
-  ({ shop: pageShop, order: pageOrder, ticket: pageTicket }[page] || function () {})();
+  var run = { shop: pageShop, order: pageOrder, ticket: pageTicket }[page] || function () {};
+  /* Page d'un organisateur (p/) : elle construit d'abord ses sections, puis donne le signal */
+  if (body.hasAttribute('data-defer')) document.addEventListener('biz:ready', run, { once: true });
+  else run();
 })();

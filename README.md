@@ -88,3 +88,17 @@ Paiement MonCash / NatCash envoyé par le client, vérifié à la main, puis bil
   un membre équipe y a accès en lecture, aux inscriptions et au scanner. Ces personnes voient « Événements partagés avec moi ».
 - Pour donner accès à un organisateur : « Organisateurs » → nouvel organisateur + e-mail du responsable.
   La personne crée ensuite son compte sur `admin/` avec ce même e-mail.
+
+## Pages des organisateurs
+
+`p/?o=<organisation>` : page publique d'un organisateur, construite dans le navigateur (`assets/page.js`,
+mise en page `assets/client.css`). Exemple : `p/?o=cap-talent-lab`.
+
+- Contenu réglé dans « Mes événements » → **Ma page** : logo (stockage `logos`), trois couleurs, style des titres,
+  grand titre et mot en couleur, accroche, chiffres clés, à propos et points forts, contacts et réseaux, pied de page
+  (`organizations.page`). La couleur principale doit être foncée (texte blanc dessus) ; le texte des boutons
+  s'adapte à la couleur d'accent.
+- La page présente le prochain événement publié qui a des inscriptions ouvertes (ou `&e=<événement>`).
+  Chaque type d'inscription ouvert devient une section avec son formulaire ; titre et texte de la section :
+  `ticket_types.section_title` / `section_text`, réglés dans l'éditeur de l'événement.
+- Aperçu d'un événement non publié : `p/?o=<organisation>&e=<événement>&preview=<jeton>` (bouton « Page de l'organisateur »).
