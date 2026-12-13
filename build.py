@@ -812,6 +812,7 @@ CLIENTS = {
                  ('equipe', 'L’équipe du Cap Talent Lab', 'The Cap Talent Lab team'),
                  ('echange', 'Échange entre participants', 'Participants talking'),
                  ('conference', 'Conférence dans la grande salle', 'Talk in the main hall')],
+        join=False,            # section « Talents & entreprises » (candidats et stands) : masquée, page consacrée aux participants et bénévoles
         bg_word=None,          # grand mot en filigrane derrière le titre (seulement sans photo de fond, ex. "TALENT LAB")
         theme={"navy": "#002548", "navy-mid": "#0D3460", "sky": "#30A1FC", "sky-light": "#A2C4DF",
                "accent": "#FF5D21", "accent-dk": "#E04A10", "pale": "#F0F5FC"},
@@ -823,17 +824,16 @@ CLIENTS = {
             title="Cap Talent Lab 2027 — Salon de l’emploi du Cap-Haïtien",
             desc="Cap Talent Lab 2027 : les 29 et 30 janvier à Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
-            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("Inscription", "#inscription"),
+            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("En images", "#galerie"),
                  ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
             eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
             meta=("Cap-Haïtien · Grand Nord d’Haïti", "Une initiative de Zero Loss Consulting"),
             hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
-            # Boutons du haut de page : (texte, section, type d'inscription à présélectionner). Le premier est mis en avant :
-            # c'est l'inscription ouverte en ce moment (les réservations des participants).
-            hero_cta=[("Réserver ma place", "#participer", ""), ("Je suis un talent", "#inscription", "candidat"),
-                      ("Je représente une entreprise", "#inscription", "stand")],
-            hero_more=[("Envie d’aider ?", "Devenir bénévole", "#benevoles")],
+            # Boutons du haut de page : (texte, section, type d'inscription à présélectionner). Le premier est mis en avant.
+            # La page est consacrée aux participants et aux bénévoles (pas d'inscription talents / entreprises ici).
+            hero_cta=[("Réserver ma place", "#participer", ""), ("Devenir bénévole", "#benevoles", "")],
+            hero_more=[],
             stats_label="Bilan de la première édition",
             stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
             stats=[("+200", "Candidatures recueillies"), ("+100", "Candidats présélectionnés"),
@@ -879,15 +879,14 @@ CLIENTS = {
             title="Cap Talent Lab 2027 — Cap-Haïtien Job Fair",
             desc="Cap Talent Lab 2027: January 29–30 in Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
-            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Registration", "#inscription"),
+            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Gallery", "#galerie"),
                  ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
             eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
             meta=("Cap-Haïtien · Haiti’s Greater North", "An initiative of Zero Loss Consulting"),
             hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
-            hero_cta=[("Book my place", "#participer", ""), ("I’m a candidate", "#inscription", "candidat"),
-                      ("I represent a company", "#inscription", "stand")],
-            hero_more=[("Want to help?", "Become a volunteer", "#benevoles")],
+            hero_cta=[("Book my place", "#participer", ""), ("Become a volunteer", "#benevoles", "")],
+            hero_more=[],
             stats_label="Results of the first edition",
             stats_cap="Results of the 1st edition · January 23–24, 2026",
             stats=[("+200", "Applications received"), ("+100", "Candidates shortlisted"),
@@ -978,8 +977,13 @@ def client_page(slug):
             # Photos originales du client (480 px) : affichées petites, jamais agrandies, pour rester nettes
             figs = "".join(f'<figure><img src="{root}assets/clients/ctl/{f}.jpg" alt="{e(alts[idx])}" width="480" height="320" loading="lazy" decoding="async"></figure>'
                            for f, *alts in c["gallery"])
-            gallery = (f'<section class="ct-sec" id="galerie"><p class="ct-eyebrow">{e(k["gal_ey"])}</p><h2>{e(k["gal_h2"])}</h2>'
+            gallery = (f'<section class="ct-sec ct-pale" id="galerie"><p class="ct-eyebrow">{e(k["gal_ey"])}</p><h2>{e(k["gal_h2"])}</h2>'
                        f'<div class="ct-gallery">{figs}</div><p class="ct-src">{e(k["gal_note"])}</p></section>')
+        join = ""
+        if c.get("join"):
+            join = (f'<section class="ct-sec ct-pale" id="inscription"><div class="ct-join-hd"><p class="ct-eyebrow">{e(k["join_ey"])}</p>'
+                    f'<h2>{e(k["join_h2"])}</h2><p>{e(k["join_lead"])}</p></div>'
+                    f'<div id="app" data-reg="candidat,stand" data-soon="{e(k["join_soon"])}"></div></section>\n')
         hero_cls = "ct-hero has-img" if c["hero_img"] else "ct-hero"
         hero_style = f''' style="background-image:url('{root}{c["hero_img"]}')"''' if c["hero_img"] else ""
         return f'''<!doctype html>
@@ -1024,7 +1028,7 @@ def client_page(slug):
 <div>
 <p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
 <div class="ct-hero-cta">{cta}</div>
-<p class="ct-hero-more">{more}</p>
+{f'<p class="ct-hero-more">{more}</p>' if more else ""}
 </div>
 <p class="ct-hero-desc">{e(k["hero_desc"])}</p>
 </div>
@@ -1046,11 +1050,7 @@ def client_page(slug):
 </div>
 </section>
 {gallery}
-<section class="ct-sec ct-pale" id="inscription">
-<div class="ct-join-hd"><p class="ct-eyebrow">{e(k["join_ey"])}</p><h2>{e(k["join_h2"])}</h2><p>{e(k["join_lead"])}</p></div>
-<div id="app" data-reg="candidat,stand" data-soon="{e(k["join_soon"])}"><noscript><p class="note">{e(k["noscript"])}</p></noscript></div>
-</section>
-<section class="ct-sec" id="participer">
+{join}<section class="ct-sec" id="participer">
 <div class="ct-grid2">
 <div><p class="ct-eyebrow">{e(k["visit_ey"])}</p><h2>{e(k["visit_h2"])}</h2><p class="ct-lead">{e(k["visit_lead"])}</p>{steps_list(k["visit_pts"])}</div>
 <div class="ct-reg" data-reg="participant" data-soon="{e(k["visit_soon"])}"></div>
