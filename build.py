@@ -812,6 +812,8 @@ CLIENTS = {
                  ('equipe', 'L’équipe du Cap Talent Lab', 'The Cap Talent Lab team'),
                  ('echange', 'Échange entre participants', 'Participants talking'),
                  ('conference', 'Conférence dans la grande salle', 'Talk in the main hall')],
+        # Partenaires de la 1re édition (logos repris du site du client, convertis en WebP légers)
+        partners=[('fedex', 'FedEx'), ('haitibrand', 'HaitiBrand'), ('dodoz', 'Dodoz'), ('sagecapital', 'SageCapital'), ('bmf', 'BMF'), ('fatima-group', 'Fatima Group'), ('msc-grand-nord', 'MSC Grand Nord'), ('do-it-right', 'Do It Right'), ('propublic', 'ProPublic'), ('v-f', 'V&F'), ('fhadirn', 'FHADIRN'), ('bien-nettoyer', 'BIEN Nettoyer'), ('hgs', 'HGS — Haiti Green Solutions'), ('avis', 'AVIS'), ('tst', 'TST — Total Shipping & Transport'), ('tropiclean', 'TropiClean'), ('zeroloss-academy', 'ZeroLoss Academy'), ('maison-novella', 'Maison Novella'), ('agedetour', 'Agedetour'), ('coamco-haiti', 'COAMCO Haiti')],
         join=False,            # section « Talents & entreprises » (candidats et stands) : masquée, page consacrée aux participants et bénévoles
         bg_word=None,          # grand mot en filigrane derrière le titre (seulement sans photo de fond, ex. "TALENT LAB")
         theme={"navy": "#002548", "navy-mid": "#0D3460", "sky": "#30A1FC", "sky-light": "#A2C4DF",
@@ -824,7 +826,7 @@ CLIENTS = {
             title="Cap Talent Lab 2027 — Salon de l’emploi du Cap-Haïtien",
             desc="Cap Talent Lab 2027 : les 29 et 30 janvier à Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
-            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("En images", "#galerie"),
+            nav=[("À propos", "#apropos"), ("Impact", "#impact"), ("Partenaires", "#partenaires"), ("En images", "#galerie"),
                  ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
             eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
@@ -845,6 +847,9 @@ CLIENTS = {
             steps=[("Présélection rigoureuse", "Appel à candidatures, analyse de CV, entretiens et évaluation des compétences techniques et comportementales."),
                    ("Préparation des talents", "Ateliers pratiques, simulations d’entretiens, formation sur les attentes réelles du marché du travail."),
                    ("Rencontres directes", "Entretiens en continu avec les recruteurs et panel public sur le marché du travail dans le Nord.")],
+            par_ey="Ils nous ont fait confiance", par_h2="Partenaires & sponsors",
+            par_lead="Plus de 20 entreprises partenaires de recrutement ont participé activement aux entretiens lors de la première édition du Cap Talent Lab.",
+            par_label="Logos des entreprises partenaires",
             gal_ey="Édition 2026", gal_h2="La 1re édition en images.", gal_note="Photos : Cap Talent Lab, 23–24 janvier 2026.",
             impact_ey="Ce que ça représente", impact_h2="Une preuve que c’est possible.",
             impact_lead="Le Cap Talent Lab a démontré qu’il est possible de structurer la rencontre entre talents et entreprises dans le Grand Nord, de rendre visibles les compétences locales, et de créer un espace utile, concret et reproductible.",
@@ -879,7 +884,7 @@ CLIENTS = {
             title="Cap Talent Lab 2027 — Cap-Haïtien Job Fair",
             desc="Cap Talent Lab 2027: January 29–30 in Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
-            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Gallery", "#galerie"),
+            nav=[("About", "#apropos"), ("Impact", "#impact"), ("Partners", "#partenaires"), ("Gallery", "#galerie"),
                  ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
             eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
@@ -898,6 +903,9 @@ CLIENTS = {
             steps=[("Rigorous shortlisting", "Call for applications, CV review, interviews and assessment of technical and behavioural skills."),
                    ("Talent preparation", "Hands-on workshops, mock interviews, training on what the job market really expects."),
                    ("Direct meetings", "Back-to-back interviews with recruiters and a public panel on the job market in the North.")],
+            par_ey="They trusted us", par_h2="Partners & sponsors",
+            par_lead="More than 20 recruiting partner companies took an active part in the interviews at the first edition of Cap Talent Lab.",
+            par_label="Partner company logos",
             gal_ey="2026 edition", gal_h2="The 1st edition in pictures.", gal_note="Photos: Cap Talent Lab, January 23–24, 2026.",
             impact_ey="What it means", impact_h2="Proof that it can be done.",
             impact_lead="Cap Talent Lab has shown that it is possible to structure the meeting between talent and companies in the Greater North, to make local skills visible, and to create a space that is useful, concrete and replicable.",
@@ -977,8 +985,18 @@ def client_page(slug):
             # Photos originales du client (480 px) : affichées petites, jamais agrandies, pour rester nettes
             figs = "".join(f'<figure><img src="{root}assets/clients/ctl/{f}.jpg" alt="{e(alts[idx])}" width="480" height="320" loading="lazy" decoding="async"></figure>'
                            for f, *alts in c["gallery"])
-            gallery = (f'<section class="ct-sec ct-pale" id="galerie"><p class="ct-eyebrow">{e(k["gal_ey"])}</p><h2>{e(k["gal_h2"])}</h2>'
+            gallery = (f'<section class="ct-sec" id="galerie"><p class="ct-eyebrow">{e(k["gal_ey"])}</p><h2>{e(k["gal_h2"])}</h2>'
                        f'<div class="ct-gallery">{figs}</div><p class="ct-src">{e(k["gal_note"])}</p></section>')
+        # Ruban de logos qui défile : la liste est répétée deux fois pour une boucle sans saut (la copie est cachée aux lecteurs d'écran)
+        partners = ""
+        if c.get("partners"):
+            def logos(hidden):
+                return "".join(f'<li><img src="{root}assets/clients/ctl/partenaires/{f}.webp" alt="{"" if hidden else e(n)}" decoding="async"></li>'
+                               for f, n in c["partners"])
+            partners = (f'<section class="ct-sec ct-pale" id="partenaires"><p class="ct-eyebrow">{e(k["par_ey"])}</p><h2>{e(k["par_h2"])}</h2>'
+                        f'<p class="ct-lead ct-par-lead">{e(k["par_lead"])}</p>'
+                        f'<div class="ct-marquee" role="region" aria-label="{e(k["par_label"])}"><div class="ct-track">'
+                        f'<ul>{logos(False)}</ul><ul aria-hidden="true">{logos(True)}</ul></div></div></section>\n')
         join = ""
         if c.get("join"):
             join = (f'<section class="ct-sec ct-pale" id="inscription"><div class="ct-join-hd"><p class="ct-eyebrow">{e(k["join_ey"])}</p>'
@@ -1049,8 +1067,8 @@ def client_page(slug):
 <div><div class="ct-nums">{nums}</div><p class="ct-src">{e(k["nums_src"])}</p></div>
 </div>
 </section>
-{gallery}
-{join}<section class="ct-sec" id="participer">
+{partners}{gallery}
+{join}<section class="ct-sec ct-pale" id="participer">
 <div class="ct-grid2">
 <div><p class="ct-eyebrow">{e(k["visit_ey"])}</p><h2>{e(k["visit_h2"])}</h2><p class="ct-lead">{e(k["visit_lead"])}</p>{steps_list(k["visit_pts"])}</div>
 <div class="ct-reg" data-reg="participant" data-soon="{e(k["visit_soon"])}"></div>
