@@ -11,7 +11,10 @@
   var ROOT = document.body.getAttribute('data-root') || '';
   var TZ = 'America/Port-au-Prince';
   var ME = null, ACCESS = null;
-  var S = { events: [], ev: null, orders: [], sessions: [], team: [], tab: 'dash', f: {}, open: null };
+  var S = { events: [], ev: null, orders: [], sessions: [], team: [], tab: 'dash', f: {}, open: null, mgr: false };
+  /* Le code d'accès (PIN), le lien privé et le code complet du badge ne sont jamais chargés ici :
+     seuls les responsables peuvent les obtenir, un par un, et chaque consultation est notée au journal. */
+  var COLS = 'id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, approval_requested_by, approval_requested_at, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code_hint, checked_in_at, checked_in_by, revoked_at, revoke_reason, created_at)';
 
   /* ---------- utilitaires ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
@@ -53,12 +56,14 @@
   function stageOf(o) {
     var t = o.ticket_types || {};
     if (o.status === 'rejected') return 'lost';
-    if (o.status === 'paid') return (o.tickets || []).some(function (x) { return x.checked_in_at; }) ? 'present' : 'confirmed';
+    if (o.status === 'paid') return live(o).some(function (x) { return x.checked_in_at; }) ? 'present' : 'confirmed';
     if (t.requires_approval) return 'review';
     if (o.payment_sent_at || o.payment_ref) return 'tocheck';
     if (o.pay_by && new Date(o.pay_by) < Date.now()) return 'lost';
     return 'reserved';
   }
+  function live(o) { return (o.tickets || []).filter(function (k) { return !k.revoked_at; }); }
+  function noProof(o) { return o.amount_htg > 0 && !o.proof_path && !o.payment_ref && !o.payment_sent_at; }
   function stageInfo(k) { return STAGES.filter(function (s) { return s.k === k; })[0]; }
   function answer(o, id) { return (o.answers || {})[id] || ''; }
   function sectors(o) { return answer(o, 'secteur').split(' · ').filter(Boolean); }
@@ -85,7 +90,7 @@
     if (ACCESS.superadmin || (ACCESS.orgs || []).some(function (o) { return o.role === 'owner'; }) || (ACCESS.events || []).some(function (e) { return e.role === 'owner'; })) document.body.classList.add('manager');
     $('#who').replaceChildren(h('span', { class: 'who-mail', text: ME }),
       h('button', { class: 'side-out', type: 'button', onclick: async function () { await sb.auth.signOut(); location.href = ROOT + 'admin/'; } }, [h('span', { text: 'Déconnexion' })]));
-    var ev = await sb.from('events').select('id, title, starts_at, ends_at, venue, slug, organizations(name)').order('starts_at', { ascending: false });
+    var ev = await sb.from('events').select('id, title, starts_at, ends_at, venue, slug, organizations(name, slug)').order('starts_at', { ascending: false });
     S.events = ev.data || [];
     if (!S.events.length) { app.replaceChildren(h('p', { class: 'note', text: 'Aucun événement accessible avec ce compte.' })); return; }
     var want = sessionStorage.getItem('crm-ev');
@@ -98,13 +103,15 @@
   async function load() {
     app.replaceChildren(h('p', { class: 'note', text: 'Chargement des inscriptions…' }));
     var id = S.ev.id;
-    var r = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, access_pin, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code, checked_in_at, checked_in_by)').eq('event_id', id).order('created_at', { ascending: false });
+    var r = await sb.from('orders').select(COLS).eq('event_id', id).order('created_at', { ascending: false });
     if (r.error) { msg(app, r.error.message, 'err'); return; }
     S.orders = r.data || [];
     var ss = await sb.from('event_sessions').select('id, title, slot, room, capacity, starts_at').eq('event_id', id).order('sort');
     S.sessions = ss.data || [];
     var tm = await sb.rpc('crm_team', { p_event: id });
     S.team = (tm.data || []).map(function (x) { return x.email; });
+    var mg = await sb.rpc('can_manage_event', { p_event: id }); S.mgr = !!mg.data;
+    if (!S.mgr && S.tab === 'log') S.tab = 'dash';
     render();
   }
 
@@ -126,7 +133,7 @@
       if (f.who && f.who.indexOf('@') > 0 && o.assigned_to !== f.who) return false;
       if (f.soon && !(st === 'reserved' && o.pay_by && new Date(o.pay_by) - Date.now() < 864e5)) return false;
       if (f.tag && (o.tags || []).indexOf(f.tag) < 0) return false;
-      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, o.payment_ref, o.access_pin].concat(Object.values(o.answers || {})).join(' ').toLowerCase().indexOf(q) < 0) return false;
+      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, o.payment_ref].concat(Object.values(o.answers || {})).join(' ').toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
   }
@@ -143,7 +150,7 @@
     var cities = uniq(S.orders.map(function (o) { return answer(o, 'ville').trim().toLowerCase(); }));
     var groups = uniq(S.orders.map(groupOf));
     var tags = uniq([].concat.apply([], S.orders.map(function (o) { return o.tags || []; })));
-    var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, e-mail, référence, code…', value: f.q || '', 'aria-label': 'Rechercher',
+    var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, e-mail, référence…', value: f.q || '', 'aria-label': 'Rechercher',
       oninput: function (e) { f.q = e.target.value; saveF(); clearTimeout(search._t); search._t = setTimeout(onChange, 250); } });
     var n = filtered().length;
     var active = Object.keys(f).filter(function (k) { return f[k]; }).length;
@@ -152,7 +159,7 @@
         h('label', { class: 'crm-chk' }, [h('input', { type: 'checkbox', checked: !!f.soon, onchange: function (e) { f.soon = e.target.checked; saveF(); onChange(); } }), h('span', { text: 'Délai < 24 h' })]),
         h('span', { class: 'crm-count', text: n + ' personne' + (n > 1 ? 's' : '') }),
         active ? h('button', { class: 'linkbtn dark', type: 'button', text: 'Effacer les filtres', onclick: function () { S.f = {}; saveF(); onChange(); } }) : null,
-        h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Exporter (Excel)', onclick: exportCsv })]),
+        S.mgr ? h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Exporter (Excel)', onclick: exportCsv }) : null]),
       h('div', { class: 'crm-frow crm-sel' }, [
         S.tab !== 'pipe' ? sel('stage', 'Étape', STAGES.map(function (s) { return [s.k, s.short]; })) : null,
         types.length > 1 ? sel('type', 'Inscription', types) : null,
@@ -168,10 +175,11 @@
   }
   function exportCsv() {
     var rows = filtered();
+    sb.rpc('crm_log', { p_event: S.ev.id, p_action: 'export', p_detail: { lignes: rows.length } });
     var qs = []; rows.forEach(function (o) { ((o.ticket_types || {}).questions || []).forEach(function (q) { if (!qs.some(function (x) { return x.id === q.id; })) qs.push(q); }); });
-    var head = ['Nom', 'WhatsApp', 'E-mail', 'Inscription', 'Étape', 'Montant HTG', 'Paiement', 'Référence', 'Code d’accès', 'Ateliers', 'Groupe', 'Suivi par', 'Étiquettes', 'Inscrit le'].concat(qs.map(function (q) { return q.label; }));
+    var head = ['Nom', 'WhatsApp', 'E-mail', 'Inscription', 'Étape', 'Montant HTG', 'Paiement', 'Référence', 'Ateliers', 'Groupe', 'Suivi par', 'Étiquettes', 'Inscrit le'].concat(qs.map(function (q) { return q.label; }));
     var lines = [head].concat(rows.map(function (o) {
-      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', (o.ticket_types || {}).name, stageInfo(stageOf(o)).short, o.amount_htg, o.payment_method || '', o.payment_ref || '', o.access_pin || '',
+      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', (o.ticket_types || {}).name, stageInfo(stageOf(o)).short, o.amount_htg, o.payment_method || '', o.payment_ref || '',
         sessionsOf(o).map(function (s) { return hm(s.starts_at) + ' ' + s.title; }).join(' | '), groupOf(o), o.assigned_to || '', (o.tags || []).join(', '), when(o.created_at)]
         .concat(qs.map(function (q) { return answer(o, q.id); }));
     }));
@@ -184,8 +192,8 @@
   function render() {
     var sel = h('select', { 'aria-label': 'Événement', onchange: function () { S.ev = S.events.filter(function (e) { return e.id === sel.value; })[0]; sessionStorage.setItem('crm-ev', S.ev.id); S.f = {}; saveF(); load(); } },
       S.events.map(function (e) { return h('option', { value: e.id, selected: e.id === S.ev.id, text: e.title }); }));
-    var tabs = [['dash', 'Tableau de bord'], ['pipe', 'Étapes'], ['list', 'Contacts'], ['msg', 'Messages']];
-    var counts = { tocheck: S.orders.filter(function (o) { return stageOf(o) === 'tocheck'; }).length };
+    var tabs = [['dash', 'Tableau de bord'], ['pipe', 'Étapes'], ['list', 'Contacts'], ['msg', 'Messages']].concat(S.mgr ? [['log', 'Journal']] : []);
+    var counts = { tocheck: S.orders.filter(function (o) { return stageOf(o) === 'tocheck' || (o.status === 'pending' && o.approval_requested_by); }).length };
     var bar = h('div', { class: 'tabs crm-tabs', role: 'tablist' }, tabs.map(function (t) {
       return h('button', { type: 'button', role: 'tab', class: 'tab' + (S.tab === t[0] ? ' on' : ''), 'aria-selected': S.tab === t[0] ? 'true' : 'false',
         onclick: function () { S.tab = t[0]; sessionStorage.setItem('crm-tab', t[0]); render(); } },
@@ -193,7 +201,7 @@
     }));
     var body = h('div', { class: 'crm-body' });
     app.replaceChildren(h('div', { class: 'adm-bar crm-top' }, [sel, h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Actualiser', onclick: load })]), bar, body);
-    ({ dash: dashView, pipe: pipeView, list: listView, msg: msgView })[S.tab](body);
+    ({ dash: dashView, pipe: pipeView, list: listView, msg: msgView, log: logView })[S.tab](body);
   }
 
   /* ---------- tableau de bord ---------- */
@@ -279,8 +287,9 @@
     var meta = [];
     if (st === 'reserved' && o.pay_by) { var ms = new Date(o.pay_by) - Date.now(); meta.push(h('span', { class: 'crm-left' + (ms < 864e5 ? ' hot' : ''), text: '⏱ ' + left(ms) })); }
     if (st === 'tocheck') meta.push(h('span', { class: 'crm-ref', text: (o.payment_method || '') + ' · ' + (o.payment_ref || '') }));
+    if (o.status === 'pending' && o.approval_requested_by) meta.push(h('span', { class: 'crm-left hot', text: 'Validation demandée par ' + o.approval_requested_by }));
     var acts = [];
-    if (st === 'tocheck' || st === 'review') acts.push(h('button', { class: 'btn btn-gold sm', type: 'button', text: st === 'review' ? 'Accepter' : 'Paiement reçu ✓', onclick: function (e) { e.stopPropagation(); approve(o, e.target); } }));
+    if (st === 'tocheck' || st === 'review' || (S.mgr && o.status === 'pending' && o.approval_requested_by)) acts.push(h('button', { class: 'btn btn-gold sm', type: 'button', text: st === 'review' ? 'Accepter' : 'Paiement reçu ✓', onclick: function (e) { e.stopPropagation(); approve(o, e.target); } }));
     if (o.proof_path) acts.push(h('button', { class: 'btn btn-ghost-dark sm', type: 'button', text: 'Preuve', onclick: function (e) { e.stopPropagation(); proof(o); } }));
     acts.push(h('a', { class: 'btn btn-wa sm', href: waLink(o, defaultWa(o)), target: '_blank', rel: 'noopener', text: 'WhatsApp', onclick: function (e) { e.stopPropagation(); } }));
     return h('article', { class: 'crm-card', tabindex: '0', role: 'button', 'aria-label': 'Ouvrir la fiche de ' + o.buyer_name,
@@ -294,18 +303,52 @@
   }
   function defaultWa(o) {
     var st = stageOf(o), f = first(o.buyer_name), ev = S.ev.title;
-    if (st === 'reserved') return 'Bonjour ' + f + ', votre place au ' + ev + ' vous attend. Pour finaliser votre inscription, il ne reste qu’à confirmer votre participation' + (o.pay_by ? ' avant le ' + when(o.pay_by) : '') + ' : ' + espaceUrl(o);
+    if (st === 'reserved') return 'Bonjour ' + f + ', votre place au ' + ev + ' vous attend. Pour finaliser votre inscription, il ne reste qu’à confirmer votre participation' + (o.pay_by ? ' avant le ' + when(o.pay_by) : '') + ', depuis votre espace réservation : ' + accessUrl() + ' (avec votre numéro WhatsApp et votre code personnel à 6 chiffres).';
     if (st === 'tocheck') return 'Bonjour ' + f + ', nous avons bien reçu votre paiement pour le ' + ev + '. L’équipe le vérifie, vous recevrez votre badge très vite.';
-    if (st === 'confirmed' || st === 'present') return 'Bonjour ' + f + ', voici votre badge pour le ' + ev + ' : ' + badgeUrl(o);
+    if (st === 'confirmed' || st === 'present') return 'Bonjour ' + f + ', votre participation au ' + ev + ' est confirmée ✅ Votre badge vous attend dans votre espace réservation : ' + accessUrl() + ' (avec votre numéro WhatsApp et votre code personnel à 6 chiffres). Ne le partagez avec personne.';
     return 'Bonjour ' + f + ',\n';
   }
-  function espaceUrl(o) { return url('billetterie/commande/?t=' + o.public_token); }
-  function badgeUrl(o) { var t = (o.tickets || [])[0]; return t ? url('billet/?c=' + t.code) : espaceUrl(o); }
+  /* Lien public de l'espace réservation : la personne s'y connecte avec son numéro et son code personnel */
+  function accessUrl() { var g = S.ev.organizations || {}; return url('billetterie/commande/' + (g.slug ? '?o=' + g.slug : '')); }
+  /* Ouvre un onglet tout de suite (sinon le navigateur le bloque après l'attente), puis y charge l'adresse */
+  function openLater() { var w = window.open('', '_blank'); if (w) w.opener = null; return function (u) { if (!u) { if (w) w.close(); return; } if (w) w.location.href = u; else location.href = u; }; }
+  async function secrets(o, why) {
+    var r = await sb.rpc('order_secrets', { p_order: o.id, p_why: why });
+    if (r.error) { alert(r.error.message); return null; }
+    return r.data;
+  }
+  async function viewPrivate(o) {
+    var go = openLater(), d = await secrets(o, o.status === 'paid' ? 'badge' : 'espace');
+    if (!d) return go(null);
+    go(o.status === 'paid' && d.tickets.length ? url('billet/?c=' + d.tickets[0]) : url('billetterie/commande/?t=' + d.token));
+  }
+  async function resendAccess(o, channel, st) {
+    var q = channel === 'email'
+      ? 'Envoyer un nouveau code d’accès à ' + o.buyer_email + ' ?\nL’ancien code et les anciens liens ne fonctionneront plus.'
+      : 'Créer un nouveau code d’accès et l’envoyer par WhatsApp à ' + o.buyer_phone + ' ?\nL’ancien code ne fonctionnera plus. Vérifiez d’abord que vous parlez bien à la personne inscrite.';
+    if (!confirm(q)) return;
+    var go = channel === 'whatsapp' ? openLater() : null;
+    var r = await sb.rpc('crm_resend_access', { p_order: o.id, p_channel: channel });
+    if (r.error) { if (go) go(null); return msg(st, r.error.message, 'err'); }
+    if (channel === 'email') return msg(st, 'Nouveau code envoyé par courriel. Personne dans l’équipe ne le voit.', 'ok');
+    go(waLink(o, 'Bonjour ' + first(o.buyer_name) + ', voici votre nouveau code d’accès personnel pour le ' + S.ev.title + ' : ' + r.data.pin
+      + '\nVotre espace réservation : ' + accessUrl() + ' (avec votre numéro WhatsApp et ce code).\nCe code est personnel : ne le communiquez à personne.'));
+    msg(st, 'Nouveau code créé. L’ancien ne fonctionne plus.', 'ok');
+  }
+  async function revoke(o, st) {
+    var why = prompt('Annuler le badge de ' + o.buyer_name + ' et en créer un nouveau.\nL’ancien QR code sera refusé à l’entrée.\n\nMotif (obligatoire, noté au journal) :', 'Badge partagé ou publié');
+    if (why === null) return;
+    var r = await sb.rpc('revoke_ticket', { p_order: o.id, p_reason: why });
+    if (r.error) return msg(st, r.error.message, 'err');
+    await reloadOne(o.id);
+    alert('Badge annulé et remplacé.' + (r.data.emailed ? ' Le nouveau badge a été envoyé par courriel.' : ' La personne n’a pas d’e-mail : prévenez-la sur WhatsApp, son nouveau badge est dans son espace réservation.'));
+  }
   function waLink(o, text) { return 'https://wa.me/' + waNum(o.buyer_phone) + '?text=' + encodeURIComponent(text); }
   async function approve(o, btn) {
     if (btn) btn.disabled = true;
     var r = await sb.rpc('approve_order', { p_order: o.id });
     if (r.error) { alert(r.error.message); if (btn) btn.disabled = false; return; }
+    if (r.data && r.data.pending) alert('Aucune preuve de paiement pour cette personne : la demande de validation est envoyée à un responsable.');
     await reloadOne(o.id);
   }
   async function reject(o) {
@@ -320,7 +363,7 @@
     if (s.data) window.open(s.data.signedUrl, '_blank', 'noopener');
   }
   async function reloadOne(id) {
-    var r = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, access_pin, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code, checked_in_at, checked_in_by)').eq('id', id).single();
+    var r = await sb.from('orders').select(COLS).eq('id', id).single();
     if (r.data) S.orders = S.orders.map(function (o) { return o.id === id ? r.data : o; });
     render(); if (S.open === id) openFiche(id);
   }
@@ -359,17 +402,19 @@
     var res = await Promise.all([
       sb.from('order_notes').select('id, body, author, created_at').eq('order_id', id).order('created_at', { ascending: false }),
       sb.from('message_sends').select('sent_at, sent_by, messages(title, channel)').eq('order_id', id),
-      sb.from('email_outbox').select('kind, sent_at, created_at, error, messages(title)').eq('order_id', id)
+      sb.from('email_outbox').select('kind, sent_at, created_at, error, messages(title)').eq('order_id', id),
+      S.mgr ? sb.from('audit_log').select('actor, action, detail, flagged, at').eq('order_id', id) : Promise.resolve({ data: [] })
     ]);
-    var notes = res[0].data || [], sends = res[1].data || [], mails = res[2].data || [];
+    var notes = res[0].data || [], sends = res[1].data || [], mails = res[2].data || [], logs = res[3].data || [];
     var st = stageInfo(stageOf(o)), t = o.ticket_types || {};
     // chronologie
     var KIND = { reserved: 'Courriel « place réservée »', received: 'Courriel « inscription enregistrée »', payment_sent: 'Courriel « paiement reçu »', application: 'Courriel « candidature reçue »',
-      confirmed: 'Courriel « badge prêt »', rejected: 'Courriel « réservation expirée / refusée »', reminder: 'Courriel de relance', broadcast: 'Courriel groupé' };
+      confirmed: 'Courriel « badge prêt »', rejected: 'Courriel « réservation expirée / refusée »', reminder: 'Courriel de relance', broadcast: 'Courriel groupé', access: 'Courriel « nouvel accès »' };
     var ev = [{ at: o.created_at, t: 'Réservation créée', i: '●' }];
     if (o.payment_sent_at) ev.push({ at: o.payment_sent_at, t: 'Paiement indiqué : ' + (o.payment_method || '') + ' · ' + (o.payment_ref || ''), i: '💳' });
     if (o.reviewed_at) ev.push({ at: o.reviewed_at, t: (o.status === 'paid' ? 'Validé' : 'Refusé') + ' par ' + (o.reviewed_by || '—') + (o.reject_reason ? ' — ' + o.reject_reason : ''), i: o.status === 'paid' ? '✓' : '✕' });
     (o.tickets || []).forEach(function (k) { if (k.checked_in_at) ev.push({ at: k.checked_in_at, t: 'Entrée scannée (' + (k.checked_in_by || '') + ')', i: '🎟' }); });
+    logs.filter(function (l) { return ['checkin', 'approve', 'reject', 'assign'].indexOf(l.action) < 0 || l.flagged; }).forEach(function (l) { ev.push({ at: l.at, t: logText(l), i: l.flagged ? '⚠' : '🔒', bad: l.flagged }); });
     mails.forEach(function (m) { ev.push({ at: m.sent_at || m.created_at, t: (KIND[m.kind] || m.kind) + (m.messages ? ' : ' + m.messages.title : '') + (m.sent_at ? '' : m.error ? ' — échec' : ' — en file'), i: '✉' }); });
     sends.forEach(function (s) { ev.push({ at: s.sent_at, t: 'WhatsApp : ' + (s.messages ? s.messages.title : 'message') + ' (par ' + s.sent_by + ')', i: '💬' }); });
     notes.forEach(function (n) { ev.push({ at: n.created_at, t: 'Note de ' + n.author + ' : ' + n.body, i: '📝' }); });
@@ -394,12 +439,23 @@
     var qs = t.questions || [];
     var acts = [h('a', { class: 'btn btn-wa', href: waLink(o, defaultWa(o)), target: '_blank', rel: 'noopener', text: 'WhatsApp' })];
     if (o.buyer_email) acts.push(h('a', { class: 'btn btn-ghost-dark', href: 'mailto:' + o.buyer_email, text: 'E-mail' }));
-    acts.push(h('a', { class: 'btn btn-ghost-dark', href: o.status === 'paid' ? badgeUrl(o) : espaceUrl(o), target: '_blank', rel: 'noopener', text: o.status === 'paid' ? 'Voir le badge' : 'Voir son espace' }));
+    var ast = h('div', { 'aria-live': 'polite' });
+    if (S.mgr) acts.push(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: o.status === 'paid' ? 'Voir le badge' : 'Voir son espace', onclick: function () { viewPrivate(o); } }));
     if (o.status === 'pending') {
-      acts.unshift(h('button', { class: 'btn btn-gold', type: 'button', text: t.requires_approval ? 'Accepter ✓' : 'Paiement reçu ✓', onclick: function (e) { approve(o, e.target); } }));
+      var ask = !S.mgr && noProof(o);
+      acts.unshift(h('button', { class: 'btn btn-gold', type: 'button', disabled: ask && o.approval_requested_by ? true : null,
+        text: t.requires_approval ? 'Accepter ✓' : ask ? (o.approval_requested_by ? 'Validation demandée' : 'Demander la validation') : 'Paiement reçu ✓', onclick: function (e) { approve(o, e.target); } }));
       acts.push(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Refuser', onclick: function () { reject(o); } }));
     }
     if (o.proof_path) acts.push(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Voir la preuve', onclick: function () { proof(o); } }));
+    var sec = [];
+    if (o.buyer_email && o.status !== 'rejected') sec.push(h('button', { class: 'btn btn-ghost-dark sm', type: 'button', text: 'Nouveau code par e-mail', onclick: function () { resendAccess(o, 'email', ast); } }));
+    if (S.mgr && o.status !== 'rejected') sec.push(h('button', { class: 'btn btn-ghost-dark sm', type: 'button', text: 'Nouveau code par WhatsApp', onclick: function () { resendAccess(o, 'whatsapp', ast); } }));
+    if (S.mgr && o.status === 'paid') sec.push(h('button', { class: 'btn btn-danger sm', type: 'button', text: 'Annuler le badge', onclick: function () { revoke(o, ast); } }));
+    var secBox = h('div', { class: 'crm-sec crm-secure' }, [h('h3', { text: 'Accès et badge' }),
+      h('p', { class: 'note', text: S.mgr ? 'Le code d’accès et le badge sont personnels. Chaque consultation ou changement est noté au journal.'
+        : 'Le code d’accès et le badge sont personnels : ils ne sont visibles que par la personne. Si elle a perdu son code, envoyez-lui un nouveau code par e-mail' + (o.buyer_email ? '' : ' (pas d’adresse ici : demandez à un responsable)') + '.' }),
+      sec.length ? h('div', { class: 'actions' }, sec) : null, ast]);
     var ss = sessionsOf(o), g = groupOf(o);
     panel.replaceChildren.apply(panel, [
       h('div', { class: 'crm-dh' }, [h('div', null, [h('h2', { text: o.buyer_name }), h('span', { class: 'crm-pill', style: '--c:' + st.color, text: st.label })]),
@@ -407,17 +463,19 @@
       h('div', { class: 'actions crm-dacts' }, acts),
       h('dl', { class: 'crm-dl' }, [
         ['WhatsApp', o.buyer_phone], ['E-mail', o.buyer_email || '—'], ['Inscription', t.name + (o.amount_htg ? ' · ' + nf(o.amount_htg) + ' HTG' : '')],
-        ['Code d’accès', o.access_pin || '—'], ['Inscrit le', when(o.created_at)],
+        ['Code d’accès', '•••••• (personnel)'], ['Inscrit le', when(o.created_at)],
         o.pay_by && o.status === 'pending' && !o.payment_sent_at ? ['Délai de paiement', when(o.pay_by) + ' (' + left(new Date(o.pay_by) - Date.now()) + ')'] : null,
         o.payment_ref ? ['Paiement', (o.payment_method || '') + ' · ' + o.payment_ref] : null,
-        (o.tickets || []).length ? ['Badge', o.tickets.map(function (k) { return k.code + (k.checked_in_at ? ' (présent)' : ''); }).join(', ')] : null,
+        (o.tickets || []).length ? ['Badge', o.tickets.map(function (k) { return k.code_hint + (k.revoked_at ? ' (annulé)' : k.checked_in_at ? ' (présent)' : ''); }).join(', ')] : null,
+        o.status === 'pending' && o.approval_requested_by ? ['Validation demandée', 'par ' + o.approval_requested_by + ', ' + when(o.approval_requested_at)] : null,
         ['Contact BiZ', o.consent_biz ? 'Accepte d’être recontacté' : 'Non']
       ].filter(Boolean).map(function (r) { return h('div', null, [h('dt', { text: r[0] }), h('dd', { text: r[1] })]); })),
       h('div', { class: 'crm-row2' }, [h('label', null, ['Suivi par', assign]), h('label', null, ['Étiquettes (séparées par des virgules)', tagIn])]),
+      secBox,
       ss.length ? h('div', { class: 'crm-sec' }, [h('h3', { text: 'Ateliers et créneaux' + (g ? ' · ' + g : '') }), h('ul', null, ss.map(function (s) { return h('li', { text: hm(s.starts_at) + ' · ' + s.title + (s.room ? ' · ' + s.room : '') }); }))]) : null,
       qs.length ? h('div', { class: 'crm-sec' }, [h('h3', { text: 'Réponses au formulaire' }), h('dl', { class: 'crm-dl' }, qs.filter(function (q) { return answer(o, q.id); }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: answer(o, q.id) })]); }))]) : null,
       h('div', { class: 'crm-sec' }, [h('h3', { text: 'Notes de l’équipe' }), nf2, nst]),
-      h('div', { class: 'crm-sec' }, [h('h3', { text: 'Historique' }), h('ol', { class: 'crm-tl' }, ev.map(function (x) { return h('li', null, [h('span', { class: 'crm-tli', 'aria-hidden': 'true', text: x.i }), h('div', null, [h('b', { text: x.t }), h('small', { text: when(x.at) })])]); }))])
+      h('div', { class: 'crm-sec' }, [h('h3', { text: 'Historique' }), h('ol', { class: 'crm-tl' }, ev.map(function (x) { return h('li', { class: x.bad ? 'bad' : null }, [h('span', { class: 'crm-tli', 'aria-hidden': 'true', text: x.i }), h('div', null, [h('b', { text: x.t }), h('small', { text: when(x.at) })])]); }))])
     ].filter(Boolean));
   }
   function escClose(e) { if (e.key === 'Escape') closeFiche(); }
@@ -435,7 +493,7 @@
   function fill(body, o) {
     var e = S.ev, f = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: TZ });
     var map = { prenom: first(o.buyer_name), nom: o.buyer_name, evenement: e.title, date: f.format(new Date(e.starts_at)) + (e.ends_at && day(e.ends_at) !== day(e.starts_at) ? ' – ' + f.format(new Date(e.ends_at)) : ''),
-      lieu: e.venue || '', lien: o.status === 'paid' ? badgeUrl(o) : espaceUrl(o), delai: o.pay_by ? when(o.pay_by) : '', organisateur: (e.organizations && e.organizations.name) || '' };
+      lieu: e.venue || '', lien: accessUrl(), delai: o.pay_by ? when(o.pay_by) : '', organisateur: (e.organizations && e.organizations.name) || '' };
     return body.replace(/\{(prenom|nom|evenement|date|lieu|lien|delai|organisateur)\}/g, function (_, k) { return map[k]; });
   }
   async function msgView(body) {
@@ -465,7 +523,7 @@
     var go = h('button', { class: 'btn btn-gold', type: 'submit', text: 'Préparer l’envoi' });
     var form = h('form', { class: 'panel msg-form' }, [h('h2', { text: 'Nouveau message groupé' }), chanBox,
       h('div', { class: 'row' }, [h('label', null, ['Modèle', tpl]), h('label', null, ['Titre (sujet du courriel)', title])]),
-      h('label', null, ['Message', text]), h('p', { class: 'note', text: 'Remplacés pour chaque personne : ' + VARS + '. {lien} = son badge, ou son espace réservation s’il n’est pas encore confirmé.' }),
+      h('label', null, ['Message', text]), h('p', { class: 'note', text: 'Remplacés pour chaque personne : ' + VARS + '. {lien} = le lien de l’espace réservation : chaque personne s’y connecte avec son numéro et son code personnel (badge, paiement, ateliers).' }),
       count, pv, go, st]);
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -496,6 +554,47 @@
     body.replaceChildren(fb, form, histBox);
   }
   function matches(o, f) { var keep = S.f; S.f = f; var ok = filtered().indexOf(o) >= 0; S.f = keep; return ok; }
+
+  /* ---------- journal d'activité (responsables) ---------- */
+  var ACT = { approve: 'Paiement / inscription validé', approval_request: 'Validation demandée (sans preuve)', reject: 'Inscription refusée',
+    checkin: 'Entrée scannée', scan_repeat: 'Badge scanné une 2e fois', scan_revoked: 'Badge annulé présenté à l’entrée',
+    secrets_view: 'Badge ou espace consulté', access_resend: 'Nouveau code d’accès', ticket_revoke: 'Badge annulé et remplacé',
+    assign: 'Dossier attribué', export: 'Liste exportée' };
+  function logText(l) {
+    var d = l.detail || {}, x = ACT[l.action] || l.action;
+    if (d.nom) x += ' — ' + d.nom;
+    if (l.action === 'approve' && d.sans_preuve) x += ' · SANS PREUVE' + (d.demande_par ? ' (demandé par ' + d.demande_par + ')' : '');
+    if (d.motif) x += ' · motif : ' + d.motif;
+    if (d.canal) x += ' · ' + (d.canal === 'email' ? 'par e-mail' : 'par WhatsApp');
+    if (d.a) x += ' → ' + d.a;
+    if (d.pour) x += ' (' + d.pour + ')';
+    if (d.lignes != null) x += ' · ' + d.lignes + ' ligne(s)';
+    return x + ' · par ' + l.actor;
+  }
+  async function logView(body) {
+    body.replaceChildren(h('p', { class: 'note', text: 'Chargement du journal…' }));
+    var r = await sb.from('audit_log').select('actor, action, detail, flagged, at, order_id').eq('event_id', S.ev.id).order('at', { ascending: false }).limit(500);
+    if (r.error) return msg(body, r.error.message, 'err');
+    var only = sessionStorage.getItem('crm-log-bad') === '1', q = '';
+    var list = h('ol', { class: 'crm-tl crm-log' });
+    function draw() {
+      var rows = (r.data || []).filter(function (l) { return (!only || l.flagged) && (!q || logText(l).toLowerCase().indexOf(q) >= 0); });
+      list.replaceChildren.apply(list, rows.length ? rows.map(function (l) {
+        return h('li', { class: l.flagged ? 'bad' : null, tabindex: l.order_id ? '0' : null, onclick: l.order_id ? function () { openFiche(l.order_id); } : null },
+          [h('span', { class: 'crm-tli', 'aria-hidden': 'true', text: l.flagged ? '⚠' : '•' }), h('div', null, [h('b', { text: logText(l) }), h('small', { text: when(l.at) })])]);
+      }) : [h('li', null, [h('div', null, [h('b', { text: only ? 'Aucune alerte.' : 'Rien pour l’instant.' })])])]);
+    }
+    var bad = (r.data || []).filter(function (l) { return l.flagged; }).length;
+    body.replaceChildren(h('div', { class: 'panel' }, [
+      h('h2', { text: 'Journal d’activité' }),
+      h('p', { class: 'note', text: 'Qui a fait quoi, et quand. Personne ne peut modifier ni effacer ce journal. En rouge : à vérifier (validation sans preuve, badge scanné deux fois, badge annulé présenté à l’entrée).' }),
+      h('div', { class: 'crm-frow' }, [
+        h('input', { type: 'search', placeholder: 'Nom, membre de l’équipe, action…', 'aria-label': 'Rechercher dans le journal', oninput: function (e) { q = e.target.value.toLowerCase().trim(); draw(); } }),
+        h('label', { class: 'crm-chk' }, [h('input', { type: 'checkbox', checked: only, onchange: function (e) { only = e.target.checked; try { sessionStorage.setItem('crm-log-bad', only ? '1' : ''); } catch (_) {} draw(); } }), h('span', { text: 'Alertes seulement (' + bad + ')' })])
+      ]),
+      list]));
+    draw();
+  }
 
   /* Envoi WhatsApp en série : une personne à la fois, le message déjà rempli, un clic pour ouvrir WhatsApp puis passer à la suivante */
   function series(m, people) {

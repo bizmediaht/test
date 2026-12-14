@@ -91,6 +91,14 @@ export function compose(kind, p, site) {
       lines: body.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => esc(l)),
       cta: [hasTicket ? 'Ouvrir mon badge' : 'Mon espace réservation', hasTicket ? ticketUrl : orderUrl], showPlan: false };
   }
+  else if (kind === 'access') {
+    const hasTicket = p.tickets && p.tickets.length && p.status === 'paid';
+    c = { subject: 'Votre accès personnel — ' + short, title: 'Votre nouvel accès personnel', emoji: '',
+      lines: [hi, 'Pour votre sécurité, l’équipe du <b>' + esc(ev.title) + '</b> a renouvelé votre accès personnel.'
+        + (hasTicket ? ' Votre badge a aussi été renouvelé : utilisez uniquement celui ci-dessous, l’ancien ne fonctionne plus.' : ''),
+        'Votre ancien code et vos anciens liens ne fonctionnent plus. Ce code est personnel : ne le communiquez à personne, pas même à un membre de l’équipe.'],
+      cta: [hasTicket ? 'Ouvrir mon badge' : 'Mon espace réservation', hasTicket ? ticketUrl : orderUrl], showPlan: false };
+  }
   else if (kind === 'rejected') {
     const late = /délai/i.test(p.reviewed_by || '');
     c = {
@@ -153,7 +161,7 @@ export function render(kind, p, site) {
       + '</td></tr></table>' : '')
     + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr><td style="background:' + esc(acc) + ';border-radius:10px">'
     + '<a href="' + esc(c.cta[1]) + '" style="display:inline-block;padding:14px 26px;color:' + onAcc + ';font-size:15px;font-weight:700;text-decoration:none;' + font + '">' + esc(c.cta[0]) + '</a></td></tr></table>'
-    + (p.pin && ['reserved', 'payment_sent', 'confirmed', 'received', 'reminder'].indexOf(kind) >= 0
+    + (p.pin && ['reserved', 'payment_sent', 'confirmed', 'received', 'reminder', 'access'].indexOf(kind) >= 0
       ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f1f5f9;border-radius:12px"><tr><td style="padding:14px 18px;' + font + '">'
         + '<p style="margin:0;color:#64748b;font-size:12px;letter-spacing:1px;text-transform:uppercase">Votre espace réservation</p>'
         + '<p style="margin:4px 0;color:#0f172a;font-size:24px;font-weight:700;letter-spacing:4px">' + esc(String(p.pin).replace(/(\d{3})(\d{3})/, '$1 $2')) + '</p>'

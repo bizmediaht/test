@@ -130,17 +130,18 @@
       var d = r.data || {};
       if (d.stats) count.textContent = d.stats.checked + ' / ' + d.stats.total;
       if (d.result === 'no_access') { store(KEY, null); try { if (cam) await cam.stop(); } catch (_) {} return codeView('Votre accès a été retiré ou a expiré.'); }
-      if (d.result === 'ok') show('ok', 'ENTRÉE VALIDÉE', d.holder + ' · ' + d.type);
+      if (d.result === 'ok') show('ok', 'ENTRÉE VALIDÉE', d.holder + ' · ' + d.type, 'Pièce d’identité : le nom doit être « ' + d.holder + ' »');
+      else if (d.result === 'revoked') show('bad', 'BADGE ANNULÉ', d.holder + ' — ce badge a été remplacé. La personne doit ouvrir son nouveau badge dans son espace réservation.');
       else if (d.result === 'already') show('warn', 'DÉJÀ UTILISÉ', d.holder + ' · ' + d.type + ' — scanné ' + time(d.checked_in_at) + (d.by ? ' (' + d.by.replace(/^scan : /, '') + ')' : ''));
       else if (d.result === 'other_event') show('bad', 'AUTRE ÉVÉNEMENT', 'Ce billet n’est pas pour cet événement.');
       else show('bad', 'BILLET INVALIDE', t);
     }
-    function show(kind, title, detail) {
+    function show(kind, title, detail, id) {
       res.className = 'sc-res ' + kind;
-      res.replaceChildren(h('b', { text: title }), h('span', { text: detail }));
+      res.replaceChildren(h('b', { text: title }), h('span', { text: detail }), id ? h('span', { class: 'sc-id', text: '🪪 ' + id }) : '');
       beep(kind === 'ok');
       clearTimeout(reset);
-      reset = setTimeout(function () { res.className = 'sc-res idle'; res.replaceChildren(h('b', { text: 'Prêt à scanner' }), h('span', { text: 'Placez le QR code du billet dans le cadre.' })); }, kind === 'ok' ? 2200 : 4000);
+      reset = setTimeout(function () { res.className = 'sc-res idle'; res.replaceChildren(h('b', { text: 'Prêt à scanner' }), h('span', { text: 'Placez le QR code du billet dans le cadre.' })); }, kind === 'ok' ? 3500 : 5000);
     }
     if (window.Html5Qrcode) {
       cam = new window.Html5Qrcode('reader', { verbose: false });

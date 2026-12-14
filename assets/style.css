@@ -905,3 +905,14 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .crm-series-in{gap:12px}
 .crm-pre{white-space:pre-wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px;font-family:inherit;font-size:14px;line-height:1.5;margin:0}
 @media (max-width:900px){.crm-two{grid-template-columns:1fr}.crm-dl,.crm-row2{grid-template-columns:1fr}.crm-fun{grid-template-columns:1fr auto}.crm-fun .crm-bar{grid-column:1/-1;grid-row:2}}
+/* Protection des badges : actions sensibles, alertes du journal */
+.btn-danger{background:#fff;color:#b91c1c;border:1.5px solid #fca5a5}
+.btn-danger:hover{background:#fef2f2}
+.crm-secure{background:#f8fafc;border-radius:12px;padding:12px 14px;border-top:0}
+.crm-secure .note{margin:0}
+.crm-tl li.bad b{color:#b91c1c}
+.crm-tl li.bad .crm-tli{background:#fee2e2}
+.crm-log li[tabindex]{cursor:pointer;border-radius:10px;padding:4px}
+.crm-log li[tabindex]:hover{background:#f1f5f9}
+.crm-log{margin-top:14px}
+.scan-res .scan-id{display:block;margin-top:6px;font-weight:700}

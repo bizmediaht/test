@@ -34,3 +34,4 @@ body{margin:0;min-height:100vh;min-height:100svh;background:#0B1120;color:#F1F5F
 .sc-manual input{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid #334155;background:#0B1120;color:#fff;text-transform:uppercase}
 .sc-manual input:focus{outline:none;border-color:#F5B841}
 .sc-link{background:none;border:none;color:#94A3B8;font:inherit;font-size:14px;text-decoration:underline;align-self:center;padding:10px;cursor:pointer;margin-top:auto}
+.sc-res .sc-id{margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.22);font-size:15px}

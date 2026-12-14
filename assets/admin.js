@@ -61,9 +61,8 @@
     var intro = isReview(o) ? 'votre candidature est acceptée ✅\nVoici votre badge pour '
       : o.amount_htg === 0 ? 'votre inscription est confirmée ✅\nVoici ' + what + ' pour '
       : 'votre paiement est confirmé ✅\nVoici ' + what + ' pour ';
-    return 'Bonjour ' + o.buyer_name + ', ' + intro + o.events.title + ' (' + whenEvent(o.events) + ') :\n' +
-      codes.map(function (c) { return url('billet/?c=' + c); }).join('\n') +
-      '\nPrésentez le QR code à l’entrée. — BiZ Insider';
+    return 'Bonjour ' + o.buyer_name + ', ' + intro + o.events.title + ' (' + whenEvent(o.events) + ') dans votre espace réservation :\n' + personalLink() +
+      '\nConnectez-vous avec votre numéro WhatsApp et votre code personnel à 6 chiffres, puis présentez le QR code à l’entrée. Ne le partagez avec personne. — BiZ Insider';
   }
   var app = $('#app');
   var ACCESS = null;
@@ -124,7 +123,7 @@
   var state = { event: null, status: 'pending' };
   async function dashboard() {
     if (!(await requireAdmin())) return;
-    var evq = sb.from('events').select('id, title, starts_at, ends_at, venue, slug, org_id, organizations(name)').order('starts_at', { ascending: false });
+    var evq = sb.from('events').select('id, title, starts_at, ends_at, venue, slug, org_id, organizations(name, slug)').order('starts_at', { ascending: false });
     if (!ACCESS.superadmin) {
       /* Événements de ses organisations, et événements partagés avec la personne */
       var ors = [];
@@ -149,8 +148,8 @@
     async function render() {
       tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-s') === state.status)); });
       list.replaceChildren(h('p', { class: 'note', text: 'Chargement…' }));
-      var all = await sb.from('orders').select('id, public_token, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, pay_by, access_pin, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
-      var tk = await sb.from('tickets').select('order_id, code, checked_in_at').eq('event_id', state.event);
+      var all = await sb.from('orders').select('id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, consent_biz, answers, payment_method, payment_ref, proof_path, pay_by, payment_sent_at, approval_requested_by, reject_reason, created_at, ticket_type_id, ticket_types(name, questions, requires_approval), events(title, starts_at, ends_at, questions)').eq('event_id', state.event).order('created_at', { ascending: false });
+      var tk = await sb.from('tickets').select('order_id, code_hint, checked_in_at, revoked_at').eq('event_id', state.event).is('revoked_at', null);
       if (all.error) { list.replaceChildren(h('p', { class: 'note err', text: all.error.message })); return; }
       var byOrder = {}; (tk.data || []).forEach(function (t) { (byOrder[t.order_id] = byOrder[t.order_id] || []).push(t); });
       var paid = all.data.filter(function (o) { return o.status === 'paid'; });
@@ -190,14 +189,16 @@
   ];
   var VARS = '{prenom} {nom} {evenement} {date} {lieu} {lien} {delai} {organisateur}';
   function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
-  function personalLink(o, c) {
-    var tk = c.byOrder[o.id] || [];
-    return tk.length ? url('billet/?c=' + tk[0].code) : url('billetterie/commande/?t=' + o.public_token);
+  /* Lien public de l'espace réservation : la personne s'y connecte avec son numéro et son code personnel.
+     Le code d'accès et le code complet du badge ne sont jamais montrés à l'équipe. */
+  function personalLink() {
+    var c = cacheRef(), g = c && c.event && c.event.organizations;
+    return url('billetterie/commande/' + (g && g.slug ? '?o=' + g.slug : ''));
   }
   function fillMessage(body, o, c) {
     var ev = c.event || {};
     var map = { prenom: firstName(o.buyer_name), nom: o.buyer_name, evenement: ev.title || '', date: ev.starts_at ? whenEvent(ev) : '',
-      lieu: ev.venue || '', lien: personalLink(o, c), delai: o.pay_by ? when(o.pay_by) : '', organisateur: (ev.organizations && ev.organizations.name) || 'BiZ Insider' };
+      lieu: ev.venue || '', lien: personalLink(), delai: o.pay_by ? when(o.pay_by) : '', organisateur: (ev.organizations && ev.organizations.name) || 'BiZ Insider' };
     return body.replace(/\{(prenom|nom|evenement|date|lieu|lien|delai|organisateur)\}/g, function (_, k) { return map[k]; });
   }
   function audienceOf(c, a) {
@@ -332,12 +333,12 @@
     slot.replaceChildren(h('section', { class: 'panel person' }, [
       h('div', { class: 'adm-bar' }, [h('h2', { text: o.buyer_name }), h('button', { class: 'linkbtn dark', type: 'button', text: 'Fermer', onclick: function () { slot.replaceChildren(); } })]),
       h('p', { class: 'note', text: o.buyer_phone + (o.buyer_email ? ' · ' + o.buyer_email : '') + ' · ' + o.quantity + ' × ' + o.ticket_types.name + ' · inscrit le ' + when(o.created_at) }),
-      o.access_pin ? h('p', { class: 'note', text: 'Code d’accès à son espace réservation : ' + o.access_pin + ' (à donner à la personne après avoir vérifié son numéro)' }) : null,
+      h('p', { class: 'note', text: 'Code d’accès et badge : personnels, visibles seulement par la personne. Code perdu ? Envoyez-en un nouveau depuis sa fiche dans le CRM.' }),
       h('div', { class: 'actions' }, [h('a', { class: 'btn btn-wa', href: waTo(o.buyer_phone, 'Bonjour ' + firstName(o.buyer_name) + ',\n'), target: '_blank', rel: 'noopener', text: 'Écrire sur WhatsApp' }),
-        h('a', { class: 'btn btn-ghost-dark', href: personalLink(o, c), target: '_blank', rel: 'noopener', text: tk.length ? 'Voir son billet' : 'Voir son suivi' })]),
+        h('a', { class: 'btn btn-ghost-dark', href: url('admin/crm/'), text: 'Ouvrir dans le CRM' })]),
       qs.length ? h('dl', { class: 'oc-answers' }, qs.filter(function (q) { return (o.answers || {})[q.id]; }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,
       mine.length ? h('p', { class: 'note', text: 'Ateliers : ' + mine.map(function (x) { return 'session ' + x.slot + ' · ' + x.title + (x.room ? ' (' + x.room + ')' : ''); }).join(' — ') }) : null,
-      h('p', { class: 'note', text: tk.length ? 'Billet(s) : ' + tk.map(function (t) { return t.code + (t.checked_in_at ? ' (présent ✓)' : ''); }).join(', ') : 'Pas encore de billet.' }),
+      h('p', { class: 'note', text: tk.length ? 'Billet(s) : ' + tk.map(function (t) { return t.code_hint + (t.checked_in_at ? ' (présent ✓)' : ''); }).join(', ') : 'Pas encore de billet.' }),
       h('h3', { text: 'Messages reçus' }),
       (sends.data || []).length ? h('ul', { class: 'ed-members' }, sends.data.map(function (x) { return h('li', { text: (x.messages ? x.messages.title : 'Message') + ' — ' + when(x.sent_at) + ' par ' + x.sent_by }); })) : h('p', { class: 'note', text: 'Aucun message groupé envoyé.' }),
       h('h3', { text: 'Notes de suivi' }),
@@ -421,8 +422,11 @@
     }));
   }
 
-  function exportCsv() {
+  async function exportCsv() {
     var c = cacheRef(); if (!c) return;
+    var mg = await sb.rpc('can_manage_event', { p_event: state.event });
+    if (!mg.data) { alert('L’export de la liste est réservé aux responsables de l’événement.'); return; }
+    sb.rpc('crm_log', { p_event: state.event, p_action: 'export', p_detail: { lignes: c.orders.length } });
     var qs = c.questions;
     var head = ['Nom', 'Téléphone', 'E-mail', 'Billet', 'Quantité', 'Montant HTG', 'Statut', 'Paiement', 'Référence', 'Date'].concat(qs.map(function (q) { return q.label; }), ['Présent', 'Accepte contact BiZ']);
     var lines = [head].concat(c.orders.map(function (o) {
@@ -454,7 +458,8 @@
         h('span', { class: 'oc-meta', text: o.buyer_phone + ' · ' + when(o.created_at) }),
         qs.length ? h('dl', { class: 'oc-answers' }, qs.map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,
         o.reject_reason ? h('span', { class: 'oc-meta', text: 'Motif : ' + o.reject_reason }) : null,
-        tickets.length ? h('span', { class: 'oc-meta', text: 'Billets : ' + tickets.map(function (t) { return t.code + (t.checked_in_at ? ' ✓' : ''); }).join(', ') }) : null
+        tickets.length ? h('span', { class: 'oc-meta', text: 'Billets : ' + tickets.map(function (t) { return t.code_hint + (t.checked_in_at ? ' ✓' : ''); }).join(', ') }) : null,
+        o.status === 'pending' && o.approval_requested_by ? h('span', { class: 'oc-meta oc-unpaid', text: 'Validation sans preuve demandée par ' + o.approval_requested_by }) : null
       ]), out
     ]);
     if (o.proof_path) out.appendChild(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Voir la preuve', onclick: async function () {
@@ -469,7 +474,8 @@
         e.target.disabled = true;
         var r = await sb.rpc('approve_order', { p_order: o.id });
         if (r.error) { alert(r.error.message); e.target.disabled = false; return; }
-        out.replaceChildren(sendBtn(r.data.tickets));
+        if (r.data && r.data.pending) { out.replaceChildren(h('p', { class: 'note', text: 'Aucune preuve de paiement : demande de validation envoyée à un responsable.' })); return; }
+        out.replaceChildren(sendBtn([1]));
         card.className = 'oc oc-paid';
       } }));
       out.appendChild(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Refuser', onclick: async function () {
@@ -479,7 +485,7 @@
         if (r.error) alert(r.error.message); else refresh();
       } }));
     } else if (o.status === 'paid') {
-      out.appendChild(sendBtn(tickets.map(function (t) { return t.code; })));
+      out.appendChild(sendBtn(tickets));
     }
     return card;
   }
@@ -504,12 +510,14 @@
       var r = await sb.rpc('check_in', { p_code: code });
       busy = false;
       var d = r.data || { result: 'invalid' };
-      var map = { ok: ['ok', 'ENTRÉE VALIDÉE'], already: ['warn', 'DÉJÀ UTILISÉ'], invalid: ['bad', 'BILLET INVALIDE'], other_org: ['bad', 'BILLET D’UN AUTRE ORGANISATEUR'] };
+      var map = { ok: ['ok', 'ENTRÉE VALIDÉE'], already: ['warn', 'DÉJÀ UTILISÉ'], revoked: ['bad', 'BADGE ANNULÉ — ENTRÉE REFUSÉE'], invalid: ['bad', 'BILLET INVALIDE'], other_org: ['bad', 'BILLET D’UN AUTRE ORGANISATEUR'] };
       var m = map[d.result] || map.invalid;
       res.className = 'scan-res ' + m[0];
       res.replaceChildren(h('b', { text: m[1] }),
         d.holder ? h('span', { text: d.holder + ' · ' + d.type }) : h('span', { text: code }),
-        d.checked_in_at ? h('span', { text: 'Pointé le ' + when(d.checked_in_at) }) : '');
+        d.result === 'ok' ? h('span', { class: 'scan-id', text: 'Vérifiez la pièce d’identité : le nom doit être « ' + d.holder + ' ».' }) : '',
+        d.result === 'revoked' ? h('span', { text: 'Ce badge a été annulé (partagé ou publié). Demandez à la personne d’ouvrir son nouveau badge dans son espace réservation.' }) : '',
+        d.checked_in_at ? h('span', { text: 'Déjà scanné le ' + when(d.checked_in_at) + (d.by ? ' par ' + String(d.by).replace(/^scan : /, '') : '') }) : '');
       if (navigator.vibrate) navigator.vibrate(d.result === 'ok' ? 80 : [60, 60, 60]);
     }
     if (window.Html5Qrcode) {

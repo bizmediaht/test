@@ -428,7 +428,7 @@
     var r = await sb.from('event_members').select('email, role').eq('event_id', ev.id).order('created_at');
     var mine = (ACCESS.email || '').toLowerCase();
     var list = h('ul', { class: 'ed-members' }, (r.data || []).map(function (m) {
-      return h('li', null, [m.email + ' — ' + (m.role === 'owner' ? 'responsable' : 'équipe') + ' ',
+      return h('li', null, [m.email + ' — ' + (m.role === 'owner' ? 'responsable' : 'service client') + ' ',
         canEditEvent(ev) && m.email !== mine ? h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer', onclick: async function () {
           if (!confirm('Retirer l’accès de ' + m.email + ' à cet événement ?')) return;
           var x = await sb.from('event_members').delete().eq('event_id', ev.id).eq('email', m.email);
@@ -438,7 +438,7 @@
     }));
     var f = h('form', { class: 'row ed-member' }, [
       h('input', { name: 'email', type: 'email', required: true, placeholder: 'E-mail de l’organisateur', 'aria-label': 'E-mail' }),
-      h('select', { name: 'role', 'aria-label': 'Rôle' }, [h('option', { value: 'owner', text: 'Responsable (pilote l’événement)' }), h('option', { value: 'staff', text: 'Équipe (inscriptions, scanner)' })]),
+      h('select', { name: 'role', 'aria-label': 'Rôle' }, [h('option', { value: 'owner', text: 'Responsable (pilote l’événement)' }), h('option', { value: 'staff', text: 'Service client (suivi des inscrits, sans accès aux codes ni aux badges)' })]),
       h('button', { class: 'btn btn-ghost-dark', type: 'submit', text: 'Ajouter' })
     ]);
     f.addEventListener('submit', async function (e) {
@@ -590,7 +590,7 @@
       var mst = h('div', { 'aria-live': 'polite' });
       var mf = h('form', { class: 'row ed-member' }, [
         h('input', { name: 'email', type: 'email', required: true, placeholder: 'E-mail', 'aria-label': 'E-mail' }),
-        h('select', { name: 'role', 'aria-label': 'Rôle' }, [h('option', { value: 'owner', text: 'Responsable (modifie les événements)' }), h('option', { value: 'staff', text: 'Équipe (inscriptions, scanner)' })]),
+        h('select', { name: 'role', 'aria-label': 'Rôle' }, [h('option', { value: 'owner', text: 'Responsable (modifie les événements)' }), h('option', { value: 'staff', text: 'Service client (suivi des inscrits, sans accès aux codes ni aux badges)' })]),
         h('button', { class: 'btn btn-ghost-dark', type: 'submit', text: 'Ajouter' })
       ]);
       mf.addEventListener('submit', async function (e) {
@@ -602,7 +602,7 @@
       return h('article', { class: 'panel' }, [
         h('h3', { text: o.name }), h('p', { class: 'note', text: 'Identifiant : ' + o.slug + (o.whatsapp ? ' · WhatsApp : ' + o.whatsapp : '') }),
         h('ul', { class: 'ed-members' }, (o.org_members.length ? o.org_members : []).map(function (m) {
-          return h('li', null, [m.email + ' — ' + (m.role === 'owner' ? 'responsable' : 'équipe') + ' ',
+          return h('li', null, [m.email + ' — ' + (m.role === 'owner' ? 'responsable' : 'service client') + ' ',
             h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer', onclick: async function () {
               if (!confirm('Retirer l’accès de ' + m.email + ' ?')) return;
               var x = await sb.from('org_members').delete().eq('org_id', o.id).eq('email', m.email);

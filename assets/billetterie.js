@@ -48,7 +48,7 @@
       orderPendingText: 'Nous vérifions votre paiement. Vos billets apparaîtront sur cette page et vous seront envoyés sur WhatsApp. Gardez ce lien.',
       orderPaid: 'Paiement confirmé — voici vos billets', orderFree: 'Inscription confirmée — voici votre billet', orderRejected: 'Commande refusée', reason: 'Motif : ',
       contact: 'Écrire à BiZ sur WhatsApp', refresh: 'Actualiser', openTicket: 'Ouvrir le billet', orderNotFound: 'Commande introuvable.',
-      ticketUsed: 'Billet déjà utilisé le ', ticketValid: 'Billet valide — présentez ce QR code à l’entrée', ticketNotFound: 'Billet introuvable.',
+      ticketUsed: 'Billet déjà utilisé le ', ticketValid: 'Billet valide — présentez ce QR code à l’entrée', ticketNotFound: 'Billet introuvable.', ticketRevoked: 'Ce badge a été annulé et ne permet plus d’entrer. Son titulaire retrouve son nouveau badge dans son espace réservation.',
       holder: 'Titulaire', type: 'Type', date: 'Date', venue: 'Lieu', code: 'Code', amount: 'Montant',
       waOrder: function (o) { return 'Bonjour BiZ Insider, je viens de commander ' + o + '. Merci de vérifier mon paiement.'; },
       /* Inscriptions sur candidature (ex. bénévoles) */
@@ -105,7 +105,7 @@
       orderPendingText: 'We are checking your payment. Your tickets will appear on this page and be sent to you on WhatsApp. Keep this link.',
       orderPaid: 'Payment confirmed — here are your tickets', orderFree: 'Registration confirmed — here is your ticket', orderRejected: 'Order declined', reason: 'Reason: ',
       contact: 'Message BiZ on WhatsApp', refresh: 'Refresh', openTicket: 'Open ticket', orderNotFound: 'Order not found.',
-      ticketUsed: 'Ticket already used on ', ticketValid: 'Valid ticket — show this QR code at the door', ticketNotFound: 'Ticket not found.',
+      ticketUsed: 'Ticket already used on ', ticketValid: 'Valid ticket — show this QR code at the door', ticketNotFound: 'Ticket not found.', ticketRevoked: 'This badge has been cancelled and no longer grants entry. Its holder will find the new badge in their booking space.',
       holder: 'Holder', type: 'Type', date: 'Date', venue: 'Venue', code: 'Code', amount: 'Amount',
       waOrder: function (o) { return 'Hello BiZ Insider, I just ordered ' + o + '. Please check my payment.'; },
       /* Registrations by application (e.g. volunteers) */
@@ -1038,6 +1038,7 @@
     var r = c ? await sb.rpc('get_ticket', { p_code: c }) : { data: null };
     var t = r.data;
     if (!t) return msg(app, L.ticketNotFound, 'err');
+    if (t.revoked) return msg(app, L.ticketRevoked, 'err');
     if (t.org && t.org.main) return brandedTicket(app, t);
     app.replaceChildren(h('article', { class: 'ticket' }, [
       h('div', { class: 'tk-head' }, [
