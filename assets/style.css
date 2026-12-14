@@ -916,3 +916,22 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .crm-log li[tabindex]:hover{background:#f1f5f9}
 .crm-log{margin-top:14px}
 .scan-res .scan-id{display:block;margin-top:6px;font-weight:700}
+/* Points de paiement (espace réservation) */
+.pt-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.pt-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px}
+.pt-item.on{border-color:var(--bg-a,#f5b942)}
+.pt-item>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pt-item>div span{font-size:13px;color:#64748b}
+.pt-item .btn{width:auto}
+.pt-chosen{border:2px solid var(--bg-a,#f5b942)}
+.pt-code{display:flex;flex-direction:column;align-items:center;gap:4px;background:#f1f5f9;border-radius:14px;padding:14px}
+.pt-code span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+.pt-code b{font-family:'Space Grotesk',monospace;font-size:44px;letter-spacing:.3em;color:var(--bg-m,#0f172a);padding-left:.3em}
+.pt-live{color:#16a34a}
+.pp-new{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.pp-new .btn{width:auto}
+.pt-list{align-self:stretch}
+.pt-item{text-align:left;align-items:flex-start}
+.pt-item>div{align-items:flex-start;flex:1 1 180px}
+.pt-item .btn{align-self:flex-start;margin:0}
+.pay-opt .pt-item,.pt-item{flex-direction:row}

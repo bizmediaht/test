@@ -14,7 +14,7 @@
   var S = { events: [], ev: null, orders: [], sessions: [], team: [], tab: 'dash', f: {}, open: null, mgr: false };
   /* Le code d'accès (PIN), le lien privé et le code complet du badge ne sont jamais chargés ici :
      seuls les responsables peuvent les obtenir, un par un, et chaque consultation est notée au journal. */
-  var COLS = 'id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, approval_requested_by, approval_requested_at, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code_hint, checked_in_at, checked_in_by, revoked_at, revoke_reason, created_at)';
+  var COLS = 'id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, approval_requested_by, approval_requested_at, pay_point_id, pay_point_at, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code_hint, checked_in_at, checked_in_by, revoked_at, revoke_reason, created_at)';
 
   /* ---------- utilitaires ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
@@ -287,6 +287,7 @@
     var meta = [];
     if (st === 'reserved' && o.pay_by) { var ms = new Date(o.pay_by) - Date.now(); meta.push(h('span', { class: 'crm-left' + (ms < 864e5 ? ' hot' : ''), text: '⏱ ' + left(ms) })); }
     if (st === 'tocheck') meta.push(h('span', { class: 'crm-ref', text: (o.payment_method || '') + ' · ' + (o.payment_ref || '') }));
+    if (o.status === 'pending' && o.pay_point_id) meta.push(h('span', { class: 'crm-ref', text: '🏢 Paiera au guichet (choisi le ' + when(o.pay_point_at) + ')' }));
     if (o.status === 'pending' && o.approval_requested_by) meta.push(h('span', { class: 'crm-left hot', text: 'Validation demandée par ' + o.approval_requested_by }));
     var acts = [];
     if (st === 'tocheck' || st === 'review' || (S.mgr && o.status === 'pending' && o.approval_requested_by)) acts.push(h('button', { class: 'btn btn-gold sm', type: 'button', text: st === 'review' ? 'Accepter' : 'Paiement reçu ✓', onclick: function (e) { e.stopPropagation(); approve(o, e.target); } }));
@@ -411,6 +412,7 @@
     var KIND = { reserved: 'Courriel « place réservée »', received: 'Courriel « inscription enregistrée »', payment_sent: 'Courriel « paiement reçu »', application: 'Courriel « candidature reçue »',
       confirmed: 'Courriel « badge prêt »', rejected: 'Courriel « réservation expirée / refusée »', reminder: 'Courriel de relance', broadcast: 'Courriel groupé', access: 'Courriel « nouvel accès »' };
     var ev = [{ at: o.created_at, t: 'Réservation créée', i: '●' }];
+    if (o.pay_point_at && o.status === 'pending') ev.push({ at: o.pay_point_at, t: 'A choisi de payer en espèces à un point de paiement', i: '🏢' });
     if (o.payment_sent_at) ev.push({ at: o.payment_sent_at, t: 'Paiement indiqué : ' + (o.payment_method || '') + ' · ' + (o.payment_ref || ''), i: '💳' });
     if (o.reviewed_at) ev.push({ at: o.reviewed_at, t: (o.status === 'paid' ? 'Validé' : 'Refusé') + ' par ' + (o.reviewed_by || '—') + (o.reject_reason ? ' — ' + o.reject_reason : ''), i: o.status === 'paid' ? '✓' : '✕' });
     (o.tickets || []).forEach(function (k) { if (k.checked_in_at) ev.push({ at: k.checked_in_at, t: 'Entrée scannée (' + (k.checked_in_by || '') + ')', i: '🎟' }); });
@@ -559,7 +561,7 @@
   var ACT = { approve: 'Paiement / inscription validé', approval_request: 'Validation demandée (sans preuve)', reject: 'Inscription refusée',
     checkin: 'Entrée scannée', scan_repeat: 'Badge scanné une 2e fois', scan_revoked: 'Badge annulé présenté à l’entrée',
     secrets_view: 'Badge ou espace consulté', access_resend: 'Nouveau code d’accès', ticket_revoke: 'Badge annulé et remplacé',
-    assign: 'Dossier attribué', export: 'Liste exportée' };
+    assign: 'Dossier attribué', export: 'Liste exportée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
   function logText(l) {
     var d = l.detail || {}, x = ACT[l.action] || l.action;
     if (d.nom) x += ' — ' + d.nom;
@@ -569,6 +571,8 @@
     if (d.a) x += ' → ' + d.a;
     if (d.pour) x += ' (' + d.pour + ')';
     if (d.lignes != null) x += ' · ' + d.lignes + ' ligne(s)';
+    if (d.recu) x += ' · ' + new Intl.NumberFormat('fr-FR').format(d.montant || 0) + ' HTG (' + (d.devise === 'USD' ? 'reçu en dollars' : 'reçu en gourdes') + ') · reçu ' + d.recu;
+    if (d.point && !d.recu && l.action !== 'point_code_fail') x += ' · ' + d.point;
     return x + ' · par ' + l.actor;
   }
   async function logView(body) {

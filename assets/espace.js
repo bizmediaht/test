@@ -310,7 +310,7 @@
     }
 
     /* replaceChildren écrirait « null » pour un panneau absent : on ne lui passe que des éléments */
-    app.replaceChildren.apply(app, [app.firstChild, pub, canEditEvent(ev) ? await scanPanel(ev) : null, await sessionsPanel(ev), typesBox, await teamPanel(ev), detailsForm(ev, reload),
+    app.replaceChildren.apply(app, [app.firstChild, pub, canEditEvent(ev) ? await scanPanel(ev) : null, canEditEvent(ev) ? await payPointsPanel(ev, reload) : null, await sessionsPanel(ev), typesBox, await teamPanel(ev), detailsForm(ev, reload),
       canEditEvent(ev) ? h('section', { class: 'panel ed-danger' }, [
         h('h2', { text: 'Supprimer l’événement' }),
         h('p', { class: 'note', text: 'Possible seulement si personne n’est encore inscrit.' }),
@@ -338,7 +338,7 @@
     var sel = h('select', { 'aria-label': 'Événement', onchange: function () { sessionStorage.setItem('espace-scan-ev', sel.value); scanTeamView(); } },
       evs.map(function (e) { return h('option', { value: e.id, selected: e.id === cur.id, text: e.title + ' — ' + whenEvent(e) }); }));
     var panel = await scanPanel(cur, scanTeamView);
-    app.replaceChildren(app.firstChild, h('div', { class: 'adm-bar' }, [sel]), panel);
+    app.replaceChildren(app.firstChild, h('div', { class: 'adm-bar' }, [sel]), panel, await payPointsPanel(cur, scanTeamView));
   }
 
   /* Ateliers réservables de l'événement : places prises / capacité, par session (lecture seule) */
@@ -418,6 +418,68 @@
         + 'le téléphone garde le code et la personne peut ajouter le scanner à son écran d’accueil. Lien général : ', h('code', { text: scanUrl }),
         '. Les codes cessent de fonctionner 2 jours après la fin de l’événement.']),
       active.length ? rows : h('p', { class: 'note', text: 'Aucun accès pour l’instant.' }),
+      f, st
+    ]);
+  }
+
+  /* ---------- Points de paiement : un guichet par partenaire (ex. bureau Zero Loss), sans compte, avec un code d'accès ---------- */
+  async function payPointsPanel(ev, refresh) {
+    var st = h('div', { 'aria-live': 'polite' });
+    var payUrl = url('paiement/');
+    var r = await sb.rpc('pay_points_overview', { p_event: ev.id });
+    function fmt(c) { return c.slice(0, 4) + '-' + c.slice(4); }
+    function nfx(n) { return new Intl.NumberFormat('fr-FR').format(n || 0); }
+    function share(a) {
+      return 'Bonjour, voici l’accès du guichet « ' + a.label + ' » pour encaisser les participations à « ' + ev.title + ' ».\n'
+        + 'Ouvrez ce lien : ' + payUrl + '#' + a.code + '\n'
+        + '(ou ouvrez ' + payUrl + ' et tapez le code ' + fmt(a.code) + ')\n'
+        + 'Ce code est confidentiel : il permet de valider des paiements.';
+    }
+    var active = (r.data || []).filter(function (a) { return !a.revoked_at; });
+    var rows = h('div', { class: 'orders' }, active.map(function (a) {
+      return h('article', { class: 'oc oc-paid scan-acc' }, [
+        h('div', { class: 'oc-main' }, [
+          h('b', { class: 'oc-name', text: a.label }),
+          a.address || a.hours ? h('span', { class: 'oc-meta', text: [a.address, a.hours].filter(Boolean).join(' · ') }) : null,
+          h('span', { class: 'scan-code', text: fmt(a.code) }),
+          h('span', { class: 'oc-meta', text: a.paid + ' paiement(s) validé(s) · ' + nfx(a.total_htg) + ' HTG encaissés · ' + a.waiting + ' personne(s) attendue(s)' })
+        ]),
+        h('div', { class: 'oc-actions' }, [
+          h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(share(a)), target: '_blank', rel: 'noopener', text: 'Envoyer l’accès sur WhatsApp' }),
+          h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Modifier', onclick: async function () {
+            var addr = prompt('Adresse de « ' + a.label + ' » (visible par les participants) :', a.address || ''); if (addr === null) return;
+            var hrs = prompt('Horaires (ex. Lun–ven, 9 h – 16 h) :', a.hours || ''); if (hrs === null) return;
+            var x = await sb.from('pay_points').update({ address: addr.trim() || null, hours: hrs.trim() || null }).eq('id', a.id);
+            if (x.error) return msg(st, errText(x.error), 'err');
+            refresh();
+          } }),
+          h('button', { class: 'linkbtn dark', type: 'button', text: 'Fermer ce guichet', onclick: async function () {
+            if (!confirm('Fermer le guichet « ' + a.label + ' » ? Son code ne fonctionnera plus et les participants ne pourront plus le choisir.')) return;
+            var x = await sb.from('pay_points').update({ revoked_at: new Date().toISOString() }).eq('id', a.id);
+            if (x.error) return msg(st, errText(x.error), 'err');
+            refresh();
+          } })
+        ])
+      ]);
+    }));
+    var f = h('form', { class: 'pp-new' }, [
+      h('input', { name: 'label', required: true, maxlength: 80, placeholder: 'Nom du point (ex. Bureau Zero Loss — Cap-Haïtien)', 'aria-label': 'Nom du point de paiement' }),
+      h('input', { name: 'address', maxlength: 160, placeholder: 'Adresse', 'aria-label': 'Adresse' }),
+      h('input', { name: 'hours', maxlength: 80, placeholder: 'Horaires (ex. Lun–ven, 9 h – 16 h)', 'aria-label': 'Horaires' }),
+      h('button', { class: 'btn btn-gold', type: 'submit', text: 'Créer un point de paiement' })
+    ]);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var x = await sb.rpc('create_pay_point', { p_event: ev.id, p_label: f.label.value.trim(), p_address: f.address.value, p_hours: f.hours.value });
+      if (x.error) return msg(st, errText(x.error), 'err');
+      refresh();
+    });
+    return h('section', { class: 'panel ed-scan' }, [
+      h('h2', { text: 'Points de paiement' }),
+      h('p', { class: 'note' }, ['Chaque partenaire qui encaisse en espèces a son guichet en ligne : ', h('code', { text: payUrl }),
+        '. Il ne voit que les participants qui ont choisi de payer chez lui. Pour valider, l’agent tape le code affiché sur le téléphone du participant : '
+        + 'la participation est confirmée tout de suite, le badge est envoyé, et un numéro de reçu est créé. Chaque validation est notée au journal du CRM.']),
+      active.length ? rows : h('p', { class: 'note', text: 'Aucun point de paiement pour l’instant.' }),
       f, st
     ]);
   }

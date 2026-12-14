@@ -832,6 +832,12 @@
       appTitle: 'Candidature envoyée', appLead: 'L’équipe examine votre candidature et vous répondra très bientôt, par courriel et sur cette page.',
       rejTitle: 'Réservation non valide', expTitle: 'Votre réservation a expiré', rejAgain: 'Réserver à nouveau',
       program: 'Votre programme', code: 'Votre code d’accès', codeLead: function (p) { return 'Avec votre numéro WhatsApp (' + p + '), ce code vous permet de revenir dans votre espace à tout moment.'; },
+      ptTitle: 'Payer en espèces à un point de paiement', ptLead: 'Choisissez le point où vous allez payer. Sur place, l’agent vous retrouve dans sa liste et valide votre paiement : votre badge apparaît ici aussitôt.',
+      ptChoose: 'Je vais payer ici', ptHours: 'Horaires : ', ptChosen: 'Votre paiement au guichet',
+      ptGo: function (l, m) { return 'Rendez-vous à ' + l + ' avec ' + m + '. Au guichet, donnez votre nom et montrez ce code :'; },
+      ptCode: 'Code à montrer au guichet', ptAfter: 'Dès que l’agent valide, votre participation est confirmée : votre badge apparaît sur cette page et vous recevez un numéro de reçu. Ne donnez votre argent qu’au guichet du point choisi.',
+      ptWatch: 'Cette page se met à jour toute seule.', ptChange: 'Choisir un autre point', ptCancel: 'Je paierai autrement',
+      ptLocked: 'Trop de codes erronés au guichet : contactez l’organisateur.', ptPaidAt: 'Payé au guichet · reçu ',
       keep: 'Garder le lien dans WhatsApp', help: 'Besoin d’aide ?', helpText: function (o) { return 'Contactez ' + o + ' :'; }, poweredBy: 'Billetterie BiZ Insider'
     },
     en: {
@@ -855,6 +861,12 @@
       appTitle: 'Application sent', appLead: 'The team is reviewing your application and will answer soon, by email and on this page.',
       rejTitle: 'Booking not valid', expTitle: 'Your booking has expired', rejAgain: 'Book again',
       program: 'Your schedule', code: 'Your access code', codeLead: function (p) { return 'With your WhatsApp number (' + p + '), this code lets you come back to your space at any time.'; },
+      ptTitle: 'Pay in cash at a payment point', ptLead: 'Choose where you will pay. On site, the agent finds you in their list and validates your payment: your badge appears here right away.',
+      ptChoose: 'I will pay here', ptHours: 'Opening hours: ', ptChosen: 'Your payment at the counter',
+      ptGo: function (l, m) { return 'Go to ' + l + ' with ' + m + '. At the counter, give your name and show this code:'; },
+      ptCode: 'Code to show at the counter', ptAfter: 'As soon as the agent validates, your participation is confirmed: your badge appears on this page and you get a receipt number. Only hand your money to the counter of the chosen point.',
+      ptWatch: 'This page updates by itself.', ptChange: 'Choose another point', ptCancel: 'I will pay another way',
+      ptLocked: 'Too many wrong codes at the counter: contact the organiser.', ptPaidAt: 'Paid at the counter · receipt ',
       keep: 'Keep the link in WhatsApp', help: 'Need help?', helpText: function (o) { return 'Contact ' + o + ':'; }, poweredBy: 'Ticketing by BiZ Insider'
     }
   }[LANG] || null;
@@ -946,12 +958,48 @@
         h('div', { class: 'esp-fee' }, [h('span', { text: S.fee }), h('b', null, [priceNode(o.amount_usd, o.amount_htg)])])
       ].filter(Boolean)));
       var opts = (o.pay && o.pay.options) || null;
+      var points = o.points || [], pst0 = h('div', { 'aria-live': 'polite' });
+      async function pick(id) {
+        var x = await sb.rpc('choose_pay_point', { p_token: t, p_point: id });
+        if (x.error) return msg(pst0, /Délai|indisponible/.test(x.error.message || '') ? x.error.message : L.errGeneric, 'err');
+        location.reload();
+      }
+      function pointList() {
+        return h('div', { class: 'pt-list' }, points.map(function (pt) {
+          var mine = o.pay_point && o.pay_point.id === pt.id;
+          return h('div', { class: 'pt-item' + (mine ? ' on' : '') }, [
+            h('div', null, [h('b', { text: pt.label }), pt.address ? h('span', { text: pt.address }) : null, pt.hours ? h('span', { text: S.ptHours + pt.hours }) : null].filter(Boolean)),
+            mine ? null : h('button', { class: 'btn btn-gold esp-btn sm', type: 'button', text: S.ptChoose, onclick: function (e) { e.target.disabled = true; pick(pt.id); } })
+          ].filter(Boolean));
+        }));
+      }
+      if (o.pay_point) {
+        var pp = o.pay_point;
+        main.push(h('section', { class: 'esp-card pt-chosen', id: 'guichet' }, [h('h2', { text: S.ptChosen }),
+          h('p', { text: S.ptGo(pp.label, money2) }),
+          pp.locked ? h('p', { class: 'note err', text: S.ptLocked }) : h('div', { class: 'pt-code' }, [h('span', { text: S.ptCode }), h('b', { text: pp.code || '' })]),
+          h('p', { class: 'note', text: [pp.address, pp.hours ? S.ptHours + pp.hours : ''].filter(Boolean).join(' · ') }),
+          h('p', { text: S.ptAfter }), h('p', { class: 'note pt-live', text: '● ' + S.ptWatch }),
+          h('div', { class: 'actions' }, [
+            points.length > 1 ? h('button', { class: 'linkbtn dark', type: 'button', text: S.ptChange, onclick: function (e) { e.target.replaceWith(pointList()); } }) : null,
+            h('button', { class: 'linkbtn dark', type: 'button', text: S.ptCancel, onclick: function () { pick(null); } })
+          ].filter(Boolean)), pst0]));
+        /* Mise à jour automatique : dès que le guichet valide, la page passe à l'étape 3 */
+        var poll = setInterval(async function () {
+          if (document.hidden) return;
+          var y = await sb.rpc('get_order', { p_token: t });
+          if (y.data && y.data.status !== 'pending') { clearInterval(poll); location.reload(); }
+        }, 12000);
+      }
       if (opts) main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.ways }), h('div', { class: 'pay-opts' }, opts.map(function (op, i) {
-        return h('div', { class: 'pay-opt' }, [h('span', { class: 'n', text: String(i + 1) }), h('div', null, [h('b', { text: op.title })].concat((op.lines || []).map(function (l) { return h('span', { text: l }); })))]);
+        var withPts = op.kind === 'office' && points.length && !o.pay_point;
+        return h('div', { class: 'pay-opt' }, [h('span', { class: 'n', text: String(i + 1) }), h('div', null, [h('b', { text: op.title })]
+          .concat(withPts ? [h('span', { text: S.ptLead }), pointList(), pst0] : (op.kind === 'office' && points.length ? points.map(function (pt) { return h('span', { text: pt.label + (pt.address ? ' — ' + pt.address : '') }); }) : (op.lines || []).map(function (l) { return h('span', { text: l }); }))))]);
       }))]));
+      else if (points.length && !o.pay_point) main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.ptTitle }), h('p', { class: 'note', text: S.ptLead }), pointList(), pst0]));
       /* Formulaire de confirmation : les libellés changent selon la façon de régler */
       var methods = String((o.pay && o.pay.methods) || 'MonCash, NatCash').split(/\s*,\s*/);
-      var choices = opts ? [].concat.apply([], opts.map(function (op) { return op.kind === 'bank' ? [['Virement', L.mBank]] : op.kind === 'office' ? [['Bureau', L.mOffice]] : methods.map(function (m) { return [m, m]; }); }))
+      var choices = opts ? [].concat.apply([], opts.map(function (op) { return op.kind === 'bank' ? [['Virement', L.mBank]] : op.kind === 'office' ? (points.length ? [] : [['Bureau', L.mOffice]]) : methods.map(function (m) { return [m, m]; }); }))
         : methods.map(function (m) { return [m, m]; });
       var pst = h('div', { 'aria-live': 'polite' }), pbtn = h('button', { class: 'btn btn-gold esp-btn', type: 'submit', text: S.send });
       var refLbl = h('span'), proofLbl = h('span');
@@ -993,6 +1041,7 @@
         !review ? h('p', { class: 'note', text: S.wrongRef }) : null].filter(Boolean)));
     } else {
       main.push(h('section', { class: 'esp-card esp-hero esp-ok' }, [h('h2', { text: S.s3Title }), h('p', { text: S.s3Lead }),
+        o.payment_method === 'Bureau' && /^R-/.test(o.payment_ref || '') ? h('p', { class: 'esp-sent' }, [h('b', { text: S.ptPaidAt }), o.payment_ref]) : null,
         h('div', { class: 'esp-badges' }, (o.tickets || []).map(function (code) {
           var link = url((EN ? 'en/ticket/' : 'billet/') + '?c=' + code);
           return h('a', { class: 'esp-badge', href: link }, [qr(link, 150), h('span', null, [h('b', { text: code }), h('span', { text: S.openBadge + ' →' })])]);

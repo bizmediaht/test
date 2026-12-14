@@ -35,3 +35,29 @@ body{margin:0;min-height:100vh;min-height:100svh;background:#0B1120;color:#F1F5F
 .sc-manual input:focus{outline:none;border-color:#F5B841}
 .sc-link{background:none;border:none;color:#94A3B8;font:inherit;font-size:14px;text-decoration:underline;align-self:center;padding:10px;cursor:pointer;margin-top:auto}
 .sc-res .sc-id{margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.22);font-size:15px}
+/* Guichet des points de paiement (paiement/) */
+.pp-search input{width:100%;font:inherit;font-size:17px;padding:13px 14px;border-radius:14px;border:2px solid #334155;background:#0B1120;color:#fff}
+.pp-search input:focus{outline:none;border-color:#F5B841}
+.pp-h{margin:6px 2px 0;font-size:14px;color:#94A3B8;text-transform:uppercase;letter-spacing:.1em}
+.pp-list,.pp-done{display:flex;flex-direction:column;gap:8px}
+.pp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;font:inherit;color:#F1F5F9;background:#111A2E;border:1px solid #1E293B;border-radius:16px;padding:14px;cursor:pointer;min-height:64px}
+.pp-row:hover,.pp-row:focus-visible{border-color:#F5B841;outline:none}
+.pp-row:disabled{opacity:.5;cursor:not-allowed}
+.pp-row div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pp-row b{font-size:17px}.pp-row span{font-size:13px;color:#94A3B8}
+.pp-row strong{color:#F5B841;flex-shrink:0}
+.pp-empty{background:#111A2E;border:1px dashed #334155;border-radius:16px;padding:16px}
+.pp-ok{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;padding:10px 14px;border-radius:12px;background:rgba(22,163,74,.14);color:#BBF7D0}
+.pp-verify{margin-top:2vh}
+.pp-amount{display:flex;flex-direction:column;gap:2px;background:#0B1120;border-radius:14px;padding:12px 14px}
+.pp-amount span{font-size:12px;color:#94A3B8;text-transform:uppercase;letter-spacing:.1em}.pp-amount b{font-size:22px;color:#F5B841}
+.pp-steps{margin:0;padding-left:20px;color:#CBD5E1;font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
+.pp-code{font:inherit;font-size:38px;font-weight:800;letter-spacing:.4em;text-align:center;padding:12px;border-radius:14px;border:2px solid #334155;background:#0B1120;color:#fff;width:100%;text-transform:uppercase}
+.pp-code:focus{outline:none;border-color:#F5B841}
+.pp-cur{display:flex;gap:8px}
+.pp-cur label{flex:1;display:flex;align-items:center;gap:8px;background:#0B1120;border:2px solid #334155;border-radius:12px;padding:10px 12px;font-weight:700;cursor:pointer}
+.pp-cur label:has(input:checked){border-color:#F5B841}
+.pp-check{display:flex;gap:10px;align-items:flex-start;font-weight:700;line-height:1.4;cursor:pointer}
+.pp-check input{width:22px;height:22px;flex-shrink:0;margin-top:1px}
+.pp-receipt{margin:0;text-align:center;font-size:40px;font-weight:800;letter-spacing:.08em;color:#F5B841}
+.pp-success{margin-top:4vh}

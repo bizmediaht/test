@@ -725,7 +725,7 @@ ADMIN_HEADS = {
     "page": ("Ma page", "La page publique de votre organisation : identité, textes et contacts."),
     "organisateurs": ("Organisateurs", "Les organisations sur BiZ et les personnes qui y ont accès."),
     "scan": ("Scanner", "Vérifiez les billets à l’entrée avec la caméra ou le code."),
-    "equipe-scan": ("Équipe de scan", "Donnez un code à chaque personne qui scanne à l’entrée : pas de compte à créer."),
+    "equipe-scan": ("Scan et guichets", "Codes d’accès pour scanner à l’entrée et pour encaisser aux points de paiement : pas de compte à créer."),
     "people": ("Base nationale", "Toutes les personnes inscrites sur BiZ, tous organisateurs confondus."),
 }
 
@@ -734,7 +734,7 @@ def admin_page(depth, page, title):
     def icon(k):
         return f'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{ADMIN_ICONS[k]}"/></svg>'
     links = [("crm", "admin/crm/", "CRM", ""), ("admin", "admin/", "Inscriptions", ""), ("espace", "admin/evenements/", "Mes événements", ""),
-             ("page", "admin/evenements/#page", "Ma page", " only-owner"), ("scan", "admin/scan/", "Scanner", ""), ("equipe-scan", "admin/evenements/#equipe-scan", "Équipe de scan", " only-manager"),
+             ("page", "admin/evenements/#page", "Ma page", " only-owner"), ("scan", "admin/scan/", "Scanner", ""), ("equipe-scan", "admin/evenements/#equipe-scan", "Scan et guichets", " only-manager"),
              ("people", "admin/participants/", "Base nationale", " only-super"), ("organisateurs", "admin/evenements/#organisateurs", "Organisateurs", " only-super")]
     nav = "\n".join(f'<a class="side-l{extra}" data-k="{k}" href="{root}{href}">{icon(k)}<span>{e(label)}</span></a>' for k, href, label, extra in links)
     heads = "{" + ",".join(f'"{k}":[{json.dumps(t)},{json.dumps(d)}]' for k, (t, d) in ADMIN_HEADS.items()) + "}"
@@ -1307,6 +1307,30 @@ SCAN_MANIFEST = {
               {"src": "../assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
 }
 
+# Guichet des points de paiement : paiement/ — sans compte, avec le code d'accès du point (créé par l'organisateur).
+def pay_shell():
+    root = "../"
+    return f'''<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Guichet de paiement — BiZ Insider</title>
+<meta name="theme-color" content="#0B1120">
+<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="{root}{v("assets/scan.css")}">
+</head>
+<body>
+<div id="app"><p class="sc-sub">Chargement…</p></div>
+<script src="{SB_JS}"></script>
+<script src="{root}{v("assets/paiement.js")}"></script>
+</body>
+</html>
+'''
+
 here = Path(__file__).parent
 for key, paths in PAGES.items():
     for lang, p in paths.items():
@@ -1318,6 +1342,9 @@ for key, paths in PAGES.items():
 (here / "scan" / "index.html").write_text(scan_shell(), encoding="utf-8")
 (here / "scan" / "manifest.webmanifest").write_text(json.dumps(SCAN_MANIFEST, ensure_ascii=False, indent=1), encoding="utf-8")
 print("OK: scan/index.html")
+(here / "paiement").mkdir(exist_ok=True)
+(here / "paiement" / "index.html").write_text(pay_shell(), encoding="utf-8")
+print("OK: paiement/index.html")
 (here / "p").mkdir(exist_ok=True)
 (here / "p" / "index.html").write_text(organizer_shell(), encoding="utf-8")
 print("OK: p/index.html")
