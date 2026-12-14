@@ -436,3 +436,6 @@ img.ct-logo-box{padding:8px 12px}
 @media (max-width:640px){.draft-pop{right:16px;left:16px;bottom:16px;width:auto}}
 @media (prefers-reduced-motion:reduce){.draft-pop{transition:none}}
 .ct-access{margin-top:18px;font-size:14.5px}.ct-access a{color:var(--accent-dk);font-weight:700;text-decoration:none}.ct-access a:hover{text-decoration:underline}
+/* Lien vers la page partenaires, sous les boutons de la section entreprises */
+.ct-co-inst{margin-top:18px;font-size:15px;color:var(--ink)}
+.ct-co-inst a{color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:3px}

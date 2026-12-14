@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inscriptions — BiZ Insider</title>
+<script>
+/* Un organisateur qui a sa propre page (ex. Cap Talent Lab) : cette adresse mène à la même page, sans détour visible */
+(function(){var o=(new URLSearchParams(location.search).get('o')||'').toLowerCase(),d={"cap-talent-lab": "cap-talent-lab/"};
+if(d[o])location.replace('../'+d[o]+location.hash);})();
+</script>
 <meta name="description" content="Inscriptions et billetterie propulsées par BiZ Insider.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <style>@font-face{font-family:'Poppins';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/poppins-latin-800-normal.woff2') format('woff2')}@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:300 700;font-display:swap;src:url('../assets/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2')}@font-face{font-family:'DM Sans';font-style:normal;font-weight:100 1000;font-display:swap;src:url('../assets/fonts/dm-sans-latin-wght-normal.woff2') format('woff2')}</style>
-<link rel="stylesheet" href="../assets/client.css?v=c4520d08">
+<link rel="stylesheet" href="../assets/client.css?v=498e38fb">
 </head>
 <body class="ct" data-page="shop" data-root="../" data-inline data-single data-compact data-defer>
 <a class="ct-skip" href="#main">Aller au contenu</a>

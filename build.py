@@ -27,6 +27,7 @@ PAGES = {
     "order":    {"fr": "billetterie/commande/", "en": "en/tickets/order/"},
     "ticket":   {"fr": "billet/",       "en": "en/ticket/"},
     "client-cap-talent-lab": {"fr": "cap-talent-lab/", "en": "en/cap-talent-lab/"},
+    "partners-cap-talent-lab": {"fr": "cap-talent-lab/partenaires/", "en": "en/cap-talent-lab/partners/"},
 }
 
 ICONS = {
@@ -835,7 +836,7 @@ CLIENTS = {
             desc="Cap Talent Lab 2027 : les 29 et 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
             nav=[("L’histoire", "#apropos"), ("Chiffres", "#impact"), ("En images", "#galerie"), ("Édition 2027", "#edition-2027"),
-                 ("Entreprises", "#entreprises"), ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
+                 ("Entreprises", "#entreprises"), ("Partenaires", "partenaires/"), ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
             eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
             meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "Une initiative de Zero Loss Consulting"),
@@ -914,6 +915,7 @@ CLIENTS = {
             co_cta=("Devenir entreprise partenaire", "Écrire sur WhatsApp"),
             co_subject="Cap Talent Lab 2027 — entreprise partenaire",
             co_wa="Bonjour, notre entreprise souhaite participer au Cap Talent Lab 2027.",
+            co_inst=("Institution, ONG, université ou organisation internationale ?", "Devenir partenaire →", "partenaires/"),
             f_tag="Salon de l’emploi · Grand Nord d’Haïti",
             f_desc="La première plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
             f_init="Une initiative de", f_nav="Navigation", f_contact="Contact",
@@ -924,7 +926,7 @@ CLIENTS = {
             desc="Cap Talent Lab 2027: January 29–30 at the Hostellerie du Roi Christophe, Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
             nav=[("The story", "#apropos"), ("Figures", "#impact"), ("Gallery", "#galerie"), ("2027 edition", "#edition-2027"),
-                 ("Companies", "#entreprises"), ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
+                 ("Companies", "#entreprises"), ("Partners", "partners/"), ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
             eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
             meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "An initiative of Zero Loss Consulting"),
@@ -998,6 +1000,7 @@ CLIENTS = {
             co_cta=("Become a partner company", "Message us on WhatsApp"),
             co_subject="Cap Talent Lab 2027 — partner company",
             co_wa="Hello, our company would like to take part in Cap Talent Lab 2027.",
+            co_inst=("An institution, NGO, university or international organisation?", "Become a partner →", "partners/"),
             f_tag="Job fair · Haiti’s Greater North",
             f_desc="The first platform connecting talent and companies in Haiti’s Greater North.",
             f_init="An initiative of", f_nav="Navigation", f_contact="Contact",
@@ -1113,7 +1116,8 @@ def client_page(slug):
             companies = (f'<section class="ct-sec ct-pale" id="entreprises"><div class="ct-grid2">'
                          f'<div class="reveal"><p class="ct-eyebrow">{e(k["co_ey"])}</p><h2>{e(k["co_h2"])}</h2><p class="ct-lead">{e(k["co_lead"])}</p>'
                          f'<div class="ct-co-cta"><a class="ct-btn ct-btn-primary" href="{e(mail)}">{e(k["co_cta"][0])}</a>'
-                         f'<a class="ct-btn ct-btn-line" href="{e(wa)}" rel="noopener">{e(k["co_cta"][1])}</a></div></div>'
+                         f'<a class="ct-btn ct-btn-line" href="{e(wa)}" rel="noopener">{e(k["co_cta"][1])}</a></div>'
+                         + (f'<p class="ct-co-inst">{e(k["co_inst"][0])} <a href="{k["co_inst"][2]}">{e(k["co_inst"][1])}</a></p>' if "co_inst" in k else "") + '</div>'
                          f'<ul class="ct-co">{cards}</ul></div></section>\n')
         hero_cls = "ct-hero has-img" if c["hero_img"] else "ct-hero"
         hero_style = f''' style="background-image:url('{root}{c["hero_img"]}')"''' if c["hero_img"] else ""
@@ -1239,10 +1243,235 @@ document.querySelectorAll('a[data-pick]').forEach(function(a){{a.addEventListene
 '''
     return build
 
+# Page « Devenir partenaire » du Cap Talent Lab : institutions, ONG, universités, entreprises (textes proposés par BiZ, à valider)
+PARTNER = {
+    "fr": dict(
+        title="Devenir partenaire — Cap Talent Lab 2027",
+        desc="Institutions, organisations internationales, ONG, universités et entreprises : associez-vous au Cap Talent Lab 2027, le salon de l’emploi du Grand Nord.",
+        skip="Aller au contenu", nav_label="Navigation", lang_label="Langue", back="Cap Talent Lab",
+        nav=[("Pourquoi", "#pourquoi"), ("Contribuer", "#contribuer"), ("Notre offre", "#offre")], cta=("Proposer un partenariat", "#proposer"),
+        eyebrow="Partenaires · Édition 2027",
+        h1=[("Investissez dans ", ""), ("", "br"), ("les ", ""), ("talents", "em"), ("", "br"), ("du Grand Nord.", "ac")],
+        meta=("29 – 30 janvier 2027 · Hostellerie du Roi Christophe", "Une initiative de Zero Loss Consulting"),
+        hero_desc="Institutions publiques, organisations internationales, ONG, universités, chambres de commerce et entreprises : contribuez au premier salon de l’emploi structuré du Grand Nord, par votre expertise, un parrainage ou un soutien.",
+        hero_cta=("Proposer un partenariat", "Écrire sur WhatsApp"),
+        wa="Bonjour, notre institution souhaite devenir partenaire du Cap Talent Lab 2027.",
+        stats_label="L’édition 2027 en chiffres", stats_cap="Édition 2027 · ce que nous préparons",
+        stats=[("300", "Talents inscrits à l’avance"), ("20", "Entreprises qui recrutent"), ("6", "Ateliers pratiques"), ("1 040", "Entrevues planifiées")],
+        why_ey="Pourquoi s’associer", why_h2="Un impact visible, mesurable et local.",
+        why_lead="Le Cap Talent Lab relie une jeunesse qualifiée aux entreprises qui recrutent. En devenant partenaire, votre institution participe concrètement à l’emploi des jeunes dans le Grand Nord, et peut le montrer.",
+        why=[("courbe", "Un impact concret", "Des talents préparés, des entrevues planifiées, des recrutements : un engagement qui se mesure."),
+             ("micro", "Une visibilité ciblée", "Auprès de 300 jeunes professionnels, de 20 entreprises, des médias et des autres partenaires."),
+             ("livre", "Votre expertise reconnue", "Partagez votre savoir-faire dans un atelier, une masterclass ou une prise de parole."),
+             ("reseau", "Un réseau utile", "Rencontrez entreprises, institutions et talents du Grand Nord, en un seul lieu.")],
+        how_ey="Six façons de contribuer", how_h2="Choisissez votre engagement.",
+        how_lead="Chaque partenariat se construit avec vous, selon votre mission et vos moyens.",
+        how=[("bulle", "Co-animer un atelier", "Intervenez dans l’un des six ateliers pratiques du samedi, avec l’équipe pédagogique."),
+             ("micro", "Donner une masterclass", "45 minutes sur un sujet de votre domaine, devant des talents inscrits à l’avance."),
+             ("personne", "Tenir un stand-conseil", "Orientation, conseils métier, relecture de CV : directement auprès des talents."),
+             ("mallette", "Prendre la parole", "Une intervention lors de l’ouverture ou d’un temps fort, sur l’emploi et les compétences."),
+             ("bouclier", "Parrainer un atelier ou une salle", "Votre nom associé à un atelier ou à une salle, sur le programme et la signalétique."),
+             ("reseau", "Soutenir l’événement", "Soutien financier ou en nature : matériel, logistique, transport des talents, communication.")],
+        off_ey="Ce que nous vous offrons", off_h2="Une présence à la hauteur de votre engagement.",
+        off_lead="Selon la forme de votre partenariat, votre institution est associée à chaque étape de l’événement.",
+        off=["Votre logo sur le site de l’événement, parmi les partenaires", "Une mention dans le programme et sur la signalétique, selon votre formule",
+             "Des invitations à l’ouverture, aux keynotes et au networking", "Une présence dans la communication, avant et après l’événement",
+             "Un bilan chiffré après l’événement : participation, entrevues, ateliers"],
+        par_ey="Ils nous ont fait confiance", par_h2="Les partenaires de la 1re édition.",
+        par_lead="Plus de 20 entreprises partenaires ont participé à la première édition du Cap Talent Lab, en janvier 2026.", par_label="Logos des partenaires",
+        form_ey="Proposer un partenariat", form_h2="Parlons de votre engagement.",
+        form_lead="Présentez votre institution en quelques minutes : l’équipe du Cap Talent Lab vous recontacte pour construire le partenariat avec vous.",
+        form_pts=["Présentez votre institution et la façon dont vous souhaitez contribuer", "L’équipe vous recontacte pour définir le format ensemble",
+                  "Votre partenariat est confirmé et annoncé dans le programme"],
+        form_soon="Les propositions de partenariat ouvriront bientôt.", form_or="Vous préférez écrire ?",
+        f_tag="Salon de l’emploi · Grand Nord d’Haïti", f_desc="La première plateforme de connexion entre talents et entreprises dans le Grand Nord d’Haïti.",
+        f_init="Une initiative de", f_nav="Navigation", f_contact="Contact", f_labels=("E-mail", "Téléphone", "Lieu", "Site officiel"),
+        f_place="Hostellerie du Roi Christophe, Cap-Haïtien", f_powered="Inscriptions et billetterie propulsées par"),
+    "en": dict(
+        title="Become a partner — Cap Talent Lab 2027",
+        desc="Public institutions, international organisations, NGOs, universities and companies: partner with Cap Talent Lab 2027, the job fair of Haiti’s Greater North.",
+        skip="Skip to content", nav_label="Navigation", lang_label="Language", back="Cap Talent Lab",
+        nav=[("Why", "#pourquoi"), ("Contribute", "#contribuer"), ("Our offer", "#offre")], cta=("Propose a partnership", "#proposer"),
+        eyebrow="Partners · 2027 edition",
+        h1=[("Invest in ", ""), ("", "br"), ("the ", ""), ("talent", "em"), ("", "br"), ("of the North.", "ac")],
+        meta=("January 29 – 30, 2027 · Hostellerie du Roi Christophe", "An initiative of Zero Loss Consulting"),
+        hero_desc="Public institutions, international organisations, NGOs, universities, chambers of commerce and companies: support the first structured job fair of Haiti’s Greater North with your expertise, a sponsorship or in-kind support.",
+        hero_cta=("Propose a partnership", "Message us on WhatsApp"),
+        wa="Hello, our institution would like to partner with Cap Talent Lab 2027.",
+        stats_label="The 2027 edition in figures", stats_cap="2027 edition · what we are preparing",
+        stats=[("300", "Pre-registered talents"), ("20", "Hiring companies"), ("6", "Hands-on workshops"), ("1,040", "Scheduled interviews")],
+        why_ey="Why partner with us", why_h2="A visible, measurable, local impact.",
+        why_lead="Cap Talent Lab connects qualified young people with companies that are hiring. As a partner, your institution takes a concrete part in youth employment in the Greater North, and can show it.",
+        why=[("courbe", "Concrete impact", "Prepared talents, scheduled interviews, hires: a commitment you can measure."),
+             ("micro", "Targeted visibility", "With 300 young professionals, 20 companies, the media and the other partners."),
+             ("livre", "Recognised expertise", "Share your know-how in a workshop, a masterclass or a talk."),
+             ("reseau", "A useful network", "Meet companies, institutions and talents of the Greater North in one place.")],
+        how_ey="Six ways to contribute", how_h2="Choose your commitment.",
+        how_lead="Every partnership is built with you, around your mission and your means.",
+        how=[("bulle", "Co-lead a workshop", "Take part in one of the six Saturday workshops, with the teaching team."),
+             ("micro", "Give a masterclass", "45 minutes on a topic from your field, for talents registered in advance."),
+             ("personne", "Run an advice booth", "Guidance, career advice, CV reviews: directly with the talents."),
+             ("mallette", "Speak on stage", "A talk at the opening or a key moment, on jobs and skills."),
+             ("bouclier", "Sponsor a workshop or a room", "Your name on a workshop or a room, in the programme and on signage."),
+             ("reseau", "Support the event", "Financial or in-kind support: equipment, logistics, transport for talents, communication.")],
+        off_ey="What we offer you", off_h2="Visibility that matches your commitment.",
+        off_lead="Depending on your partnership, your institution is part of every stage of the event.",
+        off=["Your logo on the event website, among the partners", "A mention in the programme and on signage, depending on your package",
+             "Invitations to the opening, keynotes and networking", "A place in our communication, before and after the event",
+             "A report with figures after the event: attendance, interviews, workshops"],
+        par_ey="They trusted us", par_h2="Partners of the 1st edition.",
+        par_lead="More than 20 partner companies took part in the first Cap Talent Lab, in January 2026.", par_label="Partner logos",
+        form_ey="Propose a partnership", form_h2="Let’s talk about your commitment.",
+        form_lead="Introduce your institution in a few minutes: the Cap Talent Lab team will get back to you to build the partnership together.",
+        form_pts=["Introduce your institution and how you would like to contribute", "The team gets back to you to define the format together",
+                  "Your partnership is confirmed and announced in the programme"],
+        form_soon="Partnership proposals will open soon.", form_or="Prefer to write?",
+        f_tag="Job fair · Haiti’s Greater North", f_desc="The first platform connecting talents and companies in Haiti’s Greater North.",
+        f_init="An initiative of", f_nav="Navigation", f_contact="Contact", f_labels=("Email", "Phone", "Venue", "Official site"),
+        f_place="Hostellerie du Roi Christophe, Cap-Haïtien", f_powered="Registration and ticketing powered by"),
+}
+
+def partner_page(slug):
+    c = CLIENTS[slug]
+    key = "partners-" + slug
+    def build(lang):
+        k = PARTNER[lang]; me = PAGES[key][lang]; root = "../" * me.count("/")
+        fr_href = rel(me, PAGES[key]["fr"]); en_href = rel(me, PAGES[key]["en"])
+        home = rel(me, PAGES["client-" + slug][lang])
+        theme = ";".join(f"--{name}:{value}" for name, value in c["theme"].items())
+        faces = "".join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{weight};font-display:swap;src:url('{root}{path}') format('woff2')}}"
+                        for fam, weight, path in c["fonts"])
+        logo = root + c["logo_white"]
+        def logo_img(cls, height):
+            return f'<img{cls} src="{logo}" alt="{e(c["name"])}" width="{round(height * c["logo_ratio"])}" height="{height}">'
+        parts = {"br": lambda t: "<br>", "em": lambda t: f"<em>{e(t)}</em>", "ac": lambda t: f'<span class="ac">{e(t)}</span>', "": e}
+        h1 = "".join(parts[kind](txt) for txt, kind in k["h1"])
+        dots = '<span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        nav = f'<a class="ct-l" href="{home}">← {e(k["back"])}</a>' + "".join(f'<a class="ct-l" href="{href}">{e(label)}</a>' for label, href in k["nav"])
+        wa = f'https://wa.me/{c["phone"][1].lstrip("+")}?text={quote(k["wa"])}'
+        stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k["stats"])
+        why = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>' for ico, t, d in k["why"])
+        how = "".join(f'<li class="ct-ws reveal"><span class="ct-ws-n" aria-hidden="true">{i:02d}</span><span class="ct-ws-ico">{ct_icon(ico)}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
+                      for i, (ico, t, d) in enumerate(k["how"], 1))
+        off = "".join(f"<li>{e(x)}</li>" for x in k["off"])
+        steps = '<ol class="ct-pts ct-pts-n">' + "".join(f"<li>{e(x)}</li>" for x in k["form_pts"]) + "</ol>"
+        def logos(hidden):
+            return "".join(f'<li><img src="{root}assets/clients/ctl/partenaires/{f}.webp" alt="{"" if hidden else e(n)}" decoding="async"></li>' for f, n in c["partners"])
+        lab = k["f_labels"]
+        contact = (f'<li><small>{e(lab[0])}</small><a href="mailto:{c["email"]}">{e(c["email"])}</a></li>'
+                   f'<li><small>{e(lab[1])}</small><a href="tel:{c["phone"][1]}">{e(c["phone"][0])}</a></li>'
+                   f'<li><small>{e(lab[2])}</small>{e(k["f_place"])}</li>'
+                   f'<li><small>{e(lab[3])}</small><a href="{c["site"][1]}" rel="noopener">{e(c["site"][0])}</a></li>')
+        foot_nav = f'<li><a href="{home}">{e(k["back"])}</a></li>' + "".join(f'<li><a href="{href}">{e(label)}</a></li>' for label, href in k["nav"])
+        socials = "".join(f'<a href="{href}" rel="noopener">{e(name)}</a>' for name, href in c["socials"])
+        return f'''<!doctype html>
+<html lang="{T[lang]["htmllang"]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(k["title"])}</title>
+<meta name="description" content="{e(k["desc"])}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{SITE_URL}/{me}">
+<link rel="alternate" hreflang="fr" href="{SITE_URL}/{PAGES[key]["fr"]}">
+<link rel="alternate" hreflang="en" href="{SITE_URL}/{PAGES[key]["en"]}">
+<meta property="og:title" content="{e(k["title"])}">
+<meta property="og:description" content="{e(k["desc"])}">
+<meta property="og:image" content="{SITE_URL}/{c["logo"]}">
+<meta name="theme-color" content="{c["theme"]["navy"]}">
+<link rel="icon" href="{root}{c["logo"]}">
+<style>{faces}</style>
+<link rel="stylesheet" href="{root}{v("assets/client.css")}">
+</head>
+<body class="ct ct-partner" style="{theme}" data-page="shop" data-root="{root}" data-org="{slug}" data-inline data-single>
+<a class="ct-skip" href="#main">{e(k["skip"])}</a>
+<div class="ct-progress" aria-hidden="true"><i></i></div>
+<header class="ct-nav">
+<a class="ct-logo" href="{home}">{logo_img("", 36)}</a>
+<nav class="ct-links" aria-label="{e(k["nav_label"])}">
+{nav}
+<span class="ct-lang" role="group" aria-label="{e(k["lang_label"])}">
+<a href="{fr_href}" lang="fr" hreflang="fr"{' aria-current="true"' if lang == "fr" else ''}>FR</a>
+<a href="{en_href}" lang="en" hreflang="en"{' aria-current="true"' if lang == "en" else ''}>EN</a>
+</span>
+<a class="ct-cta" href="{k["cta"][1]}">{e(k["cta"][0])}</a>
+</nav>
+</header>
+<main id="main">
+<section class="ct-hero has-img" id="top" style="background-image:url('{root}{c["hero_img"]}')">
+<p class="ct-hero-eyebrow">{dots}{e(k["eyebrow"])}{dots}</p>
+<h1>{h1}</h1>
+<div class="ct-hero-bottom">
+<div>
+<p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
+<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#proposer">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-ghost" href="{e(wa)}" rel="noopener">{e(k["hero_cta"][1])}</a></div>
+</div>
+<p class="ct-hero-desc">{e(k["hero_desc"])}</p>
+</div>
+</section>
+<section class="ct-stats" aria-label="{e(k["stats_label"])}">
+<p class="ct-stats-cap">{e(k["stats_cap"])}</p>
+<div class="ct-stats-grid">{stats}</div>
+</section>
+<section class="ct-sec ct-pale" id="pourquoi"><div class="ct-grid2">
+<div class="reveal"><p class="ct-eyebrow">{e(k["why_ey"])}</p><h2>{e(k["why_h2"])}</h2><p class="ct-lead">{e(k["why_lead"])}</p></div>
+<ul class="ct-co">{why}</ul></div></section>
+<section class="ct-sec ct-wsec" id="contribuer"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["how_ey"])}</p><h2>{e(k["how_h2"])}</h2><p class="ct-lead">{e(k["how_lead"])}</p></div>
+<ol class="ct-ws-grid">{how}</ol>
+<div class="ct-ws-cta reveal"><a class="ct-btn ct-btn-primary" href="#proposer">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-line" href="{e(wa)}" rel="noopener">{e(k["hero_cta"][1])}</a></div></section>
+<section class="ct-sec" id="offre"><div class="ct-grid2">
+<div class="reveal"><p class="ct-eyebrow">{e(k["off_ey"])}</p><h2>{e(k["off_h2"])}</h2><p class="ct-lead">{e(k["off_lead"])}</p></div>
+<ul class="ct-pts reveal">{off}</ul></div></section>
+<section class="ct-sec" id="partenaires"><p class="ct-eyebrow">{e(k["par_ey"])}</p><h2>{e(k["par_h2"])}</h2><p class="ct-lead ct-par-lead">{e(k["par_lead"])}</p>
+<div class="ct-marquee" role="region" aria-label="{e(k["par_label"])}"><div class="ct-track"><ul>{logos(False)}</ul><ul aria-hidden="true">{logos(True)}</ul></div></div></section>
+<section class="ct-sec ct-pale" id="proposer"><div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["form_ey"])}</p><h2>{e(k["form_h2"])}</h2><p class="ct-lead">{e(k["form_lead"])}</p>{steps}
+<p class="ct-access">{e(k["form_or"])} <a href="mailto:{c["email"]}">{e(c["email"])}</a> · <a href="{e(wa)}" rel="noopener">WhatsApp</a></p></div>
+<div class="ct-reg" data-reg="partenaire" data-soon="{e(k["form_soon"])}"></div>
+</div></section>
+</main>
+<footer class="ct-footer">
+<div class="ct-footer-top">
+<div>
+{logo_img(' class="ct-footer-logo"', 92)}
+<span class="tag">{e(k["f_tag"])}</span>
+<p>{e(k["f_desc"])}</p>
+<div class="ct-init"><span>{e(k["f_init"])}</span><a href="{c["parent"][1]}" rel="noopener">{e(c["parent"][0])}</a></div>
+</div>
+<div class="ct-fcol"><h3>{e(k["f_nav"])}</h3><ul>{foot_nav}</ul></div>
+<div class="ct-fcol"><h3>{e(k["f_contact"])}</h3><ul>{contact}</ul></div>
+</div>
+<div class="ct-footer-bottom">
+<span>© <span id="y">2026</span> {e(c["name"])} · {e(k["f_init"])} {e(c["parent"][0])}</span>
+<span class="ct-socials">{socials}</span>
+<span>{e(k["f_powered"])} <a href="{rel(me, PAGES["home"][lang])}">BiZ Insider</a></span>
+</div>
+</footer>
+<script src="{SB_JS}"></script>
+<script src="{root}{v("assets/billetterie.js")}"></script>
+<script>
+document.getElementById('y').textContent=new Date().getFullYear();
+(function(){{
+  var bar=document.querySelector('.ct-progress i');
+  function prog(){{var h=document.documentElement,m=h.scrollHeight-h.clientHeight;bar.style.transform='scaleX('+(m>0?h.scrollTop/m:0)+')';}}
+  addEventListener('scroll',prog,{{passive:true}});prog();
+  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var els=document.querySelectorAll('.reveal');document.documentElement.classList.add('rv');
+  var io=new IntersectionObserver(function(es){{es.forEach(function(x){{if(x.isIntersecting){{x.target.classList.add('in');io.unobserve(x.target);}}}});}},{{rootMargin:'0px 0px -8% 0px'}});
+  els.forEach(function(el){{io.observe(el);}});
+}})();
+document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('href',a.getAttribute('href')+location.search);}});
+</script>
+</body>
+</html>
+'''
+    return build
+
 # Page publique d'un organisateur, construite dans le navigateur à partir de la base : p/?o=<organisation>
 # (contenu modifiable dans « Mes événements » → « Ma page »). Mise en page : assets/client.css ; contenu : assets/page.js.
 def organizer_shell():
     root = "../"
+    DEDICATED = json.dumps({s.split("client-", 1)[1]: p["fr"] for s, p in PAGES.items() if s.startswith("client-")})
     fonts = CLIENTS["cap-talent-lab"]["fonts"]
     faces = "".join(
         f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{weight};font-display:swap;src:url('{root}{path}') format('woff2')}}"
@@ -1253,6 +1482,11 @@ def organizer_shell():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inscriptions — BiZ Insider</title>
+<script>
+/* Un organisateur qui a sa propre page (ex. Cap Talent Lab) : cette adresse mène à la même page, sans détour visible */
+(function(){{var o=(new URLSearchParams(location.search).get('o')||'').toLowerCase(),d={DEDICATED};
+if(d[o])location.replace('{root}'+d[o]+location.hash);}})();
+</script>
 <meta name="description" content="Inscriptions et billetterie propulsées par BiZ Insider.">
 <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
 <style>{faces}</style>
@@ -1268,7 +1502,7 @@ def organizer_shell():
 </html>
 '''
 
-BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
+BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "partners-cap-talent-lab": partner_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
 
 # Scanner d'équipe : scan/ — sans compte, avec un code d'accès créé par l'organisateur (« Équipe de scan »).
 def scan_shell():
