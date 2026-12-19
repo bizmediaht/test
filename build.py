@@ -780,6 +780,7 @@ mark();window.addEventListener('hashchange',mark);}})();
 <script src="{SB_JS}"></script>
 {f'<script src="{SCAN_JS}"></script>' if page == "scan" else ""}
 <script src="{root}{v("assets/espace.js" if page == "espace" else "assets/crm.js" if page == "crm" else "assets/admin.js")}"></script>
+<script src="{root}{v("assets/account.js")}"></script>
 </body>
 </html>
 '''
