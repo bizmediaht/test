@@ -357,6 +357,7 @@ img.ct-logo-box{padding:8px 12px}
 .sess-opt input{width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:var(--accent)}
 .sess-opt b{display:block;font-size:14.5px;color:var(--navy)}
 .sess-opt small{display:block;font-size:12.5px;color:var(--gray);font-weight:500}
+.sess-opt .sess-sub{display:block;margin:2px 0 3px;font-style:normal;font-size:13px;line-height:1.45;color:var(--ink)}
 .sess-none span{font-size:13.5px;color:var(--gray)}
 .sess-opt.tt-out{opacity:.55;cursor:not-allowed}
 .sess-info{background:var(--pale);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--navy)}

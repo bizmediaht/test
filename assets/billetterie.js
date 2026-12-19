@@ -367,7 +367,7 @@
     var sBox = h('div', { class: 'sess', hidden: true }), sShown = null, sessCache = null, sInfo = h('div', { class: 'sess-info', 'aria-live': 'polite' });
     async function loadSessions() {
       if (sessCache) return sessCache;
-      var rs = await sb.from('event_sessions').select('id, slot, title, room, starts_at, ends_at, capacity, sort').eq('event_id', ev.id).order('sort');
+      var rs = await sb.from('event_sessions').select('id, slot, title, subtitle, room, starts_at, ends_at, capacity, sort').eq('event_id', ev.id).order('sort');
       var list = rs.data || [], lf = {};
       if (!preview) { var av = await sb.rpc('event_session_availability', { p_slug: ev.slug }); (av.data || []).forEach(function (x) { lf[x.session_id] = x.seats_left; }); }
       list.forEach(function (x) { x.left = preview ? x.capacity : (lf[x.id] || 0); });
@@ -408,7 +408,7 @@
         ].concat(xs.map(function (x) {
           return h('label', { class: 'sess-opt' + (x.left <= 0 ? ' tt-out' : '') }, [
             h('input', { type: 'radio', name: name, value: x.id, 'data-slot': k, disabled: x.left <= 0 }),
-            h('span', null, [h('b', { text: x.title }), h('small', { text: (x.room ? x.room + ' · ' : '') + L.seatsLeft(x.left) })])
+            h('span', null, [h('b', { text: x.title }), x.subtitle ? h('em', { class: 'sess-sub', text: x.subtitle }) : null, h('small', { text: (x.room ? x.room + ' · ' : '') + L.seatsLeft(x.left) })].filter(Boolean))
           ]);
         })));
       })).concat([sInfo]));
