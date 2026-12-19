@@ -1626,7 +1626,8 @@ VOLUNTEER = {
 }
 
 def volunteer_main(k, x):
-    return f'''<section class="ct-hero has-img" id="top" style="background-image:url('{x["root"]}{x["c"]["hero_img"]}')">
+    return f'''<section class="ct-hero ct-hero-vol" id="top">
+<img class="ct-hero-photo" src="{x["root"]}assets/clients/ctl/cadre-instagram.jpg" alt="" width="480" height="319">
 <p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
 <h1>{x["h1"]}</h1>
 <div class="ct-hero-bottom">
