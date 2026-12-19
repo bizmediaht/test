@@ -472,3 +472,13 @@ img.ct-logo-box{padding:8px 12px}
   .ct-volunteer .ct-hero h1{font-size:clamp(26px,8.4vw,44px);margin-bottom:18px}
   .ct-volunteer .ct-hero-cta{margin-top:14px}
 }
+/* Page réserver : photos des entrevues en plein écran, qui se succèdent avec un léger zoom */
+.ct-hero>.ct-hero-bgs{position:absolute;inset:0;z-index:0;overflow:hidden}
+.ct-hero-bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;opacity:0;transform:scale(1.02);transition:opacity 1.4s ease}
+.ct-hero-bgs img.on{opacity:1;animation:ct-zoom 6s ease-out both}
+@keyframes ct-zoom{from{transform:scale(1.02)}to{transform:scale(1.1)}}
+.ct-hero.has-img.ct-hero-book::before{z-index:1;background:linear-gradient(90deg,rgba(0,22,55,.9) 0%,rgba(0,26,62,.72) 40%,rgba(0,26,62,.25) 72%,rgba(0,20,50,.15) 100%),linear-gradient(to top,rgba(0,15,45,.9) 0%,rgba(0,15,45,0) 40%)}
+.ct-hero-book>*:not(.ct-hero-bgs){z-index:2}
+@media (prefers-reduced-motion:reduce){.ct-hero-bgs img.on{animation:none}}
+@media (max-width:900px){.ct-hero.has-img.ct-hero-book::before{background:linear-gradient(to bottom,rgba(0,20,60,.6) 0%,rgba(0,26,62,.75) 40%,rgba(0,15,45,.95) 100%)}}
+.ct-hero-book .ct-hero-desc{color:rgba(255,255,255,.88);text-shadow:0 1px 10px rgba(0,10,30,.7)}

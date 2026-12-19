@@ -1437,11 +1437,13 @@ document.getElementById('y').textContent=new Date().getFullYear();
   var io=new IntersectionObserver(function(es){{es.forEach(function(x){{if(x.isIntersecting){{x.target.classList.add('in');io.unobserve(x.target);}}}});}},{{rootMargin:'0px 0px -8% 0px'}});
   els.forEach(function(el){{io.observe(el);}});
 }})();
-/* Photos du haut de page : une nouvelle toutes les 2 secondes */
+/* Photos du haut de page : une nouvelle à intervalle régulier (2 s par défaut) */
 (function(){{
-  var im=document.querySelectorAll('.ct-hero-slides img');
-  if(im.length<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var k=0;setInterval(function(){{im[k].classList.remove('on');k=(k+1)%im.length;im[k].classList.add('on');}},2000);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  document.querySelectorAll('.ct-hero-slides,.ct-hero-bgs').forEach(function(box){{
+    var im=box.querySelectorAll('img');if(im.length<2)return;
+    var k=0;setInterval(function(){{im[k].classList.remove('on');k=(k+1)%im.length;im[k].classList.add('on');}},+box.getAttribute('data-every')||2000);
+  }});
 }})();
 document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('href',a.getAttribute('href')+location.search);}});
 </script>
@@ -1544,7 +1546,9 @@ BOOK = {
 
 def book_main(k, x):
     order = x["root"] + ("billetterie/commande/" if x["lang"] == "fr" else "en/tickets/order/") + "?o=" + x["slug"]
-    return f'''<section class="ct-hero has-img" id="top" style="background-image:url('{x["root"]}{x["c"]["hero_img"]}')">
+    bgs = "".join(f'<img src="{x["root"]}assets/clients/ctl/reserver/entrevue-{i}.jpg" alt="" width="1440" height="960"{' class="on"' if i == 1 else ''} decoding="async">' for i in range(1, 8))
+    return f'''<section class="ct-hero has-img ct-hero-book" id="top">
+<div class="ct-hero-bgs" data-every="4000" aria-hidden="true">{bgs}</div>
 <p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
 <h1>{x["h1"]}</h1>
 <div class="ct-hero-bottom">
