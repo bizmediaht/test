@@ -498,3 +498,14 @@ img.ct-logo-box{padding:8px 12px}
   .ct-hero-ent{min-height:0;justify-content:flex-start;padding-top:84px}
   .ct-hero>.ct-hero-video{margin:0 0 24px;width:100%}
 }
+/* Page entreprises : bande de chiffres alignée sur le reste de la page */
+.ct-partner .ct-stats-cap{padding:22px 6vw 0;opacity:.92}
+.ct-partner .ct-stat{padding:18px 2.4vw 26px;display:flex;flex-direction:column;justify-content:flex-start}
+.ct-partner .ct-stat:first-child{padding-left:6vw}
+.ct-partner .ct-stat:last-child{padding-right:6vw}
+.ct-partner .ct-stat b{font-size:clamp(40px,4.4vw,64px);margin-bottom:10px;white-space:nowrap}
+.ct-partner .ct-stat small{display:block;margin-top:6px;font-size:12px;font-weight:500;letter-spacing:.04em;opacity:.85}
+@media (max-width:900px){
+  .ct-partner .ct-stats-cap{padding:18px 18px 0}
+  .ct-partner .ct-stat,.ct-partner .ct-stat:first-child,.ct-partner .ct-stat:last-child{padding:18px 18px 22px}
+}

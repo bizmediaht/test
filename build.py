@@ -1261,7 +1261,7 @@ PARTNER = {
         hero_cta=("Inscrire mon entreprise", "Écrire sur WhatsApp"),
         wa="Bonjour, notre entreprise souhaite participer au Cap Talent Lab 2027.",
         stats_label="L’édition 2027 en chiffres", stats_cap="Édition 2027 · ce que nous préparons",
-        stats=[("100 + 300", "Talents présélectionnés et professionnels"), ("20", "Entreprises qui recrutent"), ("6", "Ateliers pratiques"), ("1 040", "Entrevues planifiées")],
+        stats=[("100", "Talents présélectionnés · Vendredi 29 janvier"), ("300", "Professionnels · Samedi 30 janvier"), ("20", "Entreprises qui recrutent"), ("1 040", "Entrevues planifiées")],
         why_ey="Pourquoi participer", why_h2="Recrutez mieux, et faites-le savoir.",
         why_lead="Le Cap Talent Lab relie une jeunesse qualifiée aux entreprises qui recrutent. Votre entreprise rencontre des candidats préparés et montre son engagement pour l’emploi des jeunes dans le Grand Nord.",
         why=[("mallette", "Des candidats préparés", "100 talents présélectionnés et évalués par Zero Loss Consulting le vendredi, 300 professionnels le samedi."),
@@ -1303,7 +1303,7 @@ PARTNER = {
         hero_cta=("Register my company", "Message us on WhatsApp"),
         wa="Hello, our company would like to take part in Cap Talent Lab 2027.",
         stats_label="The 2027 edition in figures", stats_cap="2027 edition · what we are preparing",
-        stats=[("100 + 300", "Pre-selected talents and professionals"), ("20", "Hiring companies"), ("6", "Hands-on workshops"), ("1,040", "Scheduled interviews")],
+        stats=[("100", "Pre-selected talents · Friday, January 29"), ("300", "Professionals · Saturday, January 30"), ("20", "Hiring companies"), ("1,040", "Scheduled interviews")],
         why_ey="Why take part", why_h2="Hire better, and let it be known.",
         why_lead="Cap Talent Lab connects qualified young people with companies that are hiring. Your company meets prepared candidates and shows its commitment to youth employment in the Greater North.",
         why=[("mallette", "Prepared candidates", "100 talents pre-selected and assessed by Zero Loss Consulting on Friday, 300 professionals on Saturday."),
@@ -1355,7 +1355,10 @@ def ct_sub_page(slug, key, texts, body_cls, main_fn):
         biz = k.get("contact") == "biz"   # questions sur la billetterie : c'est BiZ Insider qui répond
         wa = f'https://wa.me/{CONTACT["whatsapp"] if biz else c["phone"][1].lstrip("+")}?text={quote(k.get("wa", ""))}'
         mail = CONTACT["email"] if biz else c["email"]
-        stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k.get("stats", []))
+        def stat_label(label):   # « Texte · précision » : la précision passe sur une seconde ligne, plus discrète
+            main, _, note = label.partition(" · ")
+            return f'<span>{e(main)}</span>' + (f'<small>{e(note)}</small>' if note else "")
+        stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b>{stat_label(label)}</div>' for n, label in k.get("stats", []))
         why = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>' for ico, t, d in k.get("why", []))
         how = "".join(f'<li class="ct-ws reveal"><span class="ct-ws-n" aria-hidden="true">{i:02d}</span><span class="ct-ws-ico">{ct_icon(ico)}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
                       for i, (ico, t, d) in enumerate(k.get("how", []), 1))
