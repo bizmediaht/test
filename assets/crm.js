@@ -11,7 +11,7 @@
   var ROOT = document.body.getAttribute('data-root') || '';
   var TZ = 'America/Port-au-Prince';
   var ME = null, ACCESS = null;
-  var S = { events: [], ev: null, orders: [], sessions: [], team: [], tab: 'dash', f: {}, open: null, mgr: false };
+  var S = { events: [], ev: null, orders: [], sessions: [], team: [], tab: 'dash', f: {}, open: null, mgr: false, volType: null, vol: { a: {}, needs: {} }, vf: {} };
   /* Le code d'accès (PIN), le lien privé et le code complet du badge ne sont jamais chargés ici :
      seuls les responsables peuvent les obtenir, un par un, et chaque consultation est notée au journal. */
   var COLS = 'id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, approval_requested_by, approval_requested_at, pay_point_id, pay_point_at, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code_hint, checked_in_at, checked_in_by, revoked_at, revoke_reason, created_at)';
@@ -112,6 +112,15 @@
     S.team = (tm.data || []).map(function (x) { return x.email; });
     var mg = await sb.rpc('can_manage_event', { p_event: id }); S.mgr = !!mg.data;
     if (!S.mgr && S.tab === 'log') S.tab = 'dash';
+    /* Bénévoles : affectations et besoins, seulement si l'événement a un type « bénévole » */
+    var vt = await sb.from('ticket_types').select('id, key, name, questions').eq('event_id', id).eq('key', 'benevole').maybeSingle();
+    S.volType = vt.data || null; S.vol = { a: {}, needs: {} };
+    if (S.volType) {
+      var va = await sb.from('volunteer_assignments').select('*').eq('event_id', id);
+      (va.data || []).forEach(function (x) { S.vol.a[x.order_id] = x; });
+      var vn = await sb.from('volunteer_needs').select('poste, day, needed').eq('event_id', id);
+      (vn.data || []).forEach(function (x) { S.vol.needs[x.poste + '|' + x.day] = x.needed; });
+    } else if (S.tab === 'vol') S.tab = 'dash';
     render();
   }
 
@@ -192,7 +201,7 @@
   function render() {
     var sel = h('select', { 'aria-label': 'Événement', onchange: function () { S.ev = S.events.filter(function (e) { return e.id === sel.value; })[0]; sessionStorage.setItem('crm-ev', S.ev.id); S.f = {}; saveF(); load(); } },
       S.events.map(function (e) { return h('option', { value: e.id, selected: e.id === S.ev.id, text: e.title }); }));
-    var tabs = [['dash', 'Tableau de bord'], ['pipe', 'Étapes'], ['list', 'Contacts'], ['msg', 'Messages']].concat(S.mgr ? [['log', 'Journal']] : []);
+    var tabs = [['dash', 'Tableau de bord'], ['pipe', 'Étapes'], ['list', 'Contacts'], ['msg', 'Messages']].concat(S.volType ? [['vol', 'Bénévoles']] : []).concat(S.mgr ? [['log', 'Journal']] : []);
     var counts = { tocheck: S.orders.filter(function (o) { return stageOf(o) === 'tocheck' || (o.status === 'pending' && o.approval_requested_by); }).length };
     var bar = h('div', { class: 'tabs crm-tabs', role: 'tablist' }, tabs.map(function (t) {
       return h('button', { type: 'button', role: 'tab', class: 'tab' + (S.tab === t[0] ? ' on' : ''), 'aria-selected': S.tab === t[0] ? 'true' : 'false',
@@ -201,7 +210,7 @@
     }));
     var body = h('div', { class: 'crm-body' });
     app.replaceChildren(h('div', { class: 'adm-bar crm-top' }, [sel, h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Actualiser', onclick: load })]), bar, body);
-    ({ dash: dashView, pipe: pipeView, list: listView, msg: msgView, log: logView })[S.tab](body);
+    ({ dash: dashView, pipe: pipeView, list: listView, msg: msgView, vol: volView, log: logView })[S.tab](body);
   }
 
   /* ---------- tableau de bord ---------- */
@@ -557,11 +566,145 @@
   }
   function matches(o, f) { var keep = S.f; S.f = f; var ok = filtered().indexOf(o) >= 0; S.f = keep; return ok; }
 
+
+  /* ---------- bénévoles : affectations, besoins par poste et par jour, messages par équipe ---------- */
+  var CRENEAUX = ['Journée complète', 'Matin', 'Après-midi', 'Absent ce jour'];
+  function volQ(id) { return ((S.volType && S.volType.questions) || []).filter(function (q) { return q.id === id; })[0] || { options: [] }; }
+  function volPostes() { return (volQ('poste').options || []).filter(function (x) { return !/peu importe/i.test(x); }); }
+  function volDays() { return (volQ('disponibilite').options || []).filter(function (x) { return !/deux|both/i.test(x); }).slice(0, 2).map(function (x, i) { return { k: 'j' + (i + 1), label: x }; }); }
+  function volAvail(o, d) { var v = answer(o, 'disponibilite'); return v === d.label || /deux|both/i.test(v); }
+  function volState(o) { return o.status === 'rejected' ? 'Refusé' : o.status === 'paid' ? 'Accepté' : 'À examiner'; }
+  function volList() { return S.orders.filter(function (o) { return (o.ticket_types || {}).key === 'benevole'; }); }
+  function volA(o) { return S.vol.a[o.id] || {}; }
+  function volOn(o, d) { var a = volA(o); return o.status === 'paid' && a.poste && volAvail(o, d) && a['creneau_' + d.k] !== 'Absent ce jour'; }
+  async function volSave(o, fields, st) {
+    var r = await sb.rpc('vol_assign', { p_order: o.id, p_fields: fields });
+    if (r.error) { if (st) msg(st, r.error.message, 'err'); return false; }
+    S.vol.a[o.id] = Object.assign({}, volA(o), fields, { order_id: o.id });
+    if (st) { msg(st, 'Enregistré', 'ok'); setTimeout(function () { st.replaceChildren(); }, 1500); }
+    return true;
+  }
+  function volView(body) {
+    var postes = volPostes(), days = volDays(), all = volList(), f = S.vf;
+    var present = all.filter(function (o) { return live(o).some(function (k) { return k.checked_in_at; }); });
+    function card(label, val, sub, cls) { return h('div', { class: 'st crm-kpi ' + (cls || '') }, [h('span', { text: label }), h('b', { text: val }), sub ? h('small', { text: sub }) : null]); }
+    var acc = all.filter(function (o) { return o.status === 'paid'; });
+    var kpis = h('div', { class: 'crm-kpis' }, [
+      card('Candidatures', nf(all.length), '', 'st-blue'),
+      card('À examiner', nf(all.filter(function (o) { return volState(o) === 'À examiner'; }).length), 'ouvrir la fiche pour accepter', 'st-gold'),
+      card('Acceptés', nf(acc.length), acc.filter(function (o) { return volA(o).poste; }).length + ' avec un poste', 'st-green'),
+      card('Formés', nf(acc.filter(function (o) { return volA(o).formation; }).length), 'séance d’information suivie', 'st-violet'),
+      card('Présents le jour J', nf(present.length), 'badge scanné à l’entrée', 'st-grey')
+    ]);
+    // couverture des postes
+    var need = function (p, d) { return S.vol.needs[p + '|' + d.k] || 0; };
+    var cov = h('table', { class: 'crm-table vol-cov' }, [
+      h('thead', null, [h('tr', null, [h('th', { text: '' })].concat(days.map(function (d) { return h('th', { colspan: 3, class: 'vol-day', text: d.label }); }))), h('tr', null, [h('th', { text: 'Poste' })].concat([].concat.apply([], days.map(function () { return [h('th', { text: 'Besoin' }), h('th', { text: 'Affectés' }), h('th', { text: 'Manque' })]; }))))]),
+      h('tbody', null, postes.map(function (p) {
+        return h('tr', null, [h('td', null, [h('b', { text: p })])].concat([].concat.apply([], days.map(function (d) {
+          var n = need(p, d), got = acc.filter(function (o) { return volA(o).poste === p && volOn(o, d); }).length, miss = Math.max(0, n - got);
+          var inp = S.mgr ? h('input', { type: 'number', min: 0, max: 1000, value: n, class: 'vol-need', 'aria-label': 'Besoin ' + p + ' · ' + d.label,
+            onchange: async function (e) { var v = Math.max(0, parseInt(e.target.value || '0', 10)); var r = await sb.rpc('vol_set_need', { p_event: S.ev.id, p_poste: p, p_day: d.k, p_needed: v }); if (!r.error) { S.vol.needs[p + '|' + d.k] = v; volView(body); } } }) : h('span', { text: String(n) });
+          return [h('td', null, [inp]), h('td', { text: String(got) }), h('td', null, [n ? h('span', { class: 'crm-pill', style: '--c:' + (miss ? '#dc2626' : '#16a34a'), text: miss ? miss + ' à trouver' : 'complet' }) : h('small', { text: 'pas de besoin' })])];
+        }))));
+      }))
+    ]);
+    var covBox = h('div', { class: 'panel vol-wide' }, [h('h2', { text: 'Couverture des postes' }),
+      h('p', { class: 'note', text: 'Seuls les bénévoles acceptés, avec un poste et disponibles ce jour-là, sont comptés.' + (S.mgr ? ' Modifiez les besoins directement dans le tableau.' : '') }),
+      h('div', { class: 'crm-table-wrap' }, [cov])]);
+    // filtres
+    function sel(key, label, opts) {
+      return h('label', { class: 'crm-f' }, [h('span', { text: label }), h('select', { onchange: function (e) { f[key] = e.target.value; volView(body); } },
+        [h('option', { value: '', text: 'Tous' })].concat(opts.map(function (o) { return h('option', { value: o[0], text: o[1], selected: f[key] === o[0] }); })))]);
+    }
+    var q = (f.q || '').toLowerCase().trim();
+    var rows = all.filter(function (o) {
+      var a = volA(o);
+      if (f.state && volState(o) !== f.state) return false;
+      if (f.poste === '-' && a.poste) return false;
+      if (f.poste && f.poste !== '-' && a.poste !== f.poste) return false;
+      if (f.day) { var d = days.filter(function (x) { return x.k === f.day; })[0]; if (d && !volAvail(o, d)) return false; }
+      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste')].join(' ').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, ville…', value: f.q || '', 'aria-label': 'Rechercher un bénévole',
+      oninput: function (e) { f.q = e.target.value; clearTimeout(search._t); search._t = setTimeout(function () { volView(body); setTimeout(function () { var s2 = body.querySelector('.vol-search'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } }, 0); }, 300); } });
+    search.classList.add('vol-search');
+    var bar = h('div', { class: 'crm-filters' }, [
+      h('div', { class: 'crm-frow' }, [search, h('span', { class: 'crm-count', text: rows.length + ' bénévole' + (rows.length > 1 ? 's' : '') }),
+        S.mgr ? h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Exporter (Excel)', onclick: function () { volExport(rows, days); } }) : null]),
+      h('div', { class: 'crm-frow crm-sel' }, [
+        sel('state', 'Statut', [['À examiner', 'À examiner'], ['Accepté', 'Accepté'], ['Refusé', 'Refusé']]),
+        sel('poste', 'Poste attribué', [['-', 'Sans poste']].concat(postes.map(function (p) { return [p, p]; }))),
+        sel('day', 'Disponible', days.map(function (d) { return [d.k, d.label]; }))
+      ])]);
+    // liste
+    var table = h('table', { class: 'crm-table vol-table' }, [
+      h('thead', null, [h('tr', null, ['Bénévole', 'Disponibilité', 'Poste souhaité', 'Poste attribué', 'Chef'].concat(days.map(function (d) { return 'Créneau · ' + d.label; })).concat(['Formé', 'Statut', 'Notes']).map(function (t) { return h('th', { text: t }); }))]),
+      h('tbody', null, rows.length ? rows.map(function (o) {
+        var a = volA(o), st = h('span', { class: 'vol-st', 'aria-live': 'polite' }), here = live(o).some(function (k) { return k.checked_in_at; });
+        function stop(e) { e.stopPropagation(); }
+        var poste = h('select', { onclick: stop, 'aria-label': 'Poste attribué', onchange: function (e) { volSave(o, { poste: e.target.value }, st).then(function () { volView(body); }); } },
+          [h('option', { value: '', text: '—' })].concat(postes.map(function (p) { return h('option', { value: p, text: p, selected: a.poste === p }); })));
+        var chef = h('input', { type: 'checkbox', checked: !!a.chef, onclick: stop, 'aria-label': 'Chef d’équipe', onchange: function (e) { volSave(o, { chef: e.target.checked }, st); } });
+        var form = h('input', { type: 'checkbox', checked: !!a.formation, onclick: stop, 'aria-label': 'Formation suivie', onchange: function (e) { volSave(o, { formation: e.target.checked }, st).then(function () { volView(body); }); } });
+        var notes = h('input', { type: 'text', value: a.notes || '', maxlength: 500, placeholder: '…', onclick: stop, 'aria-label': 'Notes', onchange: function (e) { volSave(o, { notes: e.target.value }, st); } });
+        return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
+          h('td', null, [h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), st]),
+          h('td', { text: answer(o, 'disponibilite') || '—' }),
+          h('td', { text: answer(o, 'poste') || '—' }),
+          h('td', null, [poste]), h('td', null, [chef])
+        ].concat(days.map(function (d) {
+          if (!volAvail(o, d)) return h('td', null, [h('small', { text: 'non disponible' })]);
+          return h('td', null, [h('select', { onclick: stop, 'aria-label': 'Créneau ' + d.label, onchange: function (e) { var x = {}; x['creneau_' + d.k] = e.target.value; volSave(o, x, st).then(function () { volView(body); }); } },
+            [h('option', { value: '', text: '—' })].concat(CRENEAUX.map(function (c) { return h('option', { value: c, text: c, selected: a['creneau_' + d.k] === c }); })))]);
+        })).concat([
+          h('td', null, [form]),
+          h('td', null, [h('span', { class: 'crm-pill', style: '--c:' + ({ 'Accepté': '#16a34a', 'Refusé': '#94a3b8' }[volState(o)] || '#f59e0b'), text: volState(o) }), here ? h('small', { text: 'présent' }) : null]),
+          h('td', null, [notes])
+        ]));
+      }) : [h('tr', null, [h('td', { colspan: 7 + days.length, text: all.length ? 'Aucun bénévole avec ces filtres.' : 'Aucune candidature de bénévole pour l’instant.' })])])
+    ]);
+    // message à la sélection
+    var mt = h('input', { maxlength: 120, value: 'Cap Talent Lab : votre mission', 'aria-label': 'Titre' });
+    var mb = h('textarea', { rows: 4, maxlength: 2000, 'aria-label': 'Message' });
+    mb.value = 'Bonjour {prenom}, merci de faire partie de l’équipe de bénévoles du {evenement}. ';
+    var ms = h('div', { 'aria-live': 'polite' });
+    var target = rows.filter(function (o) { return o.status !== 'rejected'; });
+    async function send(chan) {
+      var t = chan === 'email' ? target.filter(function (o) { return o.buyer_email; }) : target;
+      if (!t.length) return msg(ms, 'Personne à qui écrire dans cette sélection.', 'err');
+      if (chan === 'email' && !confirm('Envoyer ce courriel à ' + t.length + ' bénévole(s) ?')) return;
+      var x = await sb.from('messages').insert({ event_id: S.ev.id, title: mt.value.trim() || 'Bénévoles', body: mb.value, channel: chan, audience: { benevoles: f }, recipients: t.length, created_by: ME }).select('id, title, body, channel, recipients, created_by, created_at').single();
+      if (x.error) return msg(ms, x.error.message, 'err');
+      if (chan === 'email') { var r = await sb.rpc('crm_send_email', { p_message: x.data.id, p_orders: t.map(function (o) { return o.id; }) }); msg(ms, r.error ? r.error.message : r.data + ' courriel(s) en cours d’envoi.', r.error ? 'err' : 'ok'); }
+      else series(x.data, t);
+    }
+    var msgBox = h('div', { class: 'panel vol-wide' }, [h('h2', { text: 'Écrire à cette sélection' }),
+      h('p', { class: 'note', text: target.length + ' bénévole(s) dans la sélection ci-dessus (hors refusés). Filtrez par poste pour écrire à une seule équipe. Remplacés pour chaque personne : ' + VARS + '.' }),
+      h('label', null, ['Titre', mt]), h('label', null, ['Message', mb]),
+      h('div', { class: 'actions' }, [h('button', { class: 'btn btn-wa', type: 'button', text: 'WhatsApp en série', onclick: function () { send('whatsapp'); } }),
+        h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Courriel', onclick: function () { send('email'); } })]), ms]);
+    body.replaceChildren(kpis, covBox, bar, h('div', { class: 'crm-table-wrap' }, [table]), msgBox);
+  }
+  function volExport(rows, days) {
+    sb.rpc('crm_log', { p_event: S.ev.id, p_action: 'export', p_detail: { lignes: rows.length, liste: 'bénévoles' } });
+    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Disponibilité', 'Poste souhaité', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
+    var lines = [head].concat(rows.map(function (o) {
+      var a = volA(o);
+      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), answer(o, 'disponibilite'), answer(o, 'poste'), a.poste || '', a.chef ? 'Oui' : '']
+        .concat(days.map(function (d) { return a['creneau_' + d.k] || ''; })).concat([a.formation ? 'Oui' : '', volState(o), live(o).some(function (k) { return k.checked_in_at; }) ? 'Oui' : '', a.notes || '']);
+    }));
+    var csv = '\ufeff' + lines.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[";\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');
+    var a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'benevoles-' + (S.ev.slug || 'evenement') + '.csv' });
+    document.body.append(a); a.click(); a.remove();
+  }
+
   /* ---------- journal d'activité (responsables) ---------- */
   var ACT = { approve: 'Paiement / inscription validé', approval_request: 'Validation demandée (sans preuve)', reject: 'Inscription refusée',
     checkin: 'Entrée scannée', scan_repeat: 'Badge scanné une 2e fois', scan_revoked: 'Badge annulé présenté à l’entrée',
     secrets_view: 'Badge ou espace consulté', access_resend: 'Nouveau code d’accès', ticket_revoke: 'Badge annulé et remplacé',
-    assign: 'Dossier attribué', export: 'Liste exportée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
+    assign: 'Dossier attribué', export: 'Liste exportée', volunteer_assign: 'Bénévole : affectation modifiée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
   function logText(l) {
     var d = l.detail || {}, x = ACT[l.action] || l.action;
     if (d.nom) x += ' — ' + d.nom;

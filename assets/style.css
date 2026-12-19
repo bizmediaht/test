@@ -935,3 +935,16 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .pt-item>div{align-items:flex-start;flex:1 1 180px}
 .pt-item .btn{align-self:flex-start;margin:0}
 .pay-opt .pt-item,.pt-item{flex-direction:row}
+
+/* CRM · bénévoles */
+.vol-table select,.vol-table input[type=text]{font:inherit;font-size:13px;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;max-width:220px}
+.vol-table input[type=text]{min-width:140px}
+.vol-table input[type=checkbox]{width:18px;height:18px;accent-color:#0f172a}
+.vol-table tbody tr{cursor:default}
+.vol-table td b{cursor:pointer}
+.vol-st .note{margin:4px 0 0;font-size:12px;padding:2px 8px}
+.vol-need{width:72px;font:inherit;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px}
+.vol-cov td,.vol-cov th{white-space:nowrap}
+.vol-wide{max-width:none}
+.vol-cov th.vol-day{font-size:12.5px;color:#0f172a;font-weight:800;border-bottom:2px solid #f5b841}
+.vol-cov td:nth-child(4),.vol-cov th:nth-child(4){border-right:1px solid #e2e8f0}
