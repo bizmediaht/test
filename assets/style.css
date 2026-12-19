@@ -970,3 +970,12 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .vol-chef li small{color:#64748b}
 .ans-photo{width:120px;height:120px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;display:block}
 .vol-thumb{width:44px;height:44px;object-fit:cover;border-radius:50%;float:left;margin:0 10px 4px 0;background:#f1f5f9}
+.crm-dh-who{display:flex;align-items:center;gap:14px}
+.crm-ph{display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0}
+.crm-ph-img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #f5b841;display:block;background:#f1f5f9}
+.crm-ph-add{width:72px;height:72px;border-radius:50%;border:1.5px dashed #94a3b8;background:#f8fafc;color:#475569;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;line-height:1}
+.crm-ph-add span{font-size:22px;font-weight:700}.crm-ph-add small{font-size:11px;font-weight:700}
+.crm-ph-add:hover{border-color:#f5b841;color:#0f172a}
+.crm-ph-st{font-size:11px;color:#64748b;text-align:center;max-width:90px}
+.crm-ph-chg{font-size:11.5px;padding:0}
+.vol-thumb.none{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#64748b;border:1.5px dashed #cbd5e1;box-sizing:border-box}

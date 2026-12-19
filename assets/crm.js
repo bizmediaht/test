@@ -14,7 +14,7 @@
   var S = { events: [], ev: null, orders: [], sessions: [], team: [], tab: 'dash', f: {}, open: null, mgr: false, volType: null, vol: { a: {}, needs: {} }, vf: {} };
   /* Le code d'accès (PIN), le lien privé et le code complet du badge ne sont jamais chargés ici :
      seuls les responsables peuvent les obtenir, un par un, et chaque consultation est notée au journal. */
-  var COLS = 'id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, approval_requested_by, approval_requested_at, pay_point_id, pay_point_at, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code_hint, checked_in_at, checked_in_by, revoked_at, revoke_reason, created_at)';
+  var COLS = 'id, event_id, status, quantity, amount_htg, buyer_name, buyer_phone, buyer_email, answers, payment_method, payment_ref, proof_path, payment_sent_at, pay_by, reject_reason, reviewed_at, reviewed_by, created_at, assigned_to, tags, consent_biz, ticket_type_id, approval_requested_by, approval_requested_at, pay_point_id, pay_point_at, ticket_types(name, key, price_usd, requires_approval, session_rules, questions), order_sessions(event_sessions(id, title, slot, room, starts_at)), tickets(code_hint, checked_in_at, checked_in_by, revoked_at, revoke_reason, created_at)';
 
   /* ---------- utilitaires ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
@@ -476,7 +476,7 @@
       sec.length ? h('div', { class: 'actions' }, sec) : null, ast]);
     var ss = sessionsOf(o), g = groupOf(o);
     panel.replaceChildren.apply(panel, [
-      h('div', { class: 'crm-dh' }, [h('div', null, [h('h2', { text: o.buyer_name }), h('span', { class: 'crm-pill', style: '--c:' + st.color, text: st.label })]),
+      h('div', { class: 'crm-dh' }, [h('div', { class: 'crm-dh-who' }, [t.key === 'benevole' ? photoBox(o) : null, h('div', null, [h('h2', { text: o.buyer_name }), h('span', { class: 'crm-pill', style: '--c:' + st.color, text: st.label })])]),
         h('button', { class: 'crm-x', type: 'button', 'aria-label': 'Fermer', text: '×', onclick: closeFiche })]),
       h('div', { class: 'actions crm-dacts' }, acts),
       h('dl', { class: 'crm-dl' }, [
@@ -574,6 +574,46 @@
   function matches(o, f) { var keep = S.f; S.f = f; var ok = filtered().indexOf(o) >= 0; S.f = keep; return ok; }
 
 
+  /* Photo du bénévole en tête de fiche ; sans photo (inscrit avant qu'elle soit demandée), l'équipe peut en ajouter une */
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), src = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(src); c.toBlob(function (b) { b ? resolve(b) : reject(new Error('photo')); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(src); reject(new Error('photo')); };
+      img.src = src;
+    });
+  }
+  function photoBox(o) {
+    var path = answer(o, 'photo');
+    var box = h('div', { class: 'crm-ph' });
+    var st = h('small', { class: 'crm-ph-st' });
+    var fin = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async function () {
+      var f = fin.files[0]; if (!f) return;
+      st.textContent = 'Envoi…';
+      try {
+        var blob = await shrinkPhoto(f), p = o.event_id + '/' + crypto.randomUUID() + '.jpg';
+        var up = await sb.storage.from('photos').upload(p, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+        var r = await sb.rpc('vol_set_photo', { p_order: o.id, p_path: p }); if (r.error) throw r.error;
+        o.answers = Object.assign({}, o.answers || {}, { photo: p }); render(); openFiche(o.id);
+      } catch (e) { st.textContent = 'Échec : ' + (e.message || 'photo illisible'); }
+    } });
+    if (path && path !== 'photo') {
+      var img = h('img', { class: 'crm-ph-img', alt: 'Photo de ' + o.buyer_name });
+      var a = h('a', { target: '_blank', rel: 'noopener', title: 'Ouvrir la photo' }, [img]);
+      sb.storage.from('photos').createSignedUrl(path, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
+      box.append(a, h('button', { class: 'linkbtn dark crm-ph-chg', type: 'button', text: 'Changer', onclick: function () { fin.click(); } }), fin, st);
+    } else {
+      box.classList.add('none');
+      box.append(h('button', { class: 'crm-ph-add', type: 'button', title: 'Ajouter une photo', onclick: function () { fin.click(); } }, [h('span', { text: '+' }), h('small', { text: 'Photo' })]), fin,
+        h('small', { class: 'crm-ph-st', text: 'Pas de photo' }), st);
+    }
+    return box;
+  }
   /* ---------- bénévoles : affectations, besoins par poste et par jour, messages par équipe ---------- */
   var CRENEAUX = ['Journée complète', 'Matin', 'Après-midi', 'Absent ce jour'];
   function volQ(id) { return ((S.volType && S.volType.questions) || []).filter(function (q) { return q.id === id; })[0] || { options: [] }; }
@@ -684,7 +724,7 @@
         var form = h('input', { type: 'checkbox', checked: !!a.formation, onclick: stop, 'aria-label': 'Formation suivie', onchange: function (e) { volSave(o, { formation: e.target.checked }, st).then(function () { volView(body); }); } });
         var notes = h('input', { type: 'text', value: a.notes || '', maxlength: 500, placeholder: '…', onclick: stop, 'aria-label': 'Notes', onchange: function (e) { volSave(o, { notes: e.target.value }, st); } });
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
-          h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : null, h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), st]),
+          h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
           h('td', { text: answer(o, 'poste') || '—' }),
           h('td', null, [poste]), h('td', null, [chef])
@@ -738,7 +778,7 @@
   var ACT = { approve: 'Paiement / inscription validé', approval_request: 'Validation demandée (sans preuve)', reject: 'Inscription refusée',
     checkin: 'Entrée scannée', scan_repeat: 'Badge scanné une 2e fois', scan_revoked: 'Badge annulé présenté à l’entrée',
     secrets_view: 'Badge ou espace consulté', access_resend: 'Nouveau code d’accès', ticket_revoke: 'Badge annulé et remplacé',
-    assign: 'Dossier attribué', export: 'Liste exportée', volunteer_assign: 'Bénévole : affectation modifiée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
+    assign: 'Dossier attribué', export: 'Liste exportée', photo_set: 'Photo ajoutée par l’équipe', volunteer_assign: 'Bénévole : affectation modifiée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
   function logText(l) {
     var d = l.detail || {}, x = ACT[l.action] || l.action;
     if (d.nom) x += ' — ' + d.nom;
