@@ -968,3 +968,5 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .vol-chef li .linkbtn{padding:0;text-align:left;font-weight:800;font-size:13.5px}
 .vol-chef li a{color:#b45309;font-weight:600}
 .vol-chef li small{color:#64748b}
+.ans-photo{width:120px;height:120px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;display:block}
+.vol-thumb{width:44px;height:44px;object-fit:cover;border-radius:50%;float:left;margin:0 10px 4px 0;background:#f1f5f9}

@@ -31,6 +31,13 @@
   var PAGE = document.body.getAttribute('data-page');
 
   function $(s, el) { return (el || document).querySelector(s); }
+  /* Réponse « photo » : chemin privé → image (lien signé, valable 1 h) */
+  function ansNode(q, v) {
+    if (q.type !== 'photo' || !v || v === 'photo') return h('dd', { text: v === 'photo' ? '—' : v });
+    var img = h('img', { class: 'ans-photo', alt: 'Photo', loading: 'lazy' }), a = h('a', { target: '_blank', rel: 'noopener' }, [img]);
+    sb.storage.from('photos').createSignedUrl(v, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
+    return h('dd', null, [a]);
+  }
   function h(tag, attrs, kids) {
     var el = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(function (k) {
@@ -369,7 +376,7 @@
       h('p', { class: 'note', text: 'Code d’accès et badge : personnels, visibles seulement par la personne. Code perdu ? Envoyez-en un nouveau depuis sa fiche dans le CRM.' }),
       h('div', { class: 'actions' }, [h('a', { class: 'btn btn-wa', href: waTo(o.buyer_phone, 'Bonjour ' + firstName(o.buyer_name) + ',\n'), target: '_blank', rel: 'noopener', text: 'Écrire sur WhatsApp' }),
         h('a', { class: 'btn btn-ghost-dark', href: url('admin/crm/'), text: 'Ouvrir dans le CRM' })]),
-      qs.length ? h('dl', { class: 'oc-answers' }, qs.filter(function (q) { return (o.answers || {})[q.id]; }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,
+      qs.length ? h('dl', { class: 'oc-answers' }, qs.filter(function (q) { return (o.answers || {})[q.id]; }).map(function (q) { return h('div', { class: q.type === 'photo' ? 'ans-ph' : null }, [h('dt', { text: q.label }), ansNode(q, o.answers[q.id])]); })) : null,
       mine.length ? h('p', { class: 'note', text: 'Ateliers : ' + mine.map(function (x) { return 'session ' + x.slot + ' · ' + x.title + (x.room ? ' (' + x.room + ')' : ''); }).join(' — ') }) : null,
       h('p', { class: 'note', text: tk.length ? 'Billet(s) : ' + tk.map(function (t) { return t.code_hint + (t.checked_in_at ? ' (présent ✓)' : ''); }).join(', ') : 'Pas encore de billet.' }),
       h('h3', { text: 'Messages reçus' }),
@@ -489,7 +496,7 @@
           : !o.payment_method ? h('span', { class: 'oc-pay oc-unpaid', text: 'Réservation · paiement pas encore envoyé' + (o.pay_by && o.status === 'pending' ? ' · délai : ' + when(o.pay_by) : '') })
           : h('span', { class: 'oc-pay' }, [o.payment_method + ' · Réf. ', h('b', { text: o.payment_ref || '—' })]),
         h('span', { class: 'oc-meta', text: o.buyer_phone + ' · ' + when(o.created_at) }),
-        qs.length ? h('dl', { class: 'oc-answers' }, qs.map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: o.answers[q.id] })]); })) : null,
+        qs.length ? h('dl', { class: 'oc-answers' }, qs.map(function (q) { return h('div', { class: q.type === 'photo' ? 'ans-ph' : null }, [h('dt', { text: q.label }), ansNode(q, o.answers[q.id])]); })) : null,
         o.reject_reason ? h('span', { class: 'oc-meta', text: 'Motif : ' + o.reject_reason }) : null,
         tickets.length ? h('span', { class: 'oc-meta', text: 'Billets : ' + tickets.map(function (t) { return t.code_hint + (t.checked_in_at ? ' ✓' : ''); }).join(', ') }) : null,
         o.status === 'pending' && o.approval_requested_by ? h('span', { class: 'oc-meta oc-unpaid', text: 'Validation sans preuve demandée par ' + o.approval_requested_by }) : null

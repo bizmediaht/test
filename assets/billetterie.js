@@ -40,6 +40,8 @@
       payStep2: 'Notez le numéro de transaction reçu par SMS.', payStep3: 'Remplissez le formulaire ci-dessous. Nous vérifions votre paiement et vous envoyons vos billets sur WhatsApp.',
       name: 'Nom complet', phone: 'Numéro WhatsApp', previewTitle: 'Aperçu privé', previewText: 'Cet événement n’est pas encore publié. Vous voyez la page telle que le public la verra ; l’envoi du formulaire est désactivé.', previewSubmit: 'Aperçu : le formulaire est complet, mais rien n’a été envoyé.', free: 'Entrée gratuite', register: 'S’inscrire', freeNote: 'Entrée gratuite : votre billet est créé immédiatement.', choose: '— Choisir —', sendFree: 'Obtenir mon billet', email: 'E-mail (facultatif, pour recevoir votre confirmation)',
       cEvent: function (o) { return 'J’accepte que ' + o + ' utilise mes informations pour gérer ma participation à cet événement, et que BiZ Insider me contacte pour d’autres événements et opportunités.'; },
+      photoPick: 'Choisir une photo', photoWorking: 'Préparation de la photo…', photoReady: function (kb) { return 'Photo prête (' + kb + ' Ko après réduction).'; },
+      photoBad: 'Cette image ne peut pas être lue. Choisissez une photo JPG ou PNG.', photoAdded: 'Photo ajoutée ✓', photoUpload: 'La photo n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.',
       organizer: 'Organisé par ', withdraw: 'Ne plus être contacté par BiZ Insider', withdrawn: 'C’est noté : BiZ Insider ne vous contactera plus.', method: 'Paiement envoyé par', ref: 'Numéro de transaction', proof: 'Capture d’écran du paiement (facultatif)',
       submit: 'Envoyer ma commande', sending: 'Envoi en cours…', notFound: 'Événement introuvable.', back: '← Tous les événements',
       errGeneric: 'Une erreur est survenue. Réessayez ou écrivez-nous sur WhatsApp.', soldOut: 'Complet',
@@ -96,6 +98,8 @@
       payStep2: 'Note the transaction number you receive by SMS.', payStep3: 'Fill in the form below. We check your payment and send your tickets on WhatsApp.',
       name: 'Full name', phone: 'WhatsApp number', previewTitle: 'Private preview', previewText: 'This event is not published yet. You see the page as the public will; form submission is disabled.', previewSubmit: 'Preview: the form is complete, but nothing was sent.', free: 'Free entry', register: 'Register', freeNote: 'Free entry: your ticket is created right away.', choose: '— Choose —', sendFree: 'Get my ticket', email: 'Email (optional, to receive your confirmation)',
       cEvent: function (o) { return 'I agree that ' + o + ' may use my information to manage my attendance at this event, and that BiZ Insider may contact me about other events and opportunities.'; },
+      photoPick: 'Choose a photo', photoWorking: 'Preparing the photo…', photoReady: function (kb) { return 'Photo ready (' + kb + ' KB after resizing).'; },
+      photoBad: 'This image cannot be read. Choose a JPG or PNG photo.', photoAdded: 'Photo added ✓', photoUpload: 'The photo could not be sent. Check your connection and try again.',
       organizer: 'Organized by ', withdraw: 'Stop BiZ Insider from contacting me', withdrawn: 'Done: BiZ Insider will no longer contact you.', method: 'Payment sent with', ref: 'Transaction number', proof: 'Payment screenshot (optional)',
       submit: 'Send my order', sending: 'Sending…', notFound: 'Event not found.', back: '← All events',
       errGeneric: 'Something went wrong. Try again or message us on WhatsApp.', soldOut: 'Sold out',
@@ -177,7 +181,22 @@
     try { if (f.formatRange) return f.formatRange(a, b); } catch (_) { /* navigateur ancien : on écrit les deux dates */ }
     return f.format(a) + ' – ' + f.format(b);
   }
-  function isOpen(t) { return t.is_open !== false; }   // inscriptions ouvertes au public pour ce type
+  function isOpen(t) { return t.is_open !== false; }
+  /* Réduit une photo (n'importe quelle taille) à 1200 px de côté au plus, en JPEG : envoi léger, même sur mobile */
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), src = URL.createObjectURL(file);
+      img.onload = function () {
+        var max = 1200, w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, max / Math.max(w, hh));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(hh * k);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(src);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('photo')); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(src); reject(new Error('photo')); };
+      img.src = src;
+    });
+  }   // inscriptions ouvertes au public pour ce type
   function param(n) { return new URLSearchParams(location.search).get(n); }
   function url(path) { return new URL(ROOT + path, location.href).href; }
   function waLink(phone, text) { return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text); }
@@ -330,7 +349,8 @@
     function submitLabel() { return needsReview() ? L.sendApply : (isFree() ? L.sendFree : (payLater() ? L.reserve : L.submit)); }
 
     var status = h('div', { 'aria-live': 'polite' });
-    var qBox = h('div', { class: 'q-grid' }), qShown = null;
+    var qBox = h('div', { class: 'q-grid' }), qShown = null, photos = {};
+    var SOCIALS = [['Instagram', 'ig', '@votre.nom'], ['Facebook', 'fb', 'Nom du profil ou lien'], ['TikTok', 'tt', '@votre.nom'], ['LinkedIn', 'li', 'Nom du profil ou lien']];
     function currentQuestions() { var t = current(); return (t && t.questions) || ev.questions || []; }
     function renderQuestions() {
       var list = currentQuestions();
@@ -356,13 +376,47 @@
             return h('label', { class: 'chip' }, [h('input', { type: 'radio', name: name, value: o, required: req }), h('span', { text: o })]);
           }))]);
         }
+        if (qq.type === 'photo') {
+          /* Photo : toute taille acceptée, réduite dans le navigateur (1200 px, JPEG) avant l'envoi */
+          var pv = h('img', { class: 'q-photo-pv', alt: '', hidden: true }), pst = h('small', { class: 'q-photo-st' });
+          var fin = h('input', { type: 'file', name: name, accept: 'image/*', required: req, onchange: async function () {
+            var file = fin.files[0]; photos[qq.id] = null; pv.hidden = true; pst.textContent = '';
+            if (!file) return;
+            pst.textContent = L.photoWorking;
+            try {
+              var blob = await shrinkPhoto(file);
+              photos[qq.id] = blob; pv.src = URL.createObjectURL(blob); pv.hidden = false;
+              pst.textContent = L.photoReady(Math.max(1, Math.round(blob.size / 1024)));
+            } catch (e) { fin.value = ''; pst.textContent = L.photoBad; }
+          } });
+          return h('div', { class: 'q-field q-wide q-photo', 'data-q': qq.id }, [h('span', { class: 'q-lbl', text: lbl }), qq.help ? h('small', { class: 'q-help', text: qq.help }) : null,
+            h('div', { class: 'q-photo-row' }, [pv, h('label', { class: 'q-photo-btn' }, [h('span', { text: L.photoPick }), fin])]), pst]);
+        }
+        if (qq.type === 'socials') {
+          return h('fieldset', { class: 'q-field q-wide q-socials', 'data-q': qq.id }, [h('legend', { text: lbl })].concat(SOCIALS.map(function (sn) {
+            return h('label', null, [sn[0], h('input', { name: name + '_' + sn[1], maxlength: 120, placeholder: sn[2], autocomplete: 'off' })]);
+          })));
+        }
         if (qq.type === 'select') input = h('select', { name: name, required: req }, [h('option', { value: '', text: L.choose })].concat((qq.options || []).map(function (o) { return h('option', { value: o, text: o }); })));
         else if (qq.type === 'textarea') input = h('textarea', { name: name, required: req, maxlength: 600, rows: 4 });
         else input = h('input', { name: name, required: req, maxlength: 200 });
-        return h('label', { class: qq.type === 'textarea' ? 'q-wide' : null }, [lbl, input]);
+        return h('label', { class: qq.type === 'textarea' ? 'q-wide' : null, 'data-q': qq.id }, [lbl, input]);
       }));
       qBox.hidden = !list.length;
+      applyShowIf();
     }
+    /* Question affichée seulement selon une autre réponse (ex. « Sur quel événement ? » si « Oui ») */
+    function applyShowIf() {
+      currentQuestions().forEach(function (qq) {
+        if (!qq.show_if) return;
+        var box = qBox.querySelector('[data-q="' + qq.id + '"]'); if (!box) return;
+        var src = form.querySelector('[name="q_' + qq.show_if.id + '"]:checked') || form.elements['q_' + qq.show_if.id];
+        var on = !!src && String(src.value || '') === qq.show_if.eq;
+        box.hidden = !on;
+        Array.prototype.forEach.call(box.querySelectorAll('input, select, textarea'), function (el) { el.required = on && !!qq.show_if_required; });
+      });
+    }
+    qBox.addEventListener('change', applyShowIf);
     /* Ateliers à choisir (ex. 2 ateliers dans 2 sessions différentes) : une liste par session, avec les places restantes */
     var sBox = h('div', { class: 'sess', hidden: true }), sShown = null, sessCache = null, sInfo = h('div', { class: 'sess-info', 'aria-live': 'polite' });
     async function loadSessions() {
@@ -420,9 +474,14 @@
     function answers() {
       var a = {};
       currentQuestions().forEach(function (qq) {
+        var box = qBox.querySelector('[data-q="' + qq.id + '"]');
+        if (box && box.hidden) return;
+        if (qq.type === 'photo') { if (photos[qq.id]) a[qq.id] = 'photo'; return; }
         var v = qq.type === 'multi'
           ? Array.prototype.map.call(form.querySelectorAll('input[name="q_' + qq.id + '"]:checked'), function (i) { return i.value; }).join(' · ')
-          : String((form.elements['q_' + qq.id] || {}).value || '').trim();
+          : qq.type === 'socials'
+            ? SOCIALS.map(function (sn) { var x = String((form.elements['q_' + qq.id + '_' + sn[1]] || {}).value || '').trim(); return x ? sn[0] + ' : ' + x : ''; }).filter(Boolean).join(' · ')
+            : String((form.elements['q_' + qq.id] || {}).value || '').trim();
         if (v) a[qq.id] = v;
       });
       return a;
@@ -512,7 +571,7 @@
     function fillRecap() {
       var t = current(), a = answers(), rows = [[L.name, form.name.value], [L.phone, form.phone.value]];
       if (form.email.value) rows.push([L.email.replace(/\s*\(.*\)$/, ''), form.email.value]);
-      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label.replace(/\s*\?$/, ''), a[qq.id], qq.type === 'multi']); });
+      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label.replace(/\s*\?$/, ''), qq.type === 'photo' ? L.photoAdded : a[qq.id], qq.type === 'multi']); });
       var kids = [h('h4', { text: L.recapTitle }), h('dl', null, rows.map(function (r) {
         var multi = r[2], vals = multi ? r[1].split(' · ') : null;
         return h('div', { class: multi || r[1].length > 34 || r[0].length > 38 ? 'wide' : null }, [h('dt', { text: r[0] }),
@@ -555,7 +614,8 @@
       if (d.type) { var r = typeBox.querySelector('input[value="' + d.type + '"]'); if (r && !r.disabled) { r.checked = true; update(); } }
       form.name.value = d.name || ''; form.phone.value = d.phone || ''; form.email.value = d.email || '';
       currentQuestions().forEach(function (qq) {
-        var v = (d.answers || {})[qq.id]; if (!v) return;
+        var v = (d.answers || {})[qq.id]; if (!v || qq.type === 'photo') return;
+        if (qq.type === 'socials') { SOCIALS.forEach(function (sn) { var m = v.split(' · ').filter(function (x) { return x.indexOf(sn[0] + ' : ') === 0; })[0]; var el = form.elements['q_' + qq.id + '_' + sn[1]]; if (el && m) el.value = m.slice(sn[0].length + 3); }); return; }
         var els = form.querySelectorAll('[name="q_' + qq.id + '"]');
         if (qq.type === 'multi') {
           var vals = v.split(' · ');
@@ -571,7 +631,7 @@
       draft = readDraft();
       form.addEventListener('input', queueSave); form.addEventListener('change', queueSave);
       if (!draft) return;
-      fillFromDraft(draft);
+      fillFromDraft(draft); applyShowIf();
       var left = Math.max(1, (draft.steps || wz.list.length) - (draft.step || 0));
       DRAFTS.push({ draft: draft, left: left, title: ev.title.split(/\s+[—–-]\s+/)[0], resume: function () {
         app.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -611,10 +671,18 @@
           var up = await sb.storage.from('proofs').upload(proofPath, file, { contentType: file.type || 'image/jpeg' });
           if (up.error) throw up.error;
         }
+        var ans = answers();
+        for (var pk in photos) {
+          if (!photos[pk] || !ans[pk]) continue;
+          var ppath = ev.id + '/' + crypto.randomUUID() + '.jpg';
+          var pu = await sb.storage.from('photos').upload(ppath, photos[pk], { contentType: 'image/jpeg' });
+          if (pu.error) throw new Error(L.photoUpload);
+          ans[pk] = ppath;
+        }
         var r = await sb.rpc('create_order', {
           p_ticket_type: t.id, p_quantity: Number(qty.value), p_name: form.name.value, p_phone: form.phone.value,
           p_method: free || later ? null : form.method.value, p_ref: free || later ? null : form.ref.value, p_proof_path: free || later ? null : proofPath,
-          p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cEvent.checked, p_answers: answers(), p_sessions: sessions
+          p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cEvent.checked, p_answers: ans, p_sessions: sessions
         });
         if (r.error) throw r.error;
         clearDraft();

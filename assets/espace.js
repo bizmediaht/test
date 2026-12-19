@@ -528,7 +528,7 @@
           oninput: function () { q.options = opts.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); } });
         var optWrap = h('label', { class: 'q-opts', hidden: q.type !== 'select' && q.type !== 'multi' }, ['Choix proposés (un par ligne)', opts]);
         var type = h('select', { 'aria-label': 'Type de réponse', onchange: function () { q.type = type.value; optWrap.hidden = q.type !== 'select' && q.type !== 'multi'; if ((q.type === 'select' || q.type === 'multi') && !q.options) q.options = []; if (q.type === 'multi') q.max = q.max || 3; } },
-          [['text', 'Réponse courte'], ['textarea', 'Réponse longue'], ['select', 'Liste de choix (une réponse)'], ['multi', 'Plusieurs choix (3 au maximum)']].map(function (o) { return h('option', { value: o[0], selected: q.type === o[0], text: o[1] }); }));
+          [['text', 'Réponse courte'], ['textarea', 'Réponse longue'], ['select', 'Liste de choix (une réponse)'], ['multi', 'Plusieurs choix (3 au maximum)'], ['photo', 'Photo (réduite automatiquement)'], ['socials', 'Réseaux sociaux']].map(function (o) { return h('option', { value: o[0], selected: q.type === o[0], text: o[1] }); }));
         return h('div', { class: 'q-row' }, [
           h('div', { class: 'row' }, [
             h('label', { class: 'q-label' }, ['Question ' + (i + 1), h('input', { maxlength: 140, required: true, value: q.label, oninput: function (e) { q.label = e.target.value; } })]),

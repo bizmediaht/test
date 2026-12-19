@@ -18,6 +18,13 @@
 
   /* ---------- utilitaires ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
+  /* Réponse « photo » : chemin privé → image (lien signé, valable 1 h) */
+  function ansNode(q, v) {
+    if (q.type !== 'photo' || !v || v === 'photo') return h('dd', { text: v === 'photo' ? '—' : v });
+    var img = h('img', { class: 'ans-photo', alt: 'Photo', loading: 'lazy' }), a = h('a', { target: '_blank', rel: 'noopener' }, [img]);
+    sb.storage.from('photos').createSignedUrl(v, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
+    return h('dd', null, [a]);
+  }
   function h(tag, attrs, kids) {
     var el = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(function (k) {
@@ -484,7 +491,7 @@
       h('div', { class: 'crm-row2' }, [h('label', null, ['Suivi par', assign]), h('label', null, ['Étiquettes (séparées par des virgules)', tagIn])]),
       secBox,
       ss.length ? h('div', { class: 'crm-sec' }, [h('h3', { text: 'Ateliers et créneaux' + (g ? ' · ' + g : '') }), h('ul', null, ss.map(function (s) { return h('li', { text: hm(s.starts_at) + ' · ' + s.title + (s.room ? ' · ' + s.room : '') }); }))]) : null,
-      qs.length ? h('div', { class: 'crm-sec' }, [h('h3', { text: 'Réponses au formulaire' }), h('dl', { class: 'crm-dl' }, qs.filter(function (q) { return answer(o, q.id); }).map(function (q) { return h('div', null, [h('dt', { text: q.label }), h('dd', { text: answer(o, q.id) })]); }))]) : null,
+      qs.length ? h('div', { class: 'crm-sec' }, [h('h3', { text: 'Réponses au formulaire' }), h('dl', { class: 'crm-dl' }, qs.filter(function (q) { return answer(o, q.id); }).map(function (q) { return h('div', { class: q.type === 'photo' ? 'ans-ph' : null }, [h('dt', { text: q.label }), ansNode(q, answer(o, q.id))]); }))]) : null,
       h('div', { class: 'crm-sec' }, [h('h3', { text: 'Notes de l’équipe' }), nf2, nst]),
       h('div', { class: 'crm-sec' }, [h('h3', { text: 'Historique' }), h('ol', { class: 'crm-tl' }, ev.map(function (x) { return h('li', { class: x.bad ? 'bad' : null }, [h('span', { class: 'crm-tli', 'aria-hidden': 'true', text: x.i }), h('div', null, [h('b', { text: x.t }), h('small', { text: when(x.at) })])]); }))])
     ].filter(Boolean));
@@ -576,6 +583,13 @@
   function volState(o) { return o.status === 'rejected' ? 'Refusé' : o.status === 'paid' ? 'Accepté' : 'À examiner'; }
   function volList() { return S.orders.filter(function (o) { return (o.ticket_types || {}).key === 'benevole'; }); }
   function volA(o) { return S.vol.a[o.id] || {}; }
+  var THUMBS = {};
+  function volThumb(path) {
+    var img = h('img', { class: 'vol-thumb', alt: '' });
+    if (THUMBS[path]) img.src = THUMBS[path];
+    else sb.storage.from('photos').createSignedUrl(path, 3600).then(function (r) { if (r.data) { THUMBS[path] = r.data.signedUrl; img.src = r.data.signedUrl; } });
+    return img;
+  }
   function volOn(o, d) { var a = volA(o); return o.status === 'paid' && a.poste && volAvail(o, d) && a['creneau_' + d.k] !== 'Absent ce jour'; }
   async function volSave(o, fields, st) {
     var r = await sb.rpc('vol_assign', { p_order: o.id, p_fields: fields });
@@ -670,7 +684,7 @@
         var form = h('input', { type: 'checkbox', checked: !!a.formation, onclick: stop, 'aria-label': 'Formation suivie', onchange: function (e) { volSave(o, { formation: e.target.checked }, st).then(function () { volView(body); }); } });
         var notes = h('input', { type: 'text', value: a.notes || '', maxlength: 500, placeholder: '…', onclick: stop, 'aria-label': 'Notes', onchange: function (e) { volSave(o, { notes: e.target.value }, st); } });
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
-          h('td', null, [h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), st]),
+          h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : null, h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
           h('td', { text: answer(o, 'poste') || '—' }),
           h('td', null, [poste]), h('td', null, [chef])
