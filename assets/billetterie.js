@@ -219,7 +219,7 @@
     }
     say(L.loading);
     var slug = param('e') || body.getAttribute('data-event');   // page d'un organisateur : l'événement choisi par la page
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later, price_usd, pay_hours)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later, price_usd, pay_hours, access_starts_at, access_ends_at)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
     /* Liste publique de la billetterie BiZ : seulement les événements qui acceptent d'y figurer */
@@ -651,22 +651,25 @@
 
     var lg = ev.organizations && ev.organizations.logo_url;
     var top = null, info;
+    /* Un seul type de billet valable pour une seule journée : on montre cette journée plutôt que toutes les dates de l'événement */
+    var dayType = one && types[0].access_starts_at ? types[0] : null;
+    var evWhen = dayType ? { starts_at: dayType.access_starts_at, ends_at: dayType.access_ends_at || dayType.access_starts_at } : ev;
     if (header && !COMPACT) {
       /* En haut : bandeau d'aperçu, ou lien de retour vers la liste (inutile quand le formulaire est intégré à la page) */
       top = preview
         ? h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })])
         : (INLINE && ctx.listed ? null : h('a', { class: 'dark-link back', href: INLINE ? location.pathname + '#inscription' : './', text: L.back }));
       info = h('div', { class: 'shop-info' }, [
-        h('span', { class: 'eyebrow', text: whenEvent(ev) }),
+        h('span', { class: 'eyebrow', text: whenEvent(evWhen) }),
         h(INLINE ? 'h3' : 'h1', { class: 'ev-title', text: ev.title }),
         h('p', { class: 'lead', text: ev.venue || '' }),
         h('p', { class: 'organizer' }, [lg ? h('img', { src: url(lg), alt: '', width: 40, height: 40 }) : null, L.organizer + org]),
-        ev.description ? h('p', { text: ev.description }) : null
+        ev.description && !dayType ? h('p', { text: ev.description }) : null
       ]);
     } else {
       /* Autres sections de la page (ou page d'organisateur) : un simple rappel de la date et du lieu */
       if (header && preview) top = h('div', { class: 'preview-bar', role: 'status' }, [h('b', { text: L.previewTitle }), h('span', { text: L.previewText })]);
-      info = h('p', { class: 'shop-when', text: whenEvent(ev) + (ev.venue ? ' · ' + ev.venue : '') });
+      info = h('p', { class: 'shop-when', text: whenEvent(evWhen) + (ev.venue ? ' · ' + ev.venue : '') });
     }
     var shop = h('div', { class: 'shop' }, [
       info,

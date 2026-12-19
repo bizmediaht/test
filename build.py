@@ -28,6 +28,7 @@ PAGES = {
     "ticket":   {"fr": "billet/",       "en": "en/ticket/"},
     "client-cap-talent-lab": {"fr": "cap-talent-lab/", "en": "en/cap-talent-lab/"},
     "partners-cap-talent-lab": {"fr": "cap-talent-lab/partenaires/", "en": "en/cap-talent-lab/partners/"},
+    "book-cap-talent-lab": {"fr": "cap-talent-lab/reserver/", "en": "en/cap-talent-lab/book/"},
 }
 
 ICONS = {
@@ -836,14 +837,14 @@ CLIENTS = {
             desc="Cap Talent Lab 2027 : les 29 et 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
             nav=[("L’histoire", "#apropos"), ("Chiffres", "#impact"), ("En images", "#galerie"), ("Édition 2027", "#edition-2027"),
-                 ("Entreprises", "#entreprises"), ("Partenaires", "partenaires/"), ("Participer", "#participer"), ("Bénévoles", "#benevoles")], cta=("Réserver", "#participer"),
+                 ("Entreprises", "#entreprises"), ("Partenaires", "partenaires/"), ("Participer", "reserver/"), ("Bénévoles", "#benevoles")], cta=("Réserver", "reserver/"),
             eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
             meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "Une initiative de Zero Loss Consulting"),
             hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
             # Boutons du haut de page : (texte, section, type d'inscription à présélectionner). Le premier est mis en avant.
             # La page est consacrée aux participants et aux bénévoles (pas d'inscription talents / entreprises ici).
-            hero_cta=[("Réserver ma place", "#participer", ""), ("Devenir bénévole", "#benevoles", "")],
+            hero_cta=[("Réserver ma place", "reserver/", ""), ("Devenir bénévole", "#benevoles", "")],
             hero_more=[],
             stats_label="Bilan de la première édition",
             stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
@@ -875,7 +876,7 @@ CLIENTS = {
             choose="Je m’inscris comme", noscript="Activez JavaScript pour vous inscrire.",
             # Sections ajoutées pour le public et les bénévoles (textes proposés par BiZ, à valider avec le client)
             visit_ey="Participer", visit_h2="Réservez votre place.",
-            visit_lead="Le Cap Talent Lab 2027 a lieu les 29 et 30 janvier à l’Hostellerie du Roi Christophe, à Cap-Haïtien. Réservez votre place et choisissez vos 2 ateliers : ouverture, keynotes, networking, ateliers pratiques et entrevues avec les entreprises. Les places sont limitées.",
+            visit_lead="Le Cap Talent Lab 2027 a lieu les 29 et 30 janvier à l’Hostellerie du Roi Christophe, à Cap-Haïtien. La réservation participant donne accès à la journée du samedi 30 janvier : réservez votre place et choisissez vos 2 ateliers : ouverture, keynotes, networking, ateliers pratiques et entrevues avec les entreprises. Les places sont limitées.",
             visit_pts=["Réservez votre place et choisissez vos 2 ateliers : une réservation par personne",
                        "Confirmez votre réservation dans les 72 heures en suivant les instructions affichées",
                        "Votre billet avec QR code s’affiche dès la confirmation : présentez-le à l’entrée"],
@@ -926,12 +927,12 @@ CLIENTS = {
             desc="Cap Talent Lab 2027: January 29–30 at the Hostellerie du Roi Christophe, Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
             nav=[("The story", "#apropos"), ("Figures", "#impact"), ("Gallery", "#galerie"), ("2027 edition", "#edition-2027"),
-                 ("Companies", "#entreprises"), ("Partners", "partners/"), ("Attend", "#participer"), ("Volunteers", "#benevoles")], cta=("Book", "#participer"),
+                 ("Companies", "#entreprises"), ("Partners", "partners/"), ("Attend", "book/"), ("Volunteers", "#benevoles")], cta=("Book", "book/"),
             eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
             meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "An initiative of Zero Loss Consulting"),
             hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
-            hero_cta=[("Book my place", "#participer", ""), ("Become a volunteer", "#benevoles", "")],
+            hero_cta=[("Book my place", "book/", ""), ("Become a volunteer", "#benevoles", "")],
             hero_more=[],
             stats_label="Results of the first edition",
             stats_cap="Results of the 1st edition · January 23–24, 2026",
@@ -962,7 +963,7 @@ CLIENTS = {
             join_soon="Registration for the next edition opens soon.",
             choose="I’m registering as", noscript="Enable JavaScript to register.",
             visit_ey="Attend", visit_h2="Book your place.",
-            visit_lead="Cap Talent Lab 2027 takes place on January 29 and 30 at the Hostellerie du Roi Christophe in Cap-Haïtien. Book your place and choose your 2 workshops: opening, keynotes, networking, hands-on workshops and interviews with companies. Places are limited.",
+            visit_lead="Cap Talent Lab 2027 takes place on January 29 and 30 at the Hostellerie du Roi Christophe in Cap-Haïtien. The participant booking gives access to Saturday, January 30: book your place and choose your 2 workshops: opening, keynotes, networking, hands-on workshops and interviews with companies. Places are limited.",
             visit_pts=["Book your place and choose your 2 workshops: one booking per person",
                        "Confirm your booking within 72 hours by following the instructions shown",
                        "Your QR-code ticket appears once confirmed: show it at the entrance"],
@@ -1331,11 +1332,11 @@ PARTNER = {
         f_place="Hostellerie du Roi Christophe, Cap-Haïtien", f_powered="Registration and ticketing powered by"),
 }
 
-def partner_page(slug):
+def ct_sub_page(slug, key, texts, body_cls, main_fn):
+    """Sous-page d'un client (même en-tête et pied de page) : main_fn(k, x) donne le contenu de <main>."""
     c = CLIENTS[slug]
-    key = "partners-" + slug
     def build(lang):
-        k = PARTNER[lang]; me = PAGES[key][lang]; root = "../" * me.count("/")
+        k = texts[lang]; me = PAGES[key][lang]; root = "../" * me.count("/")
         fr_href = rel(me, PAGES[key]["fr"]); en_href = rel(me, PAGES[key]["en"])
         home = rel(me, PAGES["client-" + slug][lang])
         theme = ";".join(f"--{name}:{value}" for name, value in c["theme"].items())
@@ -1348,13 +1349,13 @@ def partner_page(slug):
         h1 = "".join(parts[kind](txt) for txt, kind in k["h1"])
         dots = '<span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         nav = f'<a class="ct-l" href="{home}">← {e(k["back"])}</a>' + "".join(f'<a class="ct-l" href="{href}">{e(label)}</a>' for label, href in k["nav"])
-        wa = f'https://wa.me/{c["phone"][1].lstrip("+")}?text={quote(k["wa"])}'
-        stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k["stats"])
-        why = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>' for ico, t, d in k["why"])
+        wa = f'https://wa.me/{c["phone"][1].lstrip("+")}?text={quote(k.get("wa", ""))}'
+        stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k.get("stats", []))
+        why = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>' for ico, t, d in k.get("why", []))
         how = "".join(f'<li class="ct-ws reveal"><span class="ct-ws-n" aria-hidden="true">{i:02d}</span><span class="ct-ws-ico">{ct_icon(ico)}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
-                      for i, (ico, t, d) in enumerate(k["how"], 1))
-        off = "".join(f"<li>{e(x)}</li>" for x in k["off"])
-        steps = '<ol class="ct-pts ct-pts-n">' + "".join(f"<li>{e(x)}</li>" for x in k["form_pts"]) + "</ol>"
+                      for i, (ico, t, d) in enumerate(k.get("how", []), 1))
+        off = "".join(f"<li>{e(x)}</li>" for x in k.get("off", []))
+        steps = '<ol class="ct-pts ct-pts-n">' + "".join(f"<li>{e(x)}</li>" for x in k.get("form_pts", [])) + "</ol>"
         def logos(hidden):
             return "".join(f'<li><img src="{root}assets/clients/ctl/partenaires/{f}.webp" alt="{"" if hidden else e(n)}" decoding="async"></li>' for f, n in c["partners"])
         lab = k["f_labels"]
@@ -1364,6 +1365,8 @@ def partner_page(slug):
                    f'<li><small>{e(lab[3])}</small><a href="{c["site"][1]}" rel="noopener">{e(c["site"][0])}</a></li>')
         foot_nav = f'<li><a href="{home}">{e(k["back"])}</a></li>' + "".join(f'<li><a href="{href}">{e(label)}</a></li>' for label, href in k["nav"])
         socials = "".join(f'<a href="{href}" rel="noopener">{e(name)}</a>' for name, href in c["socials"])
+        x = dict(c=c, root=root, home=home, dots=dots, wa=wa, stats=stats, why=why, how=how, off=off, steps=steps, logos=logos, lang=lang, me=me, h1=h1, slug=slug)
+        main = main_fn(k, x)
         return f'''<!doctype html>
 <html lang="{T[lang]["htmllang"]}">
 <head>
@@ -1383,7 +1386,7 @@ def partner_page(slug):
 <style>{faces}</style>
 <link rel="stylesheet" href="{root}{v("assets/client.css")}">
 </head>
-<body class="ct ct-partner" style="{theme}" data-page="shop" data-root="{root}" data-org="{slug}" data-inline data-single>
+<body class="ct {body_cls}" style="{theme}" data-page="shop" data-root="{root}" data-org="{slug}" data-inline data-single>
 <a class="ct-skip" href="#main">{e(k["skip"])}</a>
 <div class="ct-progress" aria-hidden="true"><i></i></div>
 <header class="ct-nav">
@@ -1398,38 +1401,7 @@ def partner_page(slug):
 </nav>
 </header>
 <main id="main">
-<section class="ct-hero has-img" id="top" style="background-image:url('{root}{c["hero_img"]}')">
-<p class="ct-hero-eyebrow">{dots}{e(k["eyebrow"])}{dots}</p>
-<h1>{h1}</h1>
-<div class="ct-hero-bottom">
-<div>
-<p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
-<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#proposer">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-ghost" href="{e(wa)}" rel="noopener">{e(k["hero_cta"][1])}</a></div>
-</div>
-<p class="ct-hero-desc">{e(k["hero_desc"])}</p>
-</div>
-</section>
-<section class="ct-stats" aria-label="{e(k["stats_label"])}">
-<p class="ct-stats-cap">{e(k["stats_cap"])}</p>
-<div class="ct-stats-grid">{stats}</div>
-</section>
-<section class="ct-sec ct-pale" id="pourquoi"><div class="ct-grid2">
-<div class="reveal"><p class="ct-eyebrow">{e(k["why_ey"])}</p><h2>{e(k["why_h2"])}</h2><p class="ct-lead">{e(k["why_lead"])}</p></div>
-<ul class="ct-co">{why}</ul></div></section>
-<section class="ct-sec ct-wsec" id="contribuer"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["how_ey"])}</p><h2>{e(k["how_h2"])}</h2><p class="ct-lead">{e(k["how_lead"])}</p></div>
-<ol class="ct-ws-grid">{how}</ol>
-<div class="ct-ws-cta reveal"><a class="ct-btn ct-btn-primary" href="#proposer">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-line" href="{e(wa)}" rel="noopener">{e(k["hero_cta"][1])}</a></div></section>
-<section class="ct-sec" id="offre"><div class="ct-grid2">
-<div class="reveal"><p class="ct-eyebrow">{e(k["off_ey"])}</p><h2>{e(k["off_h2"])}</h2><p class="ct-lead">{e(k["off_lead"])}</p></div>
-<ul class="ct-pts reveal">{off}</ul></div></section>
-<section class="ct-sec" id="partenaires"><p class="ct-eyebrow">{e(k["par_ey"])}</p><h2>{e(k["par_h2"])}</h2><p class="ct-lead ct-par-lead">{e(k["par_lead"])}</p>
-<div class="ct-marquee" role="region" aria-label="{e(k["par_label"])}"><div class="ct-track"><ul>{logos(False)}</ul><ul aria-hidden="true">{logos(True)}</ul></div></div></section>
-<section class="ct-sec ct-pale" id="proposer"><div class="ct-grid2">
-<div><p class="ct-eyebrow">{e(k["form_ey"])}</p><h2>{e(k["form_h2"])}</h2><p class="ct-lead">{e(k["form_lead"])}</p>{steps}
-<p class="ct-access">{e(k["form_or"])} <a href="mailto:{c["email"]}">{e(c["email"])}</a> · <a href="{e(wa)}" rel="noopener">WhatsApp</a></p></div>
-<div class="ct-reg" data-reg="partenaire" data-soon="{e(k["form_soon"])}"></div>
-</div></section>
-</main>
+{main}</main>
 <footer class="ct-footer">
 <div class="ct-footer-top">
 <div>
@@ -1467,6 +1439,124 @@ document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('hre
 '''
     return build
 
+def partner_main(k, x):
+    return f'''<section class="ct-hero has-img" id="top" style="background-image:url('{x["root"]}{x["c"]["hero_img"]}')">
+<p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
+<h1>{x["h1"]}</h1>
+<div class="ct-hero-bottom">
+<div>
+<p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
+<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#proposer">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-ghost" href="{e(x["wa"])}" rel="noopener">{e(k["hero_cta"][1])}</a></div>
+</div>
+<p class="ct-hero-desc">{e(k["hero_desc"])}</p>
+</div>
+</section>
+<section class="ct-stats" aria-label="{e(k["stats_label"])}">
+<p class="ct-stats-cap">{e(k["stats_cap"])}</p>
+<div class="ct-stats-grid">{x["stats"]}</div>
+</section>
+<section class="ct-sec ct-pale" id="pourquoi"><div class="ct-grid2">
+<div class="reveal"><p class="ct-eyebrow">{e(k["why_ey"])}</p><h2>{e(k["why_h2"])}</h2><p class="ct-lead">{e(k["why_lead"])}</p></div>
+<ul class="ct-co">{x["why"]}</ul></div></section>
+<section class="ct-sec ct-wsec" id="contribuer"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["how_ey"])}</p><h2>{e(k["how_h2"])}</h2><p class="ct-lead">{e(k["how_lead"])}</p></div>
+<ol class="ct-ws-grid">{x["how"]}</ol>
+<div class="ct-ws-cta reveal"><a class="ct-btn ct-btn-primary" href="#proposer">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-line" href="{e(x["wa"])}" rel="noopener">{e(k["hero_cta"][1])}</a></div></section>
+<section class="ct-sec" id="offre"><div class="ct-grid2">
+<div class="reveal"><p class="ct-eyebrow">{e(k["off_ey"])}</p><h2>{e(k["off_h2"])}</h2><p class="ct-lead">{e(k["off_lead"])}</p></div>
+<ul class="ct-pts reveal">{x["off"]}</ul></div></section>
+<section class="ct-sec" id="partenaires"><p class="ct-eyebrow">{e(k["par_ey"])}</p><h2>{e(k["par_h2"])}</h2><p class="ct-lead ct-par-lead">{e(k["par_lead"])}</p>
+<div class="ct-marquee" role="region" aria-label="{e(k["par_label"])}"><div class="ct-track"><ul>{x["logos"](False)}</ul><ul aria-hidden="true">{x["logos"](True)}</ul></div></div></section>
+<section class="ct-sec ct-pale" id="proposer"><div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["form_ey"])}</p><h2>{e(k["form_h2"])}</h2><p class="ct-lead">{e(k["form_lead"])}</p>{x["steps"]}
+<p class="ct-access">{e(k["form_or"])} <a href="mailto:{x["c"]["email"]}">{e(x["c"]["email"])}</a> · <a href="{e(x["wa"])}" rel="noopener">WhatsApp</a></p></div>
+<div class="ct-reg" data-reg="partenaire" data-soon="{e(k["form_soon"])}"></div>
+</div></section>
+'''
+
+def partner_page(slug):
+    return ct_sub_page(slug, "partners-" + slug, PARTNER, "ct-partner", partner_main)
+
+FOOT_KEYS = ("f_tag", "f_desc", "f_init", "f_nav", "f_contact", "f_labels", "f_place", "f_powered")
+FOOT_FR = {key: PARTNER["fr"][key] for key in FOOT_KEYS}
+FOOT_EN = {key: PARTNER["en"][key] for key in FOOT_KEYS}
+
+BOOK = {
+    "fr": dict(
+        title="Réserver ma place — Cap Talent Lab 2027",
+        desc="Réservez votre place au Cap Talent Lab 2027, le samedi 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien : keynotes, 2 ateliers pratiques et entrevues avec les entreprises.",
+        skip="Aller au contenu", nav_label="Navigation", lang_label="Langue", back="Cap Talent Lab",
+        nav=[("Votre journée", "#journee"), ("Réserver", "#reserver")], cta=("Réserver ma place", "#reserver"),
+        eyebrow="Participer · Samedi 30 janvier 2027",
+        h1=[("Réservez ", ""), ("", "br"), ("votre ", ""), ("place", "em"), ("", "br"), ("pour le 30 janvier.", "ac")],
+        meta=("Samedi 30 janvier 2027 · Hostellerie du Roi Christophe", "Une initiative de Zero Loss Consulting"),
+        hero_desc="Une journée pour rencontrer les entreprises qui recrutent dans le Grand Nord : keynotes d’ouverture, 2 ateliers pratiques à choisir et vos créneaux d’entrevue. Les places sont limitées.",
+        hero_cta=("Réserver ma place", "Une question sur WhatsApp"),
+        wa="Bonjour, j’ai une question sur la réservation au Cap Talent Lab 2027.",
+        why_ey="Votre journée", why_h2="Samedi 30 janvier, une journée complète.",
+        why_lead="La réservation participant donne accès à toute la journée du samedi 30 janvier, à l’Hostellerie du Roi Christophe.",
+        why=[("micro", "Keynotes d’ouverture", "Les prises de parole qui lancent la journée, sur l’emploi et les compétences."),
+             ("livre", "2 ateliers pratiques", "Vous les choisissez en réservant, parmi les ateliers du samedi. Ils sont gardés à votre nom."),
+             ("mallette", "Vos entrevues", "Des créneaux pour rencontrer les entreprises qui recrutent, selon les ateliers choisis."),
+             ("reseau", "Le networking", "Échangez avec les recruteurs, les partenaires et les autres talents du Grand Nord.")],
+        form_ey="Réservation", form_h2="Réservez en quelques minutes.",
+        form_lead="Une réservation par personne. Votre place et vos ateliers sont gardés à votre nom pendant 72 heures, le temps de confirmer votre participation.",
+        form_pts=["Indiquez vos coordonnées et choisissez vos 2 ateliers",
+                  "Confirmez dans les 72 heures : MonCash / NatCash, virement ou paiement au guichet",
+                  "Votre badge avec QR code s’affiche dès la confirmation : présentez-le à l’entrée"],
+        form_soon="Les réservations ouvriront bientôt.", access_link="Déjà réservé ? Accéder à mon espace réservation →",
+        **FOOT_FR),
+    "en": dict(
+        title="Book my place — Cap Talent Lab 2027",
+        desc="Book your place at Cap Talent Lab 2027 on Saturday, January 30 at the Hostellerie du Roi Christophe, Cap-Haïtien: keynotes, 2 hands-on workshops and interviews with companies.",
+        skip="Skip to content", nav_label="Navigation", lang_label="Language", back="Cap Talent Lab",
+        nav=[("Your day", "#journee"), ("Book", "#reserver")], cta=("Book my place", "#reserver"),
+        eyebrow="Attend · Saturday, January 30, 2027",
+        h1=[("Book ", ""), ("", "br"), ("your ", ""), ("place", "em"), ("", "br"), ("for January 30.", "ac")],
+        meta=("Saturday, January 30, 2027 · Hostellerie du Roi Christophe", "An initiative of Zero Loss Consulting"),
+        hero_desc="One day to meet the companies hiring in the Greater North: opening keynotes, 2 hands-on workshops of your choice and your interview slots. Places are limited.",
+        hero_cta=("Book my place", "Ask us on WhatsApp"),
+        wa="Hello, I have a question about booking for Cap Talent Lab 2027.",
+        why_ey="Your day", why_h2="Saturday, January 30, a full day.",
+        why_lead="The participant booking gives access to the whole day of Saturday, January 30, at the Hostellerie du Roi Christophe.",
+        why=[("micro", "Opening keynotes", "The talks that open the day, on jobs and skills."),
+             ("livre", "2 hands-on workshops", "You choose them when you book, among the Saturday workshops. They are held in your name."),
+             ("mallette", "Your interviews", "Slots to meet the companies that are hiring, based on the workshops you chose."),
+             ("reseau", "Networking", "Meet recruiters, partners and other talents of the Greater North.")],
+        form_ey="Booking", form_h2="Book in a few minutes.",
+        form_lead="One booking per person. Your place and workshops are held in your name for 72 hours, while you confirm your participation.",
+        form_pts=["Enter your details and choose your 2 workshops",
+                  "Confirm within 72 hours: MonCash / NatCash, bank transfer or payment at a desk",
+                  "Your badge with QR code appears as soon as it is confirmed: show it at the entrance"],
+        form_soon="Bookings open soon.", access_link="Already booked? Go to my booking space →",
+        **FOOT_EN),
+}
+
+def book_main(k, x):
+    order = x["root"] + ("billetterie/commande/" if x["lang"] == "fr" else "en/tickets/order/") + "?o=" + x["slug"]
+    return f'''<section class="ct-hero has-img" id="top" style="background-image:url('{x["root"]}{x["c"]["hero_img"]}')">
+<p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
+<h1>{x["h1"]}</h1>
+<div class="ct-hero-bottom">
+<div>
+<p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
+<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#reserver">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-ghost" href="{e(x["wa"])}" rel="noopener">{e(k["hero_cta"][1])}</a></div>
+</div>
+<p class="ct-hero-desc">{e(k["hero_desc"])}</p>
+</div>
+</section>
+<section class="ct-sec ct-pale" id="journee"><div class="ct-grid2">
+<div class="reveal"><p class="ct-eyebrow">{e(k["why_ey"])}</p><h2>{e(k["why_h2"])}</h2><p class="ct-lead">{e(k["why_lead"])}</p></div>
+<ul class="ct-co">{x["why"]}</ul></div></section>
+<section class="ct-sec" id="reserver"><div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["form_ey"])}</p><h2>{e(k["form_h2"])}</h2><p class="ct-lead">{e(k["form_lead"])}</p>{x["steps"]}
+<p class="ct-access"><a href="{order}">{e(k["access_link"])}</a></p></div>
+<div class="ct-reg" data-reg="participant" data-soon="{e(k["form_soon"])}"></div>
+</div></section>
+'''
+
+def book_page(slug):
+    return ct_sub_page(slug, "book-" + slug, BOOK, "ct-book", book_main)
+
 # Page publique d'un organisateur, construite dans le navigateur à partir de la base : p/?o=<organisation>
 # (contenu modifiable dans « Mes événements » → « Ma page »). Mise en page : assets/client.css ; contenu : assets/page.js.
 def organizer_shell():
@@ -1502,7 +1592,7 @@ if(d[o])location.replace('{root}'+d[o]+location.hash);}})();
 </html>
 '''
 
-BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "partners-cap-talent-lab": partner_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
+BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "partners-cap-talent-lab": partner_page("cap-talent-lab"), "book-cap-talent-lab": book_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
 
 # Scanner d'équipe : scan/ — sans compte, avec un code d'accès créé par l'organisateur (« Équipe de scan »).
 def scan_shell():
