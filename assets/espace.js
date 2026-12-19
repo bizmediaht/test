@@ -211,7 +211,7 @@
         h('label', null, ['Fin (facultatif, pour plusieurs jours)', h('input', { name: 'ends', type: 'datetime-local', value: toInput(ev.ends_at) })])
       ]),
       h('div', { class: 'row' }, [
-        h('label', null, ['Numéro qui reçoit les paiements', h('input', { name: 'payment_number', required: true, maxlength: 30, value: ev.payment_number || '', placeholder: 'Ex. 4901-2257' })]),
+        h('label', null, ['Numéro qui reçoit les paiements', h('input', { name: 'payment_number', required: true, maxlength: 30, value: ev.payment_number || '', placeholder: 'Ex. 4872-2671' })]),
         h('fieldset', { class: 'ed-checks' }, [h('legend', { text: 'Moyens de paiement' })].concat(['MonCash', 'NatCash'].map(function (m) {
           return h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'm_' + m, checked: methods.indexOf(m) >= 0 }), h('span', { text: m })]);
         })))
@@ -636,7 +636,7 @@
       ]),
       h('div', { class: 'row' }, [
         h('label', null, ['E-mail du responsable', h('input', { name: 'email', type: 'email', required: true })]),
-        h('label', null, ['WhatsApp (facultatif)', h('input', { name: 'whatsapp', maxlength: 20, placeholder: 'Ex. 4901-2257' })])
+        h('label', null, ['WhatsApp (facultatif)', h('input', { name: 'whatsapp', maxlength: 20, placeholder: 'Ex. 4872-2671' })])
       ]),
       h('button', { class: 'btn btn-gold', type: 'submit', text: 'Créer l’organisateur' }), st
     ]);
@@ -733,7 +733,7 @@
       field('Texte (laissez une ligne vide entre deux paragraphes)', 'about_text', p.about_text, { max: 2000, area: true, rows: 6 }),
       h('div', { class: 'ed-stats' }, points.map(function (x, i) { return h('div', { class: 'row' }, [field('Point fort ' + (i + 1), 'pt' + i, x.t, { max: 60 }), field('Explication', 'pd' + i, x.d, { max: 200 })]); })),
       h('h2', { text: 'Contact et réseaux' }),
-      h('div', { class: 'row' }, [field('E-mail', 'email', p.email, { type: 'email', max: 120 }), field('Téléphone', 'phone', p.phone, { max: 30 }), field('WhatsApp (ex. 4901-2257)', 'whatsapp', org.whatsapp, { max: 20 })]),
+      h('div', { class: 'row' }, [field('E-mail', 'email', p.email, { type: 'email', max: 120 }), field('Téléphone', 'phone', p.phone, { max: 30 }), field('WhatsApp (ex. 4872-2671)', 'whatsapp', org.whatsapp, { max: 20 })]),
       h('div', { class: 'row' }, [field('Site web', 'website', p.website, { type: 'url', max: 200, ph: 'https://…' }), field('Facebook', 'facebook', p.facebook, { type: 'url', max: 200, ph: 'https://facebook.com/…' })]),
       h('div', { class: 'row' }, [field('Instagram', 'instagram', p.instagram, { type: 'url', max: 200, ph: 'https://instagram.com/…' }), field('LinkedIn', 'linkedin', p.linkedin, { type: 'url', max: 200 }), field('TikTok', 'tiktok', p.tiktok, { type: 'url', max: 200 })]),
       field('Texte du pied de page', 'footer_text', p.footer_text, { max: 300, area: true, rows: 2 }),

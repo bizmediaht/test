@@ -13,8 +13,8 @@ SITE_URL = "https://bizinsiderht.com"
 DOMAIN = "bizinsiderht.com"   # affiché dans le pied de page
 CONTACT = {
     "email": "office@bizinsiderht.com",
-    "whatsapp": "50949012257",         # numéro WhatsApp au format international, sans +
-    "phone_display": "+509 4901-2257",
+    "whatsapp": "50948722671",         # numéro WhatsApp au format international, sans +
+    "phone_display": "+509 4872-2671",
 }
 
 # Chemin de chaque page, par langue
@@ -1352,7 +1352,9 @@ def ct_sub_page(slug, key, texts, body_cls, main_fn):
         h1 = "".join(parts[kind](txt) for txt, kind in k["h1"])
         dots = '<span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         nav = f'<a class="ct-l" href="{home}">← {e(k["back"])}</a>' + "".join(f'<a class="ct-l" href="{href}">{e(label)}</a>' for label, href in k["nav"])
-        wa = f'https://wa.me/{c["phone"][1].lstrip("+")}?text={quote(k.get("wa", ""))}'
+        biz = k.get("contact") == "biz"   # questions sur la billetterie : c'est BiZ Insider qui répond
+        wa = f'https://wa.me/{CONTACT["whatsapp"] if biz else c["phone"][1].lstrip("+")}?text={quote(k.get("wa", ""))}'
+        mail = CONTACT["email"] if biz else c["email"]
         stats = "".join(f'<div class="ct-stat"><b>{e(n)}</b><span>{e(label)}</span></div>' for n, label in k.get("stats", []))
         why = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>' for ico, t, d in k.get("why", []))
         how = "".join(f'<li class="ct-ws reveal"><span class="ct-ws-n" aria-hidden="true">{i:02d}</span><span class="ct-ws-ico">{ct_icon(ico)}</span><h3>{e(t)}</h3><p>{e(d)}</p></li>'
@@ -1368,7 +1370,7 @@ def ct_sub_page(slug, key, texts, body_cls, main_fn):
                    f'<li><small>{e(lab[3])}</small><a href="{c["site"][1]}" rel="noopener">{e(c["site"][0])}</a></li>')
         foot_nav = f'<li><a href="{home}">{e(k["back"])}</a></li>' + "".join(f'<li><a href="{href}">{e(label)}</a></li>' for label, href in k["nav"])
         socials = "".join(f'<a href="{href}" rel="noopener">{e(name)}</a>' for name, href in c["socials"])
-        x = dict(c=c, root=root, home=home, dots=dots, wa=wa, stats=stats, why=why, how=how, off=off, steps=steps, logos=logos, lang=lang, me=me, h1=h1, slug=slug)
+        x = dict(c=c, root=root, home=home, dots=dots, wa=wa, stats=stats, why=why, how=how, off=off, steps=steps, logos=logos, lang=lang, me=me, h1=h1, slug=slug, mail=mail)
         main = main_fn(k, x)
         return f'''<!doctype html>
 <html lang="{T[lang]["htmllang"]}">
@@ -1494,7 +1496,7 @@ BOOK = {
         meta=("Samedi 30 janvier 2027 · Hostellerie du Roi Christophe", "Une initiative de Zero Loss Consulting"),
         hero_desc="Le samedi 30 janvier, le Cap Talent Lab ouvre ses portes au grand public : 300 places pour les professionnels. Suivez 2 formations pratiques et passez des entrevues avec de grandes entreprises de différents secteurs.",
         hero_cta=("Réserver ma place", "Une question sur WhatsApp"),
-        wa="Bonjour, j’ai une question sur la réservation au Cap Talent Lab 2027.",
+        wa="Bonjour, j’ai une question sur la réservation au Cap Talent Lab 2027.", contact="biz",
         why_ey="Votre journée", why_h2="Samedi 30 janvier, ouvert au grand public.",
         why_lead="Le Cap Talent Lab se déroule sur deux jours. Le vendredi 29 est réservé aux 100 talents présélectionnés par Zero Loss Consulting. Le samedi 30, le salon s’ouvre à 300 professionnels : c’est cette journée que vous réservez ici.",
         why=[("micro", "Keynotes d’ouverture", "Les prises de parole qui lancent la journée, sur l’emploi et les compétences."),
@@ -1518,7 +1520,7 @@ BOOK = {
         meta=("Saturday, January 30, 2027 · Hostellerie du Roi Christophe", "An initiative of Zero Loss Consulting"),
         hero_desc="On Saturday, January 30, Cap Talent Lab opens to the public: 300 places for professionals. Attend 2 hands-on training workshops and interview with major companies from different sectors.",
         hero_cta=("Book my place", "Ask us on WhatsApp"),
-        wa="Hello, I have a question about booking for Cap Talent Lab 2027.",
+        wa="Hello, I have a question about booking for Cap Talent Lab 2027.", contact="biz",
         why_ey="Your day", why_h2="Saturday, January 30, open to the public.",
         why_lead="Cap Talent Lab runs over two days. Friday the 29th is reserved for the 100 talents pre-selected by Zero Loss Consulting. On Saturday the 30th, the fair opens to 300 professionals: this is the day you book here.",
         why=[("micro", "Opening keynotes", "The talks that open the day, on jobs and skills."),
@@ -1571,7 +1573,7 @@ VOLUNTEER = {
         meta=("29 – 30 janvier 2027 · Hostellerie du Roi Christophe", "Une initiative de Zero Loss Consulting"),
         hero_desc="Accueil, orientation, ateliers, entrevues, logistique : aidez-nous à accueillir les 100 talents présélectionnés du vendredi 29 et les 300 professionnels du samedi 30.",
         hero_cta=("Devenir bénévole", "Une question sur WhatsApp"),
-        wa="Bonjour, je souhaite devenir bénévole au Cap Talent Lab 2027.",
+        wa="Bonjour, je souhaite devenir bénévole au Cap Talent Lab 2027.", contact="biz",
         how_ey="Six missions", how_h2="Choisissez votre poste.",
         how_lead="Indiquez le poste qui vous intéresse dans le formulaire : l’équipe vous affecte selon les besoins de chaque journée.",
         how=[("personne", "Accueil et orientation", "Accueillir les participants, vérifier les badges et guider chacun vers sa salle."),
@@ -1602,7 +1604,7 @@ VOLUNTEER = {
         meta=("January 29 – 30, 2027 · Hostellerie du Roi Christophe", "An initiative of Zero Loss Consulting"),
         hero_desc="Welcome desk, guidance, workshops, interviews, logistics: help us welcome the 100 pre-selected talents on Friday the 29th and the 300 professionals on Saturday the 30th.",
         hero_cta=("Become a volunteer", "Ask us on WhatsApp"),
-        wa="Hello, I would like to volunteer at Cap Talent Lab 2027.",
+        wa="Hello, I would like to volunteer at Cap Talent Lab 2027.", contact="biz",
         how_ey="Six roles", how_h2="Choose your role.",
         how_lead="Tell us which role interests you in the form: the team assigns volunteers according to the needs of each day.",
         how=[("personne", "Welcome and guidance", "Welcome attendees, check badges and guide everyone to their room."),
@@ -1646,7 +1648,7 @@ def volunteer_main(k, x):
 <ul class="ct-pts reveal">{x["off"]}</ul></div></section>
 <section class="ct-sec" id="postuler"><div class="ct-grid2">
 <div><p class="ct-eyebrow">{e(k["form_ey"])}</p><h2>{e(k["form_h2"])}</h2><p class="ct-lead">{e(k["form_lead"])}</p>{x["steps"]}
-<p class="ct-access">{e(k["form_or"])} <a href="mailto:{x["c"]["email"]}">{e(x["c"]["email"])}</a> · <a href="{e(x["wa"])}" rel="noopener">WhatsApp</a></p></div>
+<p class="ct-access">{e(k["form_or"])} <a href="mailto:{x["mail"]}">{e(x["mail"])}</a> · <a href="{e(x["wa"])}" rel="noopener">WhatsApp</a></p></div>
 <div class="ct-reg" data-reg="benevole" data-soon="{e(k["form_soon"])}"></div>
 </div></section>
 '''

@@ -3,7 +3,7 @@
   'use strict';
   var SUPABASE_URL = 'https://sljzkbcpkecpvvpzskxa.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_SSQwmuNgdfpoK-RJdBD0pw_TWgG-uA4';
-  var BIZ_WHATSAPP = '50949012257';
+  var BIZ_WHATSAPP = '50948722671';
   var BIZ_SIGN = '\n🎟 Billetterie BiZ Insider · bizinsiderht.com';
 
   if (!window.supabase) {
