@@ -39,8 +39,7 @@
       payTitle: 'Comment payer', payStep1: function (amt, m, num) { return 'Envoyez ' + amt + ' par ' + m + ' au ' + num + '.'; },
       payStep2: 'Notez le numéro de transaction reçu par SMS.', payStep3: 'Remplissez le formulaire ci-dessous. Nous vérifions votre paiement et vous envoyons vos billets sur WhatsApp.',
       name: 'Nom complet', phone: 'Numéro WhatsApp', previewTitle: 'Aperçu privé', previewText: 'Cet événement n’est pas encore publié. Vous voyez la page telle que le public la verra ; l’envoi du formulaire est désactivé.', previewSubmit: 'Aperçu : le formulaire est complet, mais rien n’a été envoyé.', free: 'Entrée gratuite', register: 'S’inscrire', freeNote: 'Entrée gratuite : votre billet est créé immédiatement.', choose: '— Choisir —', sendFree: 'Obtenir mon billet', email: 'E-mail (facultatif, pour recevoir votre confirmation)',
-      cEvent: function (o) { return 'J’accepte que ' + o + ' utilise mes informations pour gérer ma participation à cet événement.'; },
-      cBiz: 'J’accepte que BiZ Insider me contacte pour d’autres événements et opportunités (facultatif).',
+      cEvent: function (o) { return 'J’accepte que ' + o + ' utilise mes informations pour gérer ma participation à cet événement, et que BiZ Insider me contacte pour d’autres événements et opportunités.'; },
       organizer: 'Organisé par ', withdraw: 'Ne plus être contacté par BiZ Insider', withdrawn: 'C’est noté : BiZ Insider ne vous contactera plus.', method: 'Paiement envoyé par', ref: 'Numéro de transaction', proof: 'Capture d’écran du paiement (facultatif)',
       submit: 'Envoyer ma commande', sending: 'Envoi en cours…', notFound: 'Événement introuvable.', back: '← Tous les événements',
       errGeneric: 'Une erreur est survenue. Réessayez ou écrivez-nous sur WhatsApp.', soldOut: 'Complet',
@@ -96,8 +95,7 @@
       payTitle: 'How to pay', payStep1: function (amt, m, num) { return 'Send ' + amt + ' via ' + m + ' to ' + num + '.'; },
       payStep2: 'Note the transaction number you receive by SMS.', payStep3: 'Fill in the form below. We check your payment and send your tickets on WhatsApp.',
       name: 'Full name', phone: 'WhatsApp number', previewTitle: 'Private preview', previewText: 'This event is not published yet. You see the page as the public will; form submission is disabled.', previewSubmit: 'Preview: the form is complete, but nothing was sent.', free: 'Free entry', register: 'Register', freeNote: 'Free entry: your ticket is created right away.', choose: '— Choose —', sendFree: 'Get my ticket', email: 'Email (optional, to receive your confirmation)',
-      cEvent: function (o) { return 'I agree that ' + o + ' may use my information to manage my attendance at this event.'; },
-      cBiz: 'I agree that BiZ Insider may contact me about other events and opportunities (optional).',
+      cEvent: function (o) { return 'I agree that ' + o + ' may use my information to manage my attendance at this event, and that BiZ Insider may contact me about other events and opportunities.'; },
       organizer: 'Organized by ', withdraw: 'Stop BiZ Insider from contacting me', withdrawn: 'Done: BiZ Insider will no longer contact you.', method: 'Payment sent with', ref: 'Transaction number', proof: 'Payment screenshot (optional)',
       submit: 'Send my order', sending: 'Sending…', notFound: 'Event not found.', back: '← All events',
       errGeneric: 'Something went wrong. Try again or message us on WhatsApp.', soldOut: 'Sold out',
@@ -450,8 +448,8 @@
       h('div', { class: 'wz-step', 'data-k': 'profile' }, [qBox]),
       h('div', { class: 'wz-step', 'data-k': 'sessions' }, [sBox]),
       h('div', { class: 'wz-step', 'data-k': 'confirm' }, [recap, payRow, proofRow,
+        /* Un seul consentement : l'événement et les nouvelles de BiZ Insider (retirable ensuite depuis l'espace réservation) */
         h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cEvent', required: true }), h('span', { text: L.cEvent(org) })]),
-        h('label', { class: 'consent' }, [h('input', { type: 'checkbox', name: 'cBiz' }), h('span', { text: L.cBiz })]),
         laterNote, submitBtn, status])
     ];
     var wzBar = h('i'), wzLabel = h('p', { class: 'wz-label', 'aria-live': 'polite' });
@@ -616,7 +614,7 @@
         var r = await sb.rpc('create_order', {
           p_ticket_type: t.id, p_quantity: Number(qty.value), p_name: form.name.value, p_phone: form.phone.value,
           p_method: free || later ? null : form.method.value, p_ref: free || later ? null : form.ref.value, p_proof_path: free || later ? null : proofPath,
-          p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cBiz.checked, p_answers: answers(), p_sessions: sessions
+          p_email: form.email.value || null, p_consent_event: form.cEvent.checked, p_consent_biz: form.cEvent.checked, p_answers: answers(), p_sessions: sessions
         });
         if (r.error) throw r.error;
         clearDraft();
