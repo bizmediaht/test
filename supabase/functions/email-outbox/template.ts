@@ -46,7 +46,7 @@ export function compose(kind, p, site) {
       'Il ne reste qu’une étape pour finaliser votre inscription : <b>confirmer votre participation</b>.'],
     includes: includes,
     pay: { amount: money(p.amount_htg, p.amount_usd), options: ev.pay_options || null,
-      how: ev.pay_options ? 'Après le paiement, indiquez sa référence (numéro de transaction, de virement ou de reçu) dans votre espace de réservation.'
+      how: ev.pay_options ? 'Après le paiement, indiquez sa référence (numéro de transaction ou de reçu) dans votre espace de réservation.'
         : 'Par ' + methods + ' au ' + ev.payment_number + ', puis indiquez la référence de la transaction dans votre espace de réservation.',
       until: p.pay_by ? 'Votre place vous est réservée jusqu’au ' + longDate(p.pay_by) + '.' : '' },
     cta: ['Finaliser mon inscription', orderUrl], showPlan: true };
@@ -80,7 +80,7 @@ export function compose(kind, p, site) {
       'Pour finaliser votre inscription, il ne reste qu’à confirmer votre participation.'],
     includes: includes,
     pay: { amount: money(p.amount_htg, p.amount_usd), options: ev.pay_options || null,
-      how: 'Après le paiement, indiquez sa référence (numéro de transaction, de virement ou de reçu) dans votre espace de réservation.', until: '' },
+      how: 'Après le paiement, indiquez sa référence (numéro de transaction ou de reçu) dans votre espace de réservation.', until: '' },
     cta: ['Finaliser mon inscription', orderUrl], showPlan: false };
   else if (kind === 'broadcast') {
     const m = p.message || {}, hasTicket = p.tickets && p.tickets.length;
@@ -151,7 +151,7 @@ export function render(kind, p, site) {
     + (c.pay ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid #e2e8f0;border-radius:12px;margin:0 0 18px"><tr><td style="padding:14px 18px">'
       + '<p style="margin:0;color:#64748b;font-size:12px;letter-spacing:1px;text-transform:uppercase;' + font + '">Frais de participation</p>'
       + '<p style="margin:4px 0 6px;color:#0f172a;font-size:20px;font-weight:700;' + font + '">' + esc(c.pay.amount) + '</p>'
-      + (c.pay.options ? '<p style="margin:10px 0 8px;color:#0f172a;font-size:13.5px;font-weight:700;' + font + '">Trois façons de régler</p>'
+      + (c.pay.options ? '<p style="margin:10px 0 8px;color:#0f172a;font-size:13.5px;font-weight:700;' + font + '">' + (c.pay.options.length === 2 ? 'Deux façons de régler' : c.pay.options.length === 3 ? 'Trois façons de régler' : 'Comment régler') + '</p>'
         + c.pay.options.map((op, i) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:#f8fafc;border-radius:10px"><tr>'
           + '<td width="34" valign="top" style="padding:10px 0 10px 12px"><span style="display:inline-block;width:22px;height:22px;line-height:22px;border-radius:11px;background:' + esc(main) + ';color:#ffffff;font-size:12px;font-weight:700;text-align:center;' + font + '">' + (i + 1) + '</span></td>'
           + '<td style="padding:10px 12px 10px 4px;' + font + '"><p style="margin:0 0 3px;color:#0f172a;font-size:14px;font-weight:700">' + esc(op.title) + '</p>'

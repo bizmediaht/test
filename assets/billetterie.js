@@ -79,8 +79,8 @@
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
       reservedTitle: 'Votre place est réservée — dernière étape : confirmer votre participation',
       reservedTextOpts: function (amt) { return 'Votre place et vos ateliers sont réservés à votre nom. Pour finaliser votre inscription, réglez les frais de participation, soit ' + amt + ', de l’une des façons ci-dessous, puis indiquez la référence du paiement. Votre badge apparaîtra sur cette page dès la validation.'; },
-      confirmTextOpts: function (amt, by) { return 'Frais de participation : ' + amt + ', par MonCash ou NatCash, par virement bancaire ou au bureau d’un partenaire. Indiquez ensuite la référence du paiement sur cette page' + (by ? ' ; votre place vous est réservée jusqu’au ' + by : '') + '.'; },
-      payWays: 'Trois façons de régler', mBank: 'Virement bancaire', mOffice: 'Paiement au bureau d’un partenaire', refAny: 'Référence (n° de transaction, de virement ou de reçu)',
+      confirmTextOpts: function (amt, by) { return 'Frais de participation : ' + amt + ', à régler de l’une des façons indiquées. Indiquez ensuite la référence du paiement sur cette page' + (by ? ' ; votre place vous est réservée jusqu’au ' + by : '') + '.'; },
+      payWays: function (n) { return n === 2 ? 'Deux façons de régler' : n === 3 ? 'Trois façons de régler' : 'Comment régler'; }, mBank: 'Virement bancaire', mOffice: 'Paiement au bureau d’un partenaire', refAny: 'Référence (n° de transaction ou de reçu)',
       reservedText: function (amt, m, num) { return 'Votre place et vos ateliers sont réservés à votre nom. Pour finaliser votre inscription, réglez les frais de participation (' + amt + ') par ' + m + ' au ' + num + ', puis indiquez ci-dessous la référence de la transaction. Votre badge apparaîtra sur cette page dès la validation.'; },
       paySend: 'Envoyer la référence', payHere: 'Finaliser mon inscription', keepLink: 'Gardez ce lien : il vous permet de finaliser votre inscription et de retrouver votre badge.', keepResa: 'Garder ma réservation dans WhatsApp',
       noSession: 'Pas d’atelier à cette session', session: 'Session', pickSessions: function (n) { return 'Choisissez ' + n + ' ateliers, dans ' + n + ' sessions différentes.'; },
@@ -134,8 +134,8 @@
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
       reservedTitle: 'Your place is booked — last step: confirm your participation',
       reservedTextOpts: function (amt) { return 'Your place and workshops are booked in your name. To finalise your registration, settle the participation fee of ' + amt + ' in one of the ways below, then enter the payment reference. Your badge will appear on this page once validated.'; },
-      confirmTextOpts: function (amt, by) { return 'Participation fee: ' + amt + ', by MonCash or NatCash, bank transfer or at a partner’s office. Then enter the payment reference on this page' + (by ? '; your place is held until ' + by : '') + '.'; },
-      payWays: 'Three ways to pay', mBank: 'Bank transfer', mOffice: 'Payment at a partner’s office', refAny: 'Reference (transaction, transfer or receipt number)',
+      confirmTextOpts: function (amt, by) { return 'Participation fee: ' + amt + ', to be paid in one of the ways shown. Then enter the payment reference on this page' + (by ? '; your place is held until ' + by : '') + '.'; },
+      payWays: function (n) { return n === 2 ? 'Two ways to pay' : n === 3 ? 'Three ways to pay' : 'How to pay'; }, mBank: 'Bank transfer', mOffice: 'Payment at a partner’s office', refAny: 'Reference (transaction or receipt number)',
       reservedText: function (amt, m, num) { return 'Your place and workshops are booked in your name. To finalise your registration, settle the participation fee (' + amt + ') by ' + m + ' to ' + num + ', then enter the transaction reference below. Your badge will appear on this page once validated.'; },
       paySend: 'Send the reference', payHere: 'Finalise my registration', keepLink: 'Keep this link: it lets you finalise your registration and find your badge.', keepResa: 'Keep my booking in WhatsApp',
       noSession: 'No workshop in this session', session: 'Session', pickSessions: function (n) { return 'Choose ' + n + ' workshops, in ' + n + ' different sessions.'; },
@@ -719,7 +719,7 @@
       var choices = opts ? [].concat.apply([], opts.map(function (op) {
         return op.kind === 'bank' ? [['Virement', L.mBank]] : op.kind === 'office' ? [['Bureau', L.mOffice]] : methods.map(function (m) { return [m, m]; });
       })) : methods.map(function (m) { return [m, m]; });
-      var optBox = opts ? h('div', { class: 'pay-opts' }, [h('p', { class: 'pay-opts-h', text: L.payWays })].concat(opts.map(function (op, i) {
+      var optBox = opts ? h('div', { class: 'pay-opts' }, [h('p', { class: 'pay-opts-h', text: L.payWays(opts.length) })].concat(opts.map(function (op, i) {
         return h('div', { class: 'pay-opt' }, [h('span', { class: 'n', text: String(i + 1) }), h('div', null, [h('b', { text: op.title })].concat((op.lines || []).map(function (l) { return h('span', { text: l }); })))]);
       }))) : null;
       var pst = h('div', { 'aria-live': 'polite' });
@@ -820,7 +820,7 @@
       steps: ['Place réservée', 'Paiement en vérification', 'Participation confirmée'], stepsApply: ['Candidature envoyée', 'En cours d’examen', 'Badge prêt'],
       s1Title: 'Votre place est réservée', s1Lead: 'Il ne reste qu’une étape : confirmer votre participation. Votre place et vos ateliers sont gardés à votre nom jusqu’à la date limite.',
       heldUntil: 'Place réservée jusqu’au ', left: 'Temps restant', units: ['j', 'h', 'min', 's'], expired: 'Le délai de confirmation est passé.',
-      includes: 'Votre participation comprend', fee: 'Frais de participation', ways: 'Trois façons de régler',
+      includes: 'Votre participation comprend', fee: 'Frais de participation', ways: function (n) { return n === 2 ? 'Deux façons de régler' : n === 3 ? 'Trois façons de régler' : 'Comment régler'; },
       formTitle: 'Confirmer mon paiement', formLead: 'Après avoir réglé, indiquez ici la référence de votre paiement. L’équipe la vérifie et valide votre participation.',
       how: 'Comment avez-vous réglé ?', send: 'Envoyer ma confirmation de paiement',
       refLabel: { MonCash: 'ID de la transaction (reçu par SMS)', NatCash: 'ID de la transaction (reçu par SMS)', Virement: 'Référence du virement ou n° de la fiche de dépôt', Bureau: 'Code du reçu remis au point de paiement' },
@@ -849,7 +849,7 @@
       steps: ['Place booked', 'Payment being checked', 'Participation confirmed'], stepsApply: ['Application sent', 'Under review', 'Badge ready'],
       s1Title: 'Your place is booked', s1Lead: 'Only one step left: confirm your participation. Your place and workshops are held in your name until the deadline.',
       heldUntil: 'Place held until ', left: 'Time left', units: ['d', 'h', 'min', 's'], expired: 'The confirmation deadline has passed.',
-      includes: 'Your participation includes', fee: 'Participation fee', ways: 'Three ways to pay',
+      includes: 'Your participation includes', fee: 'Participation fee', ways: function (n) { return n === 2 ? 'Two ways to pay' : n === 3 ? 'Three ways to pay' : 'How to pay'; },
       formTitle: 'Confirm my payment', formLead: 'Once you have paid, enter your payment reference here. The team checks it and validates your participation.',
       how: 'How did you pay?', send: 'Send my payment confirmation',
       refLabel: { MonCash: 'Transaction ID (received by SMS)', NatCash: 'Transaction ID (received by SMS)', Virement: 'Transfer reference or deposit slip number', Bureau: 'Receipt code given at the payment point' },
@@ -992,7 +992,7 @@
           if (y.data && y.data.status !== 'pending') { clearInterval(poll); location.reload(); }
         }, 12000);
       }
-      if (opts) main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.ways }), h('div', { class: 'pay-opts' }, opts.map(function (op, i) {
+      if (opts) main.push(h('section', { class: 'esp-card' }, [h('h2', { text: S.ways(opts.length) }), h('div', { class: 'pay-opts' }, opts.map(function (op, i) {
         var withPts = op.kind === 'office' && points.length && !o.pay_point;
         return h('div', { class: 'pay-opt' }, [h('span', { class: 'n', text: String(i + 1) }), h('div', null, [h('b', { text: op.title })]
           .concat(withPts ? [h('span', { text: S.ptLead }), pointList(), pst0] : (op.kind === 'office' && points.length ? points.map(function (pt) { return h('span', { text: pt.label + (pt.address ? ' — ' + pt.address : '') }); }) : (op.lines || []).map(function (l) { return h('span', { text: l }); }))))]);
