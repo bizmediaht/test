@@ -1376,6 +1376,13 @@ def ct_sub_page(slug, key, texts, body_cls, main_fn):
         socials = "".join(f'<a href="{href}" rel="noopener">{e(name)}</a>' for name, href in c["socials"])
         x = dict(c=c, root=root, home=home, dots=dots, wa=wa, stats=stats, why=why, how=how, off=off, steps=steps, logos=logos, lang=lang, me=me, h1=h1, slug=slug, mail=mail)
         main = main_fn(k, x)
+        if k.get("og"):
+            og_url = f'{SITE_URL}/assets/og/{k["og"]}'
+            og_img = (f'<meta property="og:image" content="{og_url}">\n<meta property="og:image:secure_url" content="{og_url}">\n'
+                      f'<meta property="og:image:type" content="image/jpeg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+                      f'<meta property="og:image:alt" content="{e(k.get("og_title", k["title"]))}">\n<meta name="twitter:image" content="{og_url}">')
+        else:
+            og_img = f'<meta property="og:image" content="{SITE_URL}/{c["logo"]}">'
         return f'''<!doctype html>
 <html lang="{T[lang]["htmllang"]}">
 <head>
@@ -1387,9 +1394,16 @@ def ct_sub_page(slug, key, texts, body_cls, main_fn):
 <link rel="canonical" href="{SITE_URL}/{me}">
 <link rel="alternate" hreflang="fr" href="{SITE_URL}/{PAGES[key]["fr"]}">
 <link rel="alternate" hreflang="en" href="{SITE_URL}/{PAGES[key]["en"]}">
-<meta property="og:title" content="{e(k["title"])}">
-<meta property="og:description" content="{e(k["desc"])}">
-<meta property="og:image" content="{SITE_URL}/{c["logo"]}">
+<meta property="og:title" content="{e(k.get("og_title", k["title"]))}">
+<meta property="og:description" content="{e(k.get("og_desc", k["desc"]))}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{SITE_URL}/{me}">
+<meta property="og:site_name" content="Cap Talent Lab 2027">
+<meta property="og:locale" content="{"fr_FR" if lang == "fr" else "en_US"}">
+{og_img}
+<meta name="twitter:card" content="{"summary_large_image" if k.get("og") else "summary"}">
+<meta name="twitter:title" content="{e(k.get("og_title", k["title"]))}">
+<meta name="twitter:description" content="{e(k.get("og_desc", k["desc"]))}">
 <meta name="theme-color" content="{c["theme"]["navy"]}">
 <link rel="icon" href="{root}{c["logo"]}">
 <style>{faces}</style>
@@ -1508,6 +1522,7 @@ FOOT_EN = {key: PARTNER["en"][key] for key in FOOT_KEYS}
 
 BOOK = {
     "fr": dict(
+        og="ctl-reserver-fr.jpg", og_title="Réservez votre place · Cap Talent Lab 2027", og_desc="Samedi 30 janvier, Cap-Haïtien : le plus grand salon de l’emploi du Grand Nord. 2 ateliers au choix, keynotes, entrevues avec plus de 20 entreprises. 300 places · 10 $ US.",
         title="Réserver ma place — Cap Talent Lab 2027",
         desc="Réservez votre place au Cap Talent Lab 2027, le samedi 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien : keynotes, 2 ateliers pratiques et entrevues avec les entreprises.",
         skip="Aller au contenu", nav_label="Navigation", lang_label="Langue", back="Cap Talent Lab",
@@ -1532,6 +1547,7 @@ BOOK = {
         form_soon="Les réservations ouvriront bientôt.", access_link="Déjà réservé ? Accéder à mon espace réservation →",
         **FOOT_FR),
     "en": dict(
+        og="ctl-reserver-en.jpg", og_title="Book your place · Cap Talent Lab 2027", og_desc="Saturday, January 30, Cap-Haïtien: the largest job fair in the Greater North. 2 workshops of your choice, keynotes, interviews with 20+ companies. 300 places · US $10.",
         title="Book my place — Cap Talent Lab 2027",
         desc="Book your place at Cap Talent Lab 2027 on Saturday, January 30 at the Hostellerie du Roi Christophe, Cap-Haïtien: keynotes, 2 hands-on workshops and interviews with companies.",
         skip="Skip to content", nav_label="Navigation", lang_label="Language", back="Cap Talent Lab",
@@ -1587,6 +1603,7 @@ def book_page(slug):
 
 VOLUNTEER = {
     "fr": dict(
+        og="ctl-benevoles-fr.jpg", og_title="Devenez bénévole · Cap Talent Lab 2027", og_desc="Le plus grand salon de l’emploi du Grand Nord recrute ses bénévoles. 29 et 30 janvier 2027, Cap-Haïtien. Choisissez votre mission. Candidature gratuite.",
         title="Devenir bénévole — Cap Talent Lab 2027",
         desc="Rejoignez l’équipe de bénévoles du Cap Talent Lab 2027, les 29 et 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien.",
         skip="Aller au contenu", nav_label="Navigation", lang_label="Langue", back="Cap Talent Lab",
@@ -1618,6 +1635,7 @@ VOLUNTEER = {
         form_soon="Les candidatures de bénévoles ouvriront bientôt.", form_or="Une question ?",
         **FOOT_FR),
     "en": dict(
+        og="ctl-benevoles-en.jpg", og_title="Become a volunteer · Cap Talent Lab 2027", og_desc="The largest job fair in the Greater North is recruiting volunteers. January 29 – 30, 2027, Cap-Haïtien. Choose your mission. Free application.",
         title="Become a volunteer — Cap Talent Lab 2027",
         desc="Join the volunteer team of Cap Talent Lab 2027, on January 29 and 30 at the Hostellerie du Roi Christophe, Cap-Haïtien.",
         skip="Skip to content", nav_label="Navigation", lang_label="Language", back="Cap Talent Lab",
