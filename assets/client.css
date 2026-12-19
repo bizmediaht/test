@@ -455,3 +455,20 @@ img.ct-logo-box{padding:8px 12px}
   .ct-hero>.ct-hero-slides{position:relative;width:calc(100% + 12vw);max-width:none;height:min(66vw,380px);margin:0 -6vw 28px}
   .ct-hero-vol h1,.ct-hero-vol .ct-hero-bottom{max-width:100%}
 }
+/* Sous-pages (réserver, bénévoles, partenaires) : tout le haut de page tient dans l'écran, même peu haut */
+@media (min-width:901px){
+  .ct-partner .ct-hero,.ct-book .ct-hero,.ct-volunteer .ct-hero{justify-content:center;padding:clamp(76px,11vh,110px) 6vw clamp(20px,4vh,9vh)}
+  .ct-partner .ct-hero-eyebrow,.ct-book .ct-hero-eyebrow,.ct-volunteer .ct-hero-eyebrow{margin-bottom:clamp(12px,2.6vh,28px)}
+  .ct-partner .ct-hero h1,.ct-book .ct-hero h1{font-size:clamp(34px,min(7.1vw,11vh),112px);margin-bottom:clamp(16px,3.6vh,40px)}
+  .ct-volunteer .ct-hero h1{font-size:clamp(32px,min(5.4vw,9vh),84px);margin-bottom:clamp(14px,3vh,40px)}
+  .ct-volunteer .ct-hero-bottom{gap:clamp(10px,2.2vh,22px)}
+  .ct-volunteer .ct-hero-desc{line-height:1.6}
+  .ct-volunteer .ct-hero-cta,.ct-book .ct-hero-cta,.ct-partner .ct-hero-cta{margin-top:clamp(10px,2.2vh,22px)}
+}
+@media (max-width:900px){
+  .ct-volunteer .ct-hero{min-height:0;padding-bottom:28px}
+  .ct-hero>.ct-hero-slides{height:min(50vw,25svh,320px);margin-bottom:20px}
+  .ct-volunteer .ct-hero-eyebrow{margin-bottom:12px}
+  .ct-volunteer .ct-hero h1{font-size:clamp(26px,8.4vw,44px);margin-bottom:18px}
+  .ct-volunteer .ct-hero-cta{margin-top:14px}
+}
