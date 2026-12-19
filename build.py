@@ -29,6 +29,7 @@ PAGES = {
     "client-cap-talent-lab": {"fr": "cap-talent-lab/", "en": "en/cap-talent-lab/"},
     "partners-cap-talent-lab": {"fr": "cap-talent-lab/partenaires/", "en": "en/cap-talent-lab/partners/"},
     "book-cap-talent-lab": {"fr": "cap-talent-lab/reserver/", "en": "en/cap-talent-lab/book/"},
+    "volunteers-cap-talent-lab": {"fr": "cap-talent-lab/benevoles/", "en": "en/cap-talent-lab/volunteers/"},
 }
 
 ICONS = {
@@ -837,14 +838,14 @@ CLIENTS = {
             desc="Cap Talent Lab 2027 : les 29 et 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien. Réservez votre place au salon de l’emploi du Grand Nord d’Haïti.",
             skip="Aller au contenu", nav_label="Navigation principale", lang_label="Langue",
             nav=[("L’histoire", "#apropos"), ("Chiffres", "#impact"), ("En images", "#galerie"), ("Édition 2027", "#edition-2027"),
-                 ("Entreprises", "#entreprises"), ("Partenaires", "partenaires/"), ("Participer", "reserver/"), ("Bénévoles", "#benevoles")], cta=("Réserver", "reserver/"),
+                 ("Entreprises", "#entreprises"), ("Partenaires", "partenaires/"), ("Participer", "reserver/"), ("Bénévoles", "benevoles/")], cta=("Réserver", "reserver/"),
             eyebrow="Édition 2027 · 29–30 janvier 2027",
             h1=[("Là où les ", ""), ("talents", "em"), ("", "br"), ("rencontrent les", ""), ("", "br"), ("opportunités.", "ac")],
             meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "Une initiative de Zero Loss Consulting"),
             hero_desc="Le premier salon de l’emploi structuré du Grand Nord. Une plateforme concrète pour connecter les jeunes professionnels aux entreprises qui recrutent.",
             # Boutons du haut de page : (texte, section, type d'inscription à présélectionner). Le premier est mis en avant.
             # La page est consacrée aux participants et aux bénévoles (pas d'inscription talents / entreprises ici).
-            hero_cta=[("Réserver ma place", "reserver/", ""), ("Devenir bénévole", "#benevoles", "")],
+            hero_cta=[("Réserver ma place", "reserver/", ""), ("Devenir bénévole", "benevoles/", "")],
             hero_more=[],
             stats_label="Bilan de la première édition",
             stats_cap="Bilan de la 1re édition · 23–24 janvier 2026",
@@ -884,7 +885,7 @@ CLIENTS = {
             visit_soon="Les réservations ouvriront bientôt.",
             access_link="Déjà réservé ? Accéder à mon espace réservation →",
             vol_ey="Bénévoles", vol_h2="Rejoignez l’équipe.",
-            vol_lead="Envie de contribuer au Cap Talent Lab ? Rejoignez l’équipe de bénévoles : accueil, orientation des participants, logistique. Proposez votre candidature pour la prochaine édition.",
+            vol_lead="Envie de contribuer au Cap Talent Lab ? Rejoignez l’équipe de bénévoles : accueil, orientation des participants, logistique. Proposez votre candidature pour l’édition 2027.",
             vol_pts=["Envoyez votre candidature avec le formulaire", "L’équipe examine chaque candidature et vous répond sur WhatsApp",
                      "Si votre candidature est retenue, vous recevez votre badge avec QR code"],
             vol_soon="Les candidatures de bénévoles ouvriront bientôt.",
@@ -928,12 +929,12 @@ CLIENTS = {
             desc="Cap Talent Lab 2027: January 29–30 at the Hostellerie du Roi Christophe, Cap-Haïtien. Book your place at the job fair of Haiti’s Greater North.",
             skip="Skip to content", nav_label="Main navigation", lang_label="Language",
             nav=[("The story", "#apropos"), ("Figures", "#impact"), ("Gallery", "#galerie"), ("2027 edition", "#edition-2027"),
-                 ("Companies", "#entreprises"), ("Partners", "partners/"), ("Attend", "book/"), ("Volunteers", "#benevoles")], cta=("Book", "book/"),
+                 ("Companies", "#entreprises"), ("Partners", "partners/"), ("Attend", "book/"), ("Volunteers", "volunteers/")], cta=("Book", "book/"),
             eyebrow="2027 edition · January 29–30, 2027",
             h1=[("Where ", ""), ("talent", "em"), ("", "br"), ("meets", ""), ("", "br"), ("opportunity.", "ac")],
             meta=("Hostellerie du Roi Christophe · Cap-Haïtien", "An initiative of Zero Loss Consulting"),
             hero_desc="The first structured job fair in the Greater North. A concrete platform connecting young professionals with the companies that are hiring.",
-            hero_cta=[("Book my place", "book/", ""), ("Become a volunteer", "#benevoles", "")],
+            hero_cta=[("Book my place", "book/", ""), ("Become a volunteer", "volunteers/", "")],
             hero_more=[],
             stats_label="Results of the first edition",
             stats_cap="Results of the 1st edition · January 23–24, 2026",
@@ -972,7 +973,7 @@ CLIENTS = {
             visit_soon="Bookings open soon.",
             access_link="Already booked? Open my booking space →",
             vol_ey="Volunteers", vol_h2="Join the team.",
-            vol_lead="Want to contribute to Cap Talent Lab? Join the volunteer team: welcome desk, guiding attendees, logistics. Apply for the next edition.",
+            vol_lead="Want to contribute to Cap Talent Lab? Join the volunteer team: welcome desk, guiding attendees, logistics. Apply for the 2027 edition.",
             vol_pts=["Send your application with the form", "The team reviews every application and answers you on WhatsApp",
                      "If your application is accepted, you receive your badge with a QR code"],
             vol_soon="Volunteer applications open soon.",
@@ -1109,7 +1110,7 @@ def client_page(slug):
                        f'<section class="ct-sec ct-wsec" id="ateliers"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["ws_ey"])}</p>'
                        f'<h2>{e(k["ws_h2"])}</h2><p class="ct-lead">{e(k["ws_lead"])}</p></div><ol class="ct-ws-grid">{shops}</ol>'
                        f'<div class="ct-ws-cta reveal"><a class="ct-btn ct-btn-primary" href="#participer">{e(k["ws_cta"][0])}</a>'
-                       f'<a class="ct-btn ct-btn-line" href="#benevoles">{e(k["ws_cta"][1])}</a><span>{e(k["ws_note"])}</span></div></section>\n')
+                       f'<a class="ct-btn ct-btn-line" href="{"benevoles/" if lang == "fr" else "volunteers/"}">{e(k["ws_cta"][1])}</a><span>{e(k["ws_note"])}</span></div></section>\n')
         companies = ""
         if "co_pts" in k:
             cards = "".join(f'<li class="reveal"><span class="ct-co-ico">{ct_icon(ico, 24)}</span><b>{e(t)}</b><span>{e(d)}</span></li>'
@@ -1559,6 +1560,99 @@ def book_main(k, x):
 def book_page(slug):
     return ct_sub_page(slug, "book-" + slug, BOOK, "ct-book", book_main)
 
+VOLUNTEER = {
+    "fr": dict(
+        title="Devenir bénévole — Cap Talent Lab 2027",
+        desc="Rejoignez l’équipe de bénévoles du Cap Talent Lab 2027, les 29 et 30 janvier à l’Hostellerie du Roi Christophe, Cap-Haïtien.",
+        skip="Aller au contenu", nav_label="Navigation", lang_label="Langue", back="Cap Talent Lab",
+        nav=[("Missions", "#missions"), ("Pourquoi", "#pourquoi"), ("Postuler", "#postuler")], cta=("Devenir bénévole", "#postuler"),
+        eyebrow="Bénévoles · Édition 2027",
+        h1=[("Rejoignez ", ""), ("", "br"), ("l’", ""), ("équipe", "em"), ("", "br"), ("du Cap Talent Lab.", "ac")],
+        meta=("29 – 30 janvier 2027 · Hostellerie du Roi Christophe", "Une initiative de Zero Loss Consulting"),
+        hero_desc="Accueil, orientation, ateliers, entrevues, logistique : aidez-nous à accueillir les 100 talents présélectionnés du vendredi 29 et les 300 professionnels du samedi 30.",
+        hero_cta=("Devenir bénévole", "Une question sur WhatsApp"),
+        wa="Bonjour, je souhaite devenir bénévole au Cap Talent Lab 2027.",
+        how_ey="Six missions", how_h2="Choisissez votre poste.",
+        how_lead="Indiquez le poste qui vous intéresse dans le formulaire : l’équipe vous affecte selon les besoins de chaque journée.",
+        how=[("personne", "Accueil et orientation", "Accueillir les participants, vérifier les badges et guider chacun vers sa salle."),
+             ("livre", "Salles d’ateliers", "Accompagner les formateurs, gérer les entrées et le bon déroulement des ateliers."),
+             ("mallette", "Organisation des entrevues", "Aider les entreprises sur leur stand et faire respecter les créneaux d’entrevue."),
+             ("bouclier", "Scan des billets", "Scanner les badges QR à l’entrée avec un téléphone et vérifier l’identité."),
+             ("reseau", "Logistique", "Installation, matériel, circulation du public : que tout soit prêt au bon moment."),
+             ("micro", "Communication", "Photos, vidéos et publications sur les réseaux sociaux pendant l’événement.")],
+        off_ey="Pourquoi devenir bénévole", off_h2="Une expérience utile, au cœur de l’événement.",
+        off_lead="Être bénévole au Cap Talent Lab, c’est contribuer concrètement à l’emploi des jeunes dans le Grand Nord.",
+        off=["Une expérience concrète dans l’organisation d’un grand événement professionnel",
+             "Des rencontres avec les entreprises, les partenaires et l’équipe de Zero Loss Consulting",
+             "Une place dans une équipe engagée pour l’emploi des jeunes",
+             "Votre badge bénévole nominatif avec QR code"],
+        form_ey="Candidature", form_h2="Proposez votre candidature.",
+        form_lead="Quelques minutes suffisent : indiquez vos disponibilités (vendredi 29, samedi 30 ou les deux jours) et le poste qui vous intéresse.",
+        form_pts=["Envoyez votre candidature avec le formulaire", "L’équipe examine chaque candidature et vous répond sur WhatsApp",
+                  "Si votre candidature est retenue, vous recevez votre badge avec QR code"],
+        form_soon="Les candidatures de bénévoles ouvriront bientôt.", form_or="Une question ?",
+        **FOOT_FR),
+    "en": dict(
+        title="Become a volunteer — Cap Talent Lab 2027",
+        desc="Join the volunteer team of Cap Talent Lab 2027, on January 29 and 30 at the Hostellerie du Roi Christophe, Cap-Haïtien.",
+        skip="Skip to content", nav_label="Navigation", lang_label="Language", back="Cap Talent Lab",
+        nav=[("Roles", "#missions"), ("Why", "#pourquoi"), ("Apply", "#postuler")], cta=("Become a volunteer", "#postuler"),
+        eyebrow="Volunteers · 2027 edition",
+        h1=[("Join ", ""), ("", "br"), ("the ", ""), ("team", "em"), ("", "br"), ("of Cap Talent Lab.", "ac")],
+        meta=("January 29 – 30, 2027 · Hostellerie du Roi Christophe", "An initiative of Zero Loss Consulting"),
+        hero_desc="Welcome desk, guidance, workshops, interviews, logistics: help us welcome the 100 pre-selected talents on Friday the 29th and the 300 professionals on Saturday the 30th.",
+        hero_cta=("Become a volunteer", "Ask us on WhatsApp"),
+        wa="Hello, I would like to volunteer at Cap Talent Lab 2027.",
+        how_ey="Six roles", how_h2="Choose your role.",
+        how_lead="Tell us which role interests you in the form: the team assigns volunteers according to the needs of each day.",
+        how=[("personne", "Welcome and guidance", "Welcome attendees, check badges and guide everyone to their room."),
+             ("livre", "Workshop rooms", "Support the trainers, manage entry and keep the workshops running smoothly."),
+             ("mallette", "Interview organisation", "Help companies at their booths and keep interview slots on time."),
+             ("bouclier", "Ticket scanning", "Scan QR badges at the entrance with a phone and check identity."),
+             ("reseau", "Logistics", "Set-up, equipment, crowd flow: everything ready at the right time."),
+             ("micro", "Communication", "Photos, videos and social media posts during the event.")],
+        off_ey="Why volunteer", off_h2="A useful experience, at the heart of the event.",
+        off_lead="Volunteering at Cap Talent Lab means taking a concrete part in youth employment in the Greater North.",
+        off=["Hands-on experience organising a major professional event",
+             "Meetings with companies, partners and the Zero Loss Consulting team",
+             "A place in a team committed to youth employment",
+             "Your personal volunteer badge with QR code"],
+        form_ey="Application", form_h2="Send your application.",
+        form_lead="It only takes a few minutes: tell us when you are available (Friday 29, Saturday 30 or both days) and which role interests you.",
+        form_pts=["Send your application with the form", "The team reviews every application and answers you on WhatsApp",
+                  "If your application is accepted, you receive your badge with a QR code"],
+        form_soon="Volunteer applications open soon.", form_or="A question?",
+        **FOOT_EN),
+}
+
+def volunteer_main(k, x):
+    return f'''<section class="ct-hero has-img" id="top" style="background-image:url('{x["root"]}{x["c"]["hero_img"]}')">
+<p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
+<h1>{x["h1"]}</h1>
+<div class="ct-hero-bottom">
+<div>
+<p class="ct-hero-meta"><b>{e(k["meta"][0])}</b><span>{e(k["meta"][1])}</span></p>
+<div class="ct-hero-cta"><a class="ct-btn ct-btn-primary" href="#postuler">{e(k["hero_cta"][0])}</a><a class="ct-btn ct-btn-ghost" href="{e(x["wa"])}" rel="noopener">{e(k["hero_cta"][1])}</a></div>
+</div>
+<p class="ct-hero-desc">{e(k["hero_desc"])}</p>
+</div>
+</section>
+<section class="ct-sec ct-wsec" id="missions"><div class="ct-ws-hd reveal"><p class="ct-eyebrow">{e(k["how_ey"])}</p><h2>{e(k["how_h2"])}</h2><p class="ct-lead">{e(k["how_lead"])}</p></div>
+<ol class="ct-ws-grid">{x["how"]}</ol>
+<div class="ct-ws-cta reveal"><a class="ct-btn ct-btn-primary" href="#postuler">{e(k["hero_cta"][0])}</a></div></section>
+<section class="ct-sec ct-pale" id="pourquoi"><div class="ct-grid2">
+<div class="reveal"><p class="ct-eyebrow">{e(k["off_ey"])}</p><h2>{e(k["off_h2"])}</h2><p class="ct-lead">{e(k["off_lead"])}</p></div>
+<ul class="ct-pts reveal">{x["off"]}</ul></div></section>
+<section class="ct-sec" id="postuler"><div class="ct-grid2">
+<div><p class="ct-eyebrow">{e(k["form_ey"])}</p><h2>{e(k["form_h2"])}</h2><p class="ct-lead">{e(k["form_lead"])}</p>{x["steps"]}
+<p class="ct-access">{e(k["form_or"])} <a href="mailto:{x["c"]["email"]}">{e(x["c"]["email"])}</a> · <a href="{e(x["wa"])}" rel="noopener">WhatsApp</a></p></div>
+<div class="ct-reg" data-reg="benevole" data-soon="{e(k["form_soon"])}"></div>
+</div></section>
+'''
+
+def volunteer_page(slug):
+    return ct_sub_page(slug, "volunteers-" + slug, VOLUNTEER, "ct-volunteer", volunteer_main)
+
 # Page publique d'un organisateur, construite dans le navigateur à partir de la base : p/?o=<organisation>
 # (contenu modifiable dans « Mes événements » → « Ma page »). Mise en page : assets/client.css ; contenu : assets/page.js.
 def organizer_shell():
@@ -1594,7 +1688,7 @@ if(d[o])location.replace('{root}'+d[o]+location.hash);}})();
 </html>
 '''
 
-BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "partners-cap-talent-lab": partner_page("cap-talent-lab"), "book-cap-talent-lab": book_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
+BUILDERS = {"client-cap-talent-lab": client_page("cap-talent-lab"), "partners-cap-talent-lab": partner_page("cap-talent-lab"), "book-cap-talent-lab": book_page("cap-talent-lab"), "volunteers-cap-talent-lab": volunteer_page("cap-talent-lab"), "home": home, "packages": packages, "work": work, "about": about, "tickets": tickets, "order": order, "ticket": ticket}
 
 # Scanner d'équipe : scan/ — sans compte, avec un code d'accès créé par l'organisateur (« Équipe de scan »).
 def scan_shell():
