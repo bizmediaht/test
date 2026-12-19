@@ -594,6 +594,7 @@
       card('À examiner', nf(all.filter(function (o) { return volState(o) === 'À examiner'; }).length), 'ouvrir la fiche pour accepter', 'st-gold'),
       card('Acceptés', nf(acc.length), acc.filter(function (o) { return volA(o).poste; }).length + ' avec un poste', 'st-green'),
       card('Formés', nf(acc.filter(function (o) { return volA(o).formation; }).length), 'séance d’information suivie', 'st-violet'),
+      card('Chefs d’équipe', nf(all.filter(function (o) { return o.status !== 'rejected' && volA(o).chef; }).length), 'voir la liste ci-dessous', 'st-blue'),
       card('Présents le jour J', nf(present.length), 'badge scanné à l’entrée', 'st-grey')
     ]);
     // couverture des postes
@@ -612,6 +613,22 @@
     var covBox = h('div', { class: 'panel vol-wide' }, [h('h2', { text: 'Couverture des postes' }),
       h('p', { class: 'note', text: 'Seuls les bénévoles acceptés, avec un poste et disponibles ce jour-là, sont comptés.' + (S.mgr ? ' Modifiez les besoins directement dans le tableau.' : '') }),
       h('div', { class: 'crm-table-wrap' }, [cov])]);
+    // chefs d'équipe : un coup d'œil par poste, avec leur WhatsApp
+    var chefs = all.filter(function (o) { return o.status !== 'rejected' && volA(o).chef; });
+    var chefBox = h('div', { class: 'panel vol-wide' }, [
+      h('div', { class: 'vol-chef-hd' }, [h('h2', { text: 'Chefs d’équipe (' + chefs.length + ')' }),
+        chefs.length ? h('button', { class: 'btn btn-ghost-dark sm', type: 'button', text: f.chef ? 'Voir tous les bénévoles' : 'Afficher seulement les chefs dans la liste', onclick: function () { f.chef = !f.chef; volView(body); } }) : null]),
+      h('div', { class: 'vol-chefs' }, postes.concat(['']).map(function (p) {
+        var list = chefs.filter(function (o) { return (volA(o).poste || '') === p; });
+        if (!p && !list.length) return null;
+        return h('div', { class: 'vol-chef' + (list.length ? '' : ' none') }, [h('b', { text: p || 'Sans poste' }),
+          list.length ? h('ul', null, list.map(function (o) {
+            var dd = days.filter(function (d) { return volAvail(o, d); }).map(function (d) { var c = volA(o)['creneau_' + d.k]; return d.label.split(' ').slice(0, 2).join(' ') + (c ? ' · ' + c : ''); });
+            return h('li', null, [h('button', { class: 'linkbtn dark', type: 'button', text: o.buyer_name, onclick: function () { openFiche(o.id); } }),
+              h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', text: o.buyer_phone }), h('small', { text: dd.join(' · ') + (o.status !== 'paid' ? ' · candidature à valider' : '') })]);
+          })) : h('small', { text: 'Aucun chef pour ce poste' })]);
+      }))
+    ]);
     // filtres
     function sel(key, label, opts) {
       return h('label', { class: 'crm-f' }, [h('span', { text: label }), h('select', { onchange: function (e) { f[key] = e.target.value; volView(body); } },
@@ -621,6 +638,7 @@
     var rows = all.filter(function (o) {
       var a = volA(o);
       if (f.state && volState(o) !== f.state) return false;
+      if (f.chef && !a.chef) return false;
       if (f.poste === '-' && a.poste) return false;
       if (f.poste && f.poste !== '-' && a.poste !== f.poste) return false;
       if (f.day) { var d = days.filter(function (x) { return x.k === f.day; })[0]; if (d && !volAvail(o, d)) return false; }
@@ -631,7 +649,9 @@
       oninput: function (e) { f.q = e.target.value; clearTimeout(search._t); search._t = setTimeout(function () { volView(body); setTimeout(function () { var s2 = body.querySelector('.vol-search'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } }, 0); }, 300); } });
     search.classList.add('vol-search');
     var bar = h('div', { class: 'crm-filters' }, [
-      h('div', { class: 'crm-frow' }, [search, h('span', { class: 'crm-count', text: rows.length + ' bénévole' + (rows.length > 1 ? 's' : '') }),
+      h('div', { class: 'crm-frow' }, [search,
+        h('label', { class: 'crm-chk' }, [h('input', { type: 'checkbox', checked: !!f.chef, onchange: function (e) { f.chef = e.target.checked; volView(body); } }), h('span', { text: 'Chefs d’équipe seulement' })]),
+        h('span', { class: 'crm-count', text: rows.length + ' bénévole' + (rows.length > 1 ? 's' : '') }),
         S.mgr ? h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Exporter (Excel)', onclick: function () { volExport(rows, days); } }) : null]),
       h('div', { class: 'crm-frow crm-sel' }, [
         sel('state', 'Statut', [['À examiner', 'À examiner'], ['Accepté', 'Accepté'], ['Refusé', 'Refusé']]),
@@ -646,7 +666,7 @@
         function stop(e) { e.stopPropagation(); }
         var poste = h('select', { onclick: stop, 'aria-label': 'Poste attribué', onchange: function (e) { volSave(o, { poste: e.target.value }, st).then(function () { volView(body); }); } },
           [h('option', { value: '', text: '—' })].concat(postes.map(function (p) { return h('option', { value: p, text: p, selected: a.poste === p }); })));
-        var chef = h('input', { type: 'checkbox', checked: !!a.chef, onclick: stop, 'aria-label': 'Chef d’équipe', onchange: function (e) { volSave(o, { chef: e.target.checked }, st); } });
+        var chef = h('input', { type: 'checkbox', checked: !!a.chef, onclick: stop, 'aria-label': 'Chef d’équipe', onchange: function (e) { volSave(o, { chef: e.target.checked }, st).then(function () { volView(body); }); } });
         var form = h('input', { type: 'checkbox', checked: !!a.formation, onclick: stop, 'aria-label': 'Formation suivie', onchange: function (e) { volSave(o, { formation: e.target.checked }, st).then(function () { volView(body); }); } });
         var notes = h('input', { type: 'text', value: a.notes || '', maxlength: 500, placeholder: '…', onclick: stop, 'aria-label': 'Notes', onchange: function (e) { volSave(o, { notes: e.target.value }, st); } });
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
@@ -685,7 +705,7 @@
       h('label', null, ['Titre', mt]), h('label', null, ['Message', mb]),
       h('div', { class: 'actions' }, [h('button', { class: 'btn btn-wa', type: 'button', text: 'WhatsApp en série', onclick: function () { send('whatsapp'); } }),
         h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Courriel', onclick: function () { send('email'); } })]), ms]);
-    body.replaceChildren(kpis, covBox, bar, h('div', { class: 'crm-table-wrap' }, [table]), msgBox);
+    body.replaceChildren(kpis, chefBox, covBox, bar, h('div', { class: 'crm-table-wrap' }, [table]), msgBox);
   }
   function volExport(rows, days) {
     sb.rpc('crm_log', { p_event: S.ev.id, p_action: 'export', p_detail: { lignes: rows.length, liste: 'bénévoles' } });

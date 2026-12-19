@@ -957,3 +957,14 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .acc-hd h2{margin:0;font-size:20px}
 .side-foot .side-pw{margin-bottom:2px}
 @media (max-width:900px){.side-foot .side-pw{margin:0}}
+.vol-chef-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.vol-chef-hd h2{margin:0}
+.vol-chefs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.vol-chef{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.vol-chef>b{font-size:13.5px}
+.vol-chef.none{background:#fff7ed;border-color:#fed7aa}.vol-chef.none small{color:#c2410c;font-weight:700}
+.vol-chef ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.vol-chef li{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.vol-chef li .linkbtn{padding:0;text-align:left;font-weight:800;font-size:13.5px}
+.vol-chef li a{color:#b45309;font-weight:600}
+.vol-chef li small{color:#64748b}
