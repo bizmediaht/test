@@ -7,7 +7,8 @@ const URL_DB = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const RESEND = Deno.env.get('RESEND_API_KEY');
 const FROM_ADDR = Deno.env.get('EMAIL_FROM') || 'reservations@billets.bizinsiderht.com';
-const SITE = (Deno.env.get('SITE_URL') || 'https://bizmediaht.github.io/test').replace(/\/$/, '');
+const ENV_SITE = Deno.env.get('SITE_URL') || '';
+const SITE = (ENV_SITE && !ENV_SITE.includes('github.io') ? ENV_SITE : 'https://bizinsiderht.com').replace(/\/$/, '');
 
 async function db(path: string, init: RequestInit = {}) {
   const r = await fetch(URL_DB + '/rest/v1/' + path, {
