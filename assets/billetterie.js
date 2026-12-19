@@ -76,6 +76,7 @@
       stepOf: function (i, n) { return 'Étape ' + i + ' sur ' + n; }, steps: { you: 'Vos coordonnées', profile: 'Votre profil', sessions: 'Vos ateliers', confirm: 'Confirmation' },
       pickUpTo: function (m) { return 'Choisissez jusqu’à ' + m + ' réponses'; }, chosen: function (n, m) { return n + ' sur ' + m + ' choisi' + (n > 1 ? 's' : ''); },
       pickAtLeast: 'Choisissez au moins une réponse.',
+      missingOne: 'Il manque une information :', missingMany: 'Il manque des informations :', whyEmail: 'adresse e-mail invalide', whyPhone: 'numéro invalide', whyShort: 'trop court', whyInvalid: 'réponse invalide',
       ticketing: 'Billetterie', pitchTitle: 'Vous organisez un événement ?', pitchText: 'Billetterie, inscriptions et scan des billets avec BiZ Insider.', pitchLink: 'Découvrir →', poweredShort: 'Propulsé par',
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
@@ -133,6 +134,7 @@
       stepOf: function (i, n) { return 'Step ' + i + ' of ' + n; }, steps: { you: 'Your details', profile: 'Your profile', sessions: 'Your workshops', confirm: 'Confirmation' },
       pickUpTo: function (m) { return 'Choose up to ' + m + ' answers'; }, chosen: function (n, m) { return n + ' of ' + m + ' chosen'; },
       pickAtLeast: 'Choose at least one answer.',
+      missingOne: 'One piece of information is missing:', missingMany: 'Some information is missing:', whyEmail: 'invalid email address', whyPhone: 'invalid number', whyShort: 'too short', whyInvalid: 'invalid answer',
       ticketing: 'Ticketing', pitchTitle: 'Organising an event?', pitchText: 'Ticketing, registration and ticket scanning with BiZ Insider.', pitchLink: 'Discover →', poweredShort: 'Powered by',
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
@@ -417,6 +419,8 @@
       });
     }
     qBox.addEventListener('change', applyShowIf);
+    /* Dès qu'un champ signalé est rempli, il redevient normal */
+    function clearBad(e) { var b = e.target.closest && e.target.closest('.q-bad'); if (b && (!e.target.checkValidity || e.target.checkValidity())) b.classList.remove('q-bad'); }
     /* Ateliers à choisir (ex. 2 ateliers dans 2 sessions différentes) : une liste par session, avec les places restantes */
     var sBox = h('div', { class: 'sess', hidden: true }), sShown = null, sessCache = null, sInfo = h('div', { class: 'sess-info', 'aria-live': 'polite' });
     async function loadSessions() {
@@ -518,6 +522,7 @@
     var nextBtn = h('button', { class: 'btn btn-gold wz-next', type: 'button', text: L.next });
     var wzNav = h('div', { class: 'wz-nav', hidden: true }, [backBtn, nextBtn]);
     var form = h('form', { class: 'buy-form', novalidate: true }, [wzHead].concat(steps).concat([wzErr, wzNav]));
+    form.addEventListener('input', clearBad); form.addEventListener('change', clearBad);
     var wz = { on: false, i: 0, list: steps };
     function activeSteps() {
       var t = current(), qs = currentQuestions();
@@ -552,15 +557,40 @@
         if (f && i > 0 && matchMedia('(min-width: 700px)').matches) f.focus({ preventScroll: true });
       }
     }
+    /* Nom lisible d'un champ, pour dire précisément ce qui manque */
+    function fieldBox(el) {
+      var lab = el.closest('label');
+      if (lab && !lab.classList.contains('chip') && !lab.classList.contains('q-photo-btn')) return lab;
+      return el.closest('[data-q], .q-field, fieldset') || lab || el;
+    }
+    function fieldName(el) {
+      var box = fieldBox(el);
+      var t = box.querySelector(':scope > legend, :scope > .q-lbl');
+      var txt = t ? t.textContent : (box.tagName === 'LABEL' && box.firstChild && box.firstChild.nodeType === 3 ? box.firstChild.textContent : (el.name || ''));
+      return txt.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*[?:]\s*$/, '').trim();
+    }
     function stepValid(st) {
-      var bad = null;
+      Array.prototype.forEach.call(st.querySelectorAll('.q-bad'), function (x) { x.classList.remove('q-bad'); });
+      var issues = [], seen = {}, firstBox = null;
+      function add(box, name, why) {
+        if (!name || seen[name]) return; seen[name] = 1;
+        box.classList.add('q-bad'); if (!firstBox) firstBox = box;
+        issues.push(why ? name + ' (' + why + ')' : name);
+      }
       Array.prototype.forEach.call(st.querySelectorAll('input, select, textarea'), function (el) {
-        if (bad || el.disabled || el.closest('[hidden]')) return;
-        if (!el.checkValidity()) bad = el;
+        if (el.disabled || el.closest('[hidden]') || el.checkValidity()) return;
+        var v = el.validity, why = '';
+        if (!v.valueMissing) why = el.type === 'email' ? L.whyEmail : el.type === 'tel' || el.name === 'phone' ? L.whyPhone : v.tooShort ? L.whyShort : L.whyInvalid;
+        add(fieldBox(el), fieldName(el), why);
       });
-      if (bad) { bad.reportValidity ? bad.reportValidity() : null; return false; }
-      var multi = Array.prototype.filter.call(st.querySelectorAll('[data-multi][data-req]'), function (fs) { return !fs.querySelector('input:checked'); })[0];
-      if (multi) { multi.classList.add('q-bad'); msg(wzErr, L.pickAtLeast, 'err'); multi.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+      Array.prototype.forEach.call(st.querySelectorAll('[data-multi][data-req]'), function (fs) { if (!fs.querySelector('input:checked')) add(fs, fieldName(fs.querySelector('input'))); });
+      if (issues.length) {
+        msg(wzErr, (issues.length > 1 ? L.missingMany : L.missingOne) + ' ' + issues.join(' · '), 'err');
+        firstBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        var f1 = firstBox.querySelector('input:not([type=hidden]), select, textarea'); if (f1 && f1.type !== 'radio' && f1.type !== 'checkbox' && f1.type !== 'file') setTimeout(function () { f1.focus({ preventScroll: true }); }, 350);
+        return false;
+      }
+      wzErr.replaceChildren();
       if (st.getAttribute('data-k') === 'sessions') {
         var t = current(), g = groupFor(t);
         if (g.slots.length !== t.session_pick) { msg(wzErr, L.pickSessions(t.session_pick), 'err'); return false; }

@@ -523,3 +523,8 @@ img.ct-logo-box{padding:8px 12px}
 .q-socials legend{font-weight:700;font-size:13.5px;margin-bottom:6px;grid-column:1/-1}
 .q-socials label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
 @media (max-width:560px){.q-socials{grid-template-columns:1fr}}
+/* Champ signalé comme manquant */
+.q-bad>input,.q-bad>select,.q-bad>textarea,label.q-bad input,label.q-bad select,label.q-bad textarea{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
+.q-bad legend,.q-bad>.q-lbl,label.q-bad{color:#b91c1c}
+.q-bad .q-photo-btn{border-color:#dc2626;color:#b91c1c}
+.q-bad .chips span{border-color:#dc2626}
