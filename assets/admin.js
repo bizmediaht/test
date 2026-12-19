@@ -19,6 +19,8 @@
   /* Lien reçu par e-mail expiré ou déjà utilisé : l'adresse porte « #error=… ». La bibliothèque de connexion
      effacerait alors la session à chaque chargement : on retire l'erreur de l'adresse avant de l'initialiser. */
   var AUTH_ERR = null;
+  /* Lien « mot de passe oublié » reçu par e-mail : l'adresse porte « type=recovery » */
+  var RECOVERY = /(^|[#&?])type=recovery/.test(location.hash + location.search);
   if (/(^|[#&])error(_code)?=/.test(location.hash)) {
     var hp = new URLSearchParams(location.hash.slice(1));
     AUTH_ERR = hp.get('error_code') || hp.get('error');
@@ -71,6 +73,7 @@
   async function requireAdmin() {
     var s = await sb.auth.getSession();
     if (!s.data.session) { loginView(); return false; }
+    if (RECOVERY) { newPasswordView(s.data.session.user.email); return false; }
     var a = await sb.rpc('my_access');
     ACCESS = a.data || { orgs: [] };
     ACCESS.events = ACCESS.events || [];
@@ -101,6 +104,14 @@
       h('h1', { class: 'ev-title', text: 'Espace billetterie' }),
       h('label', null, ['E-mail', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'username' })]),
       h('label', null, ['Mot de passe', h('input', { name: 'pw', type: 'password', required: true, minlength: 8, autocomplete: 'current-password' })]),
+      h('button', { class: 'linkbtn dark forgot', type: 'button', text: 'Mot de passe oublié ?', onclick: async function () {
+        var em = f.email.value.trim();
+        if (!em || !f.email.checkValidity()) { f.email.focus(); st.className = 'note err'; st.textContent = 'Indiquez d’abord votre adresse e-mail ci-dessus, puis cliquez à nouveau.'; return; }
+        var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: url('admin/') });
+        st.className = r.error ? 'note err' : 'note ok';
+        st.textContent = r.error ? (/rate|seconds/i.test(r.error.message) ? 'Un e-mail vient déjà d’être envoyé. Patientez une minute avant de réessayer.' : r.error.message)
+          : 'Si un compte existe pour ' + em + ', un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe. Pensez à regarder dans les spams.';
+      } }),
       h('div', { class: 'actions' }, [
         h('button', { class: 'btn btn-navy', type: 'submit', text: 'Se connecter' }),
         h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Créer le compte', onclick: async function () {
@@ -115,6 +126,28 @@
       var r = await sb.auth.signInWithPassword({ email: f.email.value, password: f.pw.value });
       if (r.error) { st.textContent = r.error.message === 'Email not confirmed' ? 'Confirmez d’abord votre e-mail (lien reçu par e-mail).' : 'E-mail ou mot de passe incorrect.'; return; }
       location.replace(location.pathname + location.search);   // adresse propre, sans reste de lien e-mail
+    });
+    app.replaceChildren(f);
+  }
+
+  /* Nouveau mot de passe, après le lien reçu par e-mail */
+  function newPasswordView(email) {
+    var st = h('p', { 'aria-live': 'polite' });
+    var f = h('form', { class: 'panel login' }, [
+      h('h1', { class: 'ev-title', text: 'Nouveau mot de passe' }),
+      h('p', { class: 'note', text: 'Compte : ' + email }),
+      h('label', null, ['Nouveau mot de passe (8 caractères minimum)', h('input', { name: 'pw', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })]),
+      h('label', null, ['Confirmez le mot de passe', h('input', { name: 'pw2', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })]),
+      h('div', { class: 'actions' }, [h('button', { class: 'btn btn-navy', type: 'submit', text: 'Enregistrer et continuer' })]), st
+    ]);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (f.pw.value !== f.pw2.value) { st.className = 'note err'; st.textContent = 'Les deux mots de passe ne sont pas identiques.'; return; }
+      var r = await sb.auth.updateUser({ password: f.pw.value });
+      if (r.error) { st.className = 'note err'; st.textContent = /different|same/i.test(r.error.message) ? 'Choisissez un mot de passe différent de l’ancien.' : r.error.message; return; }
+      RECOVERY = false; history.replaceState(null, '', location.pathname);
+      st.className = 'note ok'; st.textContent = 'Mot de passe enregistré. Ouverture de votre espace…';
+      setTimeout(function () { location.replace(location.pathname); }, 900);
     });
     app.replaceChildren(f);
   }
