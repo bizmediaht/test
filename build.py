@@ -1437,6 +1437,12 @@ document.getElementById('y').textContent=new Date().getFullYear();
   var io=new IntersectionObserver(function(es){{es.forEach(function(x){{if(x.isIntersecting){{x.target.classList.add('in');io.unobserve(x.target);}}}});}},{{rootMargin:'0px 0px -8% 0px'}});
   els.forEach(function(el){{io.observe(el);}});
 }})();
+/* Photos du haut de page : une nouvelle toutes les 2 secondes */
+(function(){{
+  var im=document.querySelectorAll('.ct-hero-slides img');
+  if(im.length<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var k=0;setInterval(function(){{im[k].classList.remove('on');k=(k+1)%im.length;im[k].classList.add('on');}},2000);
+}})();
 document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('href',a.getAttribute('href')+location.search);}});
 </script>
 </body>
@@ -1629,7 +1635,7 @@ VOLUNTEER = {
 
 def volunteer_main(k, x):
     return f'''<section class="ct-hero ct-hero-vol" id="top">
-<img class="ct-hero-photo" src="{x["root"]}assets/clients/ctl/cadre-instagram.jpg" alt="" width="480" height="319">
+<div class="ct-hero-slides" aria-hidden="true">{"".join(f'<img src="{x["root"]}assets/clients/ctl/benevoles/benevole-{i}.jpg" alt="" width="1200" height="800"{" class=\"on\"" if i == 1 else ""} decoding="async">' for i in range(1, 7))}</div>
 <p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
 <h1>{x["h1"]}</h1>
 <div class="ct-hero-bottom">
