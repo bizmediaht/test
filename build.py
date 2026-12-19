@@ -1254,7 +1254,7 @@ PARTNER = {
         desc="Entreprises, institutions et organisations : recrutez, partagez votre expertise ou soutenez le Cap Talent Lab 2027, le salon de l’emploi du Grand Nord.",
         skip="Aller au contenu", nav_label="Navigation", lang_label="Langue", back="Cap Talent Lab",
         nav=[("Pourquoi", "#pourquoi"), ("Participer", "#contribuer"), ("Notre offre", "#offre")], cta=("Inscrire mon entreprise", "#proposer"),
-        eyebrow="Entreprises · Édition 2027",
+        eyebrow="Entreprises · Édition 2027", video_label="Vidéo de la 1re édition du Cap Talent Lab, janvier 2026", sound=("Activer le son", "Couper le son"),
         h1=[("Recrutez ", ""), ("", "br"), ("les ", ""), ("talents", "em"), ("", "br"), ("du Grand Nord.", "ac")],
         meta=("29 – 30 janvier 2027 · Hostellerie du Roi Christophe", "Une initiative de Zero Loss Consulting"),
         hero_desc="Entreprises, institutions, ONG et universités : rencontrez 100 talents présélectionnés et 300 professionnels, partagez votre expertise dans un atelier ou soutenez le premier salon de l’emploi structuré du Grand Nord.",
@@ -1296,7 +1296,7 @@ PARTNER = {
         desc="Companies, institutions and organisations: recruit, share your expertise or support Cap Talent Lab 2027, the job fair of Haiti’s Greater North.",
         skip="Skip to content", nav_label="Navigation", lang_label="Language", back="Cap Talent Lab",
         nav=[("Why", "#pourquoi"), ("Take part", "#contribuer"), ("Our offer", "#offre")], cta=("Register my company", "#proposer"),
-        eyebrow="Companies · 2027 edition",
+        eyebrow="Companies · 2027 edition", video_label="Video of the first Cap Talent Lab, January 2026", sound=("Turn sound on", "Mute"),
         h1=[("Hire ", ""), ("", "br"), ("the ", ""), ("talent", "em"), ("", "br"), ("of the North.", "ac")],
         meta=("January 29 – 30, 2027 · Hostellerie du Roi Christophe", "An initiative of Zero Loss Consulting"),
         hero_desc="Companies, institutions, NGOs and universities: meet 100 pre-selected talents and 300 professionals, share your expertise in a workshop or support the first structured job fair of Haiti’s Greater North.",
@@ -1437,6 +1437,12 @@ document.getElementById('y').textContent=new Date().getFullYear();
   var io=new IntersectionObserver(function(es){{es.forEach(function(x){{if(x.isIntersecting){{x.target.classList.add('in');io.unobserve(x.target);}}}});}},{{rootMargin:'0px 0px -8% 0px'}});
   els.forEach(function(el){{io.observe(el);}});
 }})();
+/* Vidéo du haut de page : son coupé au départ, bouton pour l'activer */
+document.querySelectorAll('.ct-vid-sound').forEach(function(btn){{
+  var v=btn.parentNode.querySelector('video');
+  btn.addEventListener('click',function(){{v.muted=!v.muted;if(!v.muted)v.play();btn.textContent=btn.getAttribute(v.muted?'data-off':'data-on');btn.classList.toggle('on',!v.muted);}});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){{v.removeAttribute('autoplay');v.pause();v.controls=true;}}
+}});
 /* Photos du haut de page : une nouvelle à intervalle régulier (2 s par défaut) */
 (function(){{
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1453,7 +1459,10 @@ document.querySelectorAll('.ct-lang a').forEach(function(a){{a.setAttribute('hre
     return build
 
 def partner_main(k, x):
-    return f'''<section class="ct-hero has-img" id="top" style="background-image:url('{x["root"]}{x["c"]["hero_img"]}')">
+    vid = x["root"] + "assets/clients/ctl/video/cap-talent-lab-2026"
+    return f'''<section class="ct-hero ct-hero-ent" id="top">
+<figure class="ct-hero-video"><video src="{vid}.mp4" poster="{vid}.jpg" autoplay muted loop playsinline preload="metadata" aria-label="{e(k["video_label"])}"></video>
+<button class="ct-vid-sound" type="button" data-on="{e(k["sound"][1])}" data-off="{e(k["sound"][0])}">{e(k["sound"][0])}</button></figure>
 <p class="ct-hero-eyebrow">{x["dots"]}{e(k["eyebrow"])}{x["dots"]}</p>
 <h1>{x["h1"]}</h1>
 <div class="ct-hero-bottom">
