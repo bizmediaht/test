@@ -690,8 +690,8 @@
           var n = need(p, d), got = acc.filter(function (o) { return volA(o).poste === p && volOn(o, d); }).length, miss = Math.max(0, n - got);
           var inp = S.mgr ? h('input', { type: 'number', min: 0, max: 1000, value: n, class: 'vol-need', 'aria-label': 'Besoin ' + p + ' · ' + d.label,
             onchange: async function (e) { var v = Math.max(0, parseInt(e.target.value || '0', 10)); var r = await sb.rpc('vol_set_need', { p_event: S.ev.id, p_poste: p, p_day: d.k, p_needed: v }); if (!r.error) { S.vol.needs[p + '|' + d.k] = v; volView(body); } } }) : h('span', { text: String(n) });
-          var c1 = cand.filter(function (o) { return answer(o, 'poste') === p && volAvail(o, d); }).length, c2 = cand.filter(function (o) { return answer(o, 'poste2') === p && answer(o, 'poste') !== p && volAvail(o, d); }).length;
-          return [h('td', null, [inp]), h('td', { class: 'vol-cand' }, [h('b', { text: String(c1) }), c2 ? h('small', { text: '+' + c2 + ' en 2e choix' }) : null]), h('td', { text: String(got) }), h('td', null, [n ? h('span', { class: 'crm-pill', style: '--c:' + (miss ? '#dc2626' : '#16a34a'), text: miss ? miss + ' à trouver' : 'complet' }) : h('small', { text: 'pas de besoin' })])];
+          var c1 = cand.filter(function (o) { return answer(o, 'poste') === p && volAvail(o, d); }).length;
+          return [h('td', null, [inp]), h('td', { class: 'vol-cand' }, [h('b', { text: String(c1) })]), h('td', { text: String(got) }), h('td', null, [n ? h('span', { class: 'crm-pill', style: '--c:' + (miss ? '#dc2626' : '#16a34a'), text: miss ? miss + ' à trouver' : 'complet' }) : h('small', { text: 'pas de besoin' })])];
         }))));
       })),
       /* Candidats sans préférence : disponibles pour n'importe quel poste */
@@ -701,7 +701,7 @@
       }))))])
     ]);
     var covBox = h('div', { class: 'panel vol-wide' }, [h('h2', { text: 'Couverture des postes' }),
-      h('p', { class: 'note', text: 'Candidats : personnes qui ont postulé pour ce poste en 1er choix (hors refusés) et disponibles ce jour-là ; « 2e choix » en plus. Affectés : bénévoles acceptés à qui ce poste a été attribué.' + (S.mgr ? ' Modifiez les besoins directement dans le tableau.' : '') }),
+      h('p', { class: 'note', text: 'Candidats : personnes qui ont postulé pour ce poste en 1er choix (hors refusés) et disponibles ce jour-là (le 2e choix n’est pas compté). Affectés : bénévoles acceptés à qui ce poste a été attribué.' + (S.mgr ? ' Modifiez les besoins directement dans le tableau.' : '') }),
       h('div', { class: 'crm-table-wrap' }, [cov])]);
     // chefs d'équipe : un coup d'œil par poste, avec leur WhatsApp
     var chefs = all.filter(function (o) { return o.status !== 'rejected' && volA(o).chef; });
