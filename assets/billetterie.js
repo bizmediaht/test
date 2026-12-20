@@ -368,7 +368,8 @@
       if (list === qShown) return;
       qShown = list;
       qBox.replaceChildren.apply(qBox, list.map(function (qq) {
-        var name = 'q_' + qq.id, req = !!qq.required, input, lbl = qq.label + (req ? '' : (EN ? ' (optional)' : ' (facultatif)'));
+        /* form_required : obligatoire dans le formulaire, sans que le serveur refuse l'envoi d'une page ouverte avant l'ajout de la question */
+        var name = 'q_' + qq.id, req = !!(qq.required || qq.form_required), input, lbl = qq.label + (req ? '' : (EN ? ' (optional)' : ' (facultatif)'));
         var opts = qq.options || [];
         if (qq.type === 'multi') {
           var max = qq.max || 3, counter = h('small', { class: 'q-count', text: L.pickUpTo(max) });

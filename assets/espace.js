@@ -536,7 +536,7 @@
           ]),
           optWrap,
           h('div', { class: 'q-tools' }, [
-            h('label', { class: 'consent' }, [h('input', { type: 'checkbox', checked: !!q.required, onchange: function (e) { q.required = e.target.checked; } }), h('span', { text: 'Obligatoire' })]),
+            h('label', { class: 'consent' }, [h('input', { type: 'checkbox', checked: !!(q.required || q.form_required), onchange: function (e) { if (q.form_required) { if (!e.target.checked) delete q.form_required; } else q.required = e.target.checked; } }), h('span', { text: 'Obligatoire' })]),
             h('button', { class: 'linkbtn dark', type: 'button', text: '↑', title: 'Monter', disabled: i === 0, onclick: function () { qs.splice(i - 1, 0, qs.splice(i, 1)[0]); drawQuestions(); } }),
             h('button', { class: 'linkbtn dark', type: 'button', text: '↓', title: 'Descendre', disabled: i === qs.length - 1, onclick: function () { qs.splice(i + 1, 0, qs.splice(i, 1)[0]); drawQuestions(); } }),
             h('button', { class: 'linkbtn dark', type: 'button', text: 'Retirer', onclick: function () { qs.splice(i, 1); drawQuestions(); } })
