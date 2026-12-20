@@ -750,7 +750,7 @@
       ])]);
     // liste
     var table = h('table', { class: 'crm-table vol-table' }, [
-      h('thead', null, [h('tr', null, ['Bénévole', 'Disponibilité', 'Poste souhaité', 'Poste attribué', 'Chef'].concat(days.map(function (d) { return 'Créneau · ' + d.label; })).concat(['Formé', 'Statut', 'Notes']).map(function (t) { return h('th', { text: t }); }))]),
+      h('thead', null, [h('tr', null, ['Bénévole', 'Disponibilité', 'Langues', 'Poste souhaité', 'Poste attribué', 'Chef'].concat(days.map(function (d) { return 'Créneau · ' + d.label; })).concat(['Formé', 'Statut', 'Notes']).map(function (t) { return h('th', { text: t }); }))]),
       h('tbody', null, rows.length ? rows.map(function (o) {
         var a = volA(o), st = h('span', { class: 'vol-st', 'aria-live': 'polite' }), here = live(o).some(function (k) { return k.checked_in_at; });
         function stop(e) { e.stopPropagation(); }
@@ -762,6 +762,7 @@
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
           h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), volProfile(o) ? h('small', { class: 'vol-prof', text: volProfile(o) }) : null, st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
+          h('td', { class: 'vol-lang' }, answer(o, 'langues') ? answer(o, 'langues').split(' · ').map(function (l) { return h('span', { text: l }); }) : [h('small', { text: '—' })]),
           h('td', null, [answer(o, 'poste') || '—', h('small', { class: 'vol-p2' + (answer(o, 'poste2') ? '' : ' none'), text: '2e choix : ' + (answer(o, 'poste2') || '—'), title: answer(o, 'poste2') ? null : 'Pas de 2e choix (candidature envoyée avant l’ajout de la question)' })]),
           h('td', null, [poste]), h('td', null, [chef])
         ].concat(days.map(function (d) {
@@ -773,7 +774,7 @@
           h('td', null, [h('span', { class: 'crm-pill', style: '--c:' + ({ 'Accepté': '#16a34a', 'Refusé': '#94a3b8' }[volState(o)] || '#f59e0b'), text: volState(o) }), here ? h('small', { text: 'présent' }) : null]),
           h('td', null, [notes])
         ]));
-      }) : [h('tr', null, [h('td', { colspan: 7 + days.length, text: all.length ? 'Aucun bénévole avec ces filtres.' : 'Aucune candidature de bénévole pour l’instant.' })])])
+      }) : [h('tr', null, [h('td', { colspan: 8 + days.length, text: all.length ? 'Aucun bénévole avec ces filtres.' : 'Aucune candidature de bénévole pour l’instant.' })])])
     ]);
     // message à la sélection
     var mt = h('input', { maxlength: 120, value: 'Cap Talent Lab : votre mission', 'aria-label': 'Titre' });
