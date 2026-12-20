@@ -725,7 +725,7 @@
       if (f.poste === '-' && a.poste) return false;
       if (f.poste && f.poste !== '-' && a.poste !== f.poste) return false;
       if (f.day) { var d = days.filter(function (x) { return x.k === f.day; })[0]; if (d && !volAvail(o, d)) return false; }
-      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste'), answer(o, 'statut'), answer(o, 'domaine')].join(' ').toLowerCase().indexOf(q) < 0) return false;
+      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste'), answer(o, 'poste2'), answer(o, 'statut'), answer(o, 'domaine')].join(' ').toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, ville, domaine…', value: f.q || '', 'aria-label': 'Rechercher un bénévole',
@@ -755,7 +755,7 @@
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
           h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), volProfile(o) ? h('small', { class: 'vol-prof', text: volProfile(o) }) : null, st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
-          h('td', { text: answer(o, 'poste') || '—' }),
+          h('td', null, [answer(o, 'poste') || '—', answer(o, 'poste2') ? h('small', { text: '2e choix : ' + answer(o, 'poste2') }) : null]),
           h('td', null, [poste]), h('td', null, [chef])
         ].concat(days.map(function (d) {
           if (!volAvail(o, d)) return h('td', null, [h('small', { text: 'non disponible' })]);
@@ -792,11 +792,11 @@
   }
   function volExport(rows, days) {
     sb.rpc('crm_log', { p_event: S.ev.id, p_action: 'export', p_detail: { lignes: rows.length, liste: 'bénévoles' } });
-    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Date de naissance', 'Âge', 'Situation', 'Domaine', 'Disponibilité', 'Poste souhaité', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
+    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Date de naissance', 'Âge', 'Situation', 'Domaine', 'Disponibilité', 'Poste souhaité (1er choix)', '2e choix', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
     var lines = [head].concat(rows.map(function (o) {
       var a = volA(o);
       var ag = ageOf(answer(o, 'naissance'));
-      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), birthText(answer(o, 'naissance')), ag === null ? '' : ag, answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'disponibilite'), answer(o, 'poste'), a.poste || '', a.chef ? 'Oui' : '']
+      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), birthText(answer(o, 'naissance')), ag === null ? '' : ag, answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'disponibilite'), answer(o, 'poste'), answer(o, 'poste2'), a.poste || '', a.chef ? 'Oui' : '']
         .concat(days.map(function (d) { return a['creneau_' + d.k] || ''; })).concat([a.formation ? 'Oui' : '', volState(o), live(o).some(function (k) { return k.checked_in_at; }) ? 'Oui' : '', a.notes || '']);
     }));
     var csv = '\ufeff' + lines.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[";\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');

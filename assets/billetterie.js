@@ -77,7 +77,7 @@
       pickUpTo: function (m) { return 'Choisissez jusqu’à ' + m + ' réponses'; }, chosen: function (n, m) { return n + ' sur ' + m + ' choisi' + (n > 1 ? 's' : ''); },
       pickAtLeast: 'Choisissez au moins une réponse.',
       missingOne: 'Il manque une information :', missingMany: 'Il manque des informations :', whyEmail: 'adresse e-mail invalide', whyPhone: 'numéro invalide', whyShort: 'trop court', whyInvalid: 'réponse invalide',
-      dmy: ['Jour', 'Mois', 'Année'], months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], badDate: 'cette date n’existe pas',
+      dmy: ['Jour', 'Mois', 'Année'], months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], badDate: 'cette date n’existe pas', sameChoice: 'choisissez un poste différent du 1er choix',
       ticketing: 'Billetterie', pitchTitle: 'Vous organisez un événement ?', pitchText: 'Billetterie, inscriptions et scan des billets avec BiZ Insider.', pitchLink: 'Découvrir →', poweredShort: 'Propulsé par',
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
@@ -136,7 +136,7 @@
       pickUpTo: function (m) { return 'Choose up to ' + m + ' answers'; }, chosen: function (n, m) { return n + ' of ' + m + ' chosen'; },
       pickAtLeast: 'Choose at least one answer.',
       missingOne: 'One piece of information is missing:', missingMany: 'Some information is missing:', whyEmail: 'invalid email address', whyPhone: 'invalid number', whyShort: 'too short', whyInvalid: 'invalid answer',
-      dmy: ['Day', 'Month', 'Year'], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], badDate: 'this date does not exist',
+      dmy: ['Day', 'Month', 'Year'], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], badDate: 'this date does not exist', sameChoice: 'choose a different role from your 1st choice',
       ticketing: 'Ticketing', pitchTitle: 'Organising an event?', pitchText: 'Ticketing, registration and ticket scanning with BiZ Insider.', pitchLink: 'Discover →', poweredShort: 'Powered by',
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
@@ -447,6 +447,15 @@
       });
     }
     qBox.addEventListener('change', applyShowIf);
+    /* 2e choix (ex. poste) : doit être différent du 1er, sauf « Peu importe » */
+    function checkDiffers() {
+      currentQuestions().forEach(function (qq) {
+        if (!qq.differs_from) return;
+        var a = form.elements['q_' + qq.id], b = form.elements['q_' + qq.differs_from]; if (!a || !b || !a.setCustomValidity) return;
+        a.setCustomValidity(a.value && a.value === b.value && !/peu importe|any/i.test(a.value) ? L.sameChoice : '');
+      });
+    }
+    qBox.addEventListener('change', checkDiffers);
     /* Dès qu'un champ signalé est rempli, il redevient normal */
     function clearBad(e) { var b = e.target.closest && e.target.closest('.q-bad'); if (b && (!e.target.checkValidity || e.target.checkValidity())) b.classList.remove('q-bad'); }
     /* Ateliers à choisir (ex. 2 ateliers dans 2 sessions différentes) : une liste par session, avec les places restantes */
