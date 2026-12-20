@@ -953,7 +953,9 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .vol-cov td,.vol-cov th{white-space:nowrap}
 .vol-wide{max-width:none}
 .vol-cov th.vol-day{font-size:12.5px;color:#0f172a;font-weight:800;border-bottom:2px solid #f5b841}
-.vol-cov td:nth-child(4),.vol-cov th:nth-child(4){border-right:1px solid #e2e8f0}
+.vol-cov tbody td:nth-child(5),.vol-cov tfoot td:nth-child(5),.vol-cov thead tr:last-child th:nth-child(5),.vol-cov thead tr:first-child th:nth-child(2){border-right:1px solid #e2e8f0}
+.vol-cov td:first-child{white-space:normal;min-width:180px}
+.vol-cov td,.vol-cov th{padding-left:10px;padding-right:10px}
 .login .forgot{align-self:flex-start;margin-top:-6px;font-size:13.5px}
 /* Espace : changer le mot de passe */
 .acc-dlg{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -995,3 +997,5 @@ body.lb-on{overflow:hidden}
 .vol-thumb:not(.none){cursor:zoom-in}
 .ans-photo,.crm-ph-img{cursor:zoom-in}
 @keyframes lbIn{from{opacity:0}to{opacity:1}}
+.vol-cand b{font-size:15px}
+.vol-cand small{display:block;color:#64748b;font-size:11.5px;white-space:nowrap}
