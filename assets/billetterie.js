@@ -38,7 +38,7 @@
       chooseType: 'Type de billet', qty: 'Nombre de billets', total: 'Total à payer',
       payTitle: 'Comment payer', payStep1: function (amt, m, num) { return 'Envoyez ' + amt + ' par ' + m + ' au ' + num + '.'; },
       payStep2: 'Notez le numéro de transaction reçu par SMS.', payStep3: 'Remplissez le formulaire ci-dessous. Nous vérifions votre paiement et vous envoyons vos billets sur WhatsApp.',
-      name: 'Nom complet', phone: 'Numéro WhatsApp', previewTitle: 'Aperçu privé', previewText: 'Cet événement n’est pas encore publié. Vous voyez la page telle que le public la verra ; l’envoi du formulaire est désactivé.', previewSubmit: 'Aperçu : le formulaire est complet, mais rien n’a été envoyé.', free: 'Entrée gratuite', register: 'S’inscrire', freeNote: 'Entrée gratuite : votre billet est créé immédiatement.', choose: '— Choisir —', sendFree: 'Obtenir mon billet', email: 'E-mail (facultatif, pour recevoir votre confirmation)',
+      name: 'Nom complet', phone: 'Numéro WhatsApp', previewTitle: 'Aperçu privé', previewText: 'Cet événement n’est pas encore publié. Vous voyez la page telle que le public la verra ; l’envoi du formulaire est désactivé.', previewSubmit: 'Aperçu : le formulaire est complet, mais rien n’a été envoyé.', free: 'Entrée gratuite', register: 'S’inscrire', freeNote: 'Entrée gratuite : votre billet est créé immédiatement.', choose: '— Choisir —', sendFree: 'Obtenir mon billet', email: 'E-mail (facultatif, pour recevoir votre confirmation)', emailReq: 'E-mail (vous recevrez la confirmation de votre demande)',
       cEvent: function (o) { return 'J’accepte que ' + o + ' utilise mes informations pour gérer ma participation à cet événement, et que BiZ Insider me contacte pour d’autres événements et opportunités.'; },
       photoPick: 'Choisir une photo', photoWorking: 'Préparation de la photo…', photoReady: function (kb) { return 'Photo prête (' + kb + ' Ko après réduction).'; },
       photoBad: 'Cette image ne peut pas être lue. Choisissez une photo JPG ou PNG.', photoAdded: 'Photo ajoutée ✓', photoUpload: 'La photo n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.',
@@ -98,7 +98,7 @@
       chooseType: 'Ticket type', qty: 'Number of tickets', total: 'Total to pay',
       payTitle: 'How to pay', payStep1: function (amt, m, num) { return 'Send ' + amt + ' via ' + m + ' to ' + num + '.'; },
       payStep2: 'Note the transaction number you receive by SMS.', payStep3: 'Fill in the form below. We check your payment and send your tickets on WhatsApp.',
-      name: 'Full name', phone: 'WhatsApp number', previewTitle: 'Private preview', previewText: 'This event is not published yet. You see the page as the public will; form submission is disabled.', previewSubmit: 'Preview: the form is complete, but nothing was sent.', free: 'Free entry', register: 'Register', freeNote: 'Free entry: your ticket is created right away.', choose: '— Choose —', sendFree: 'Get my ticket', email: 'Email (optional, to receive your confirmation)',
+      name: 'Full name', phone: 'WhatsApp number', previewTitle: 'Private preview', previewText: 'This event is not published yet. You see the page as the public will; form submission is disabled.', previewSubmit: 'Preview: the form is complete, but nothing was sent.', free: 'Free entry', register: 'Register', freeNote: 'Free entry: your ticket is created right away.', choose: '— Choose —', sendFree: 'Get my ticket', email: 'Email (optional, to receive your confirmation)', emailReq: 'Email (you will receive the confirmation of your request)',
       cEvent: function (o) { return 'I agree that ' + o + ' may use my information to manage my attendance at this event, and that BiZ Insider may contact me about other events and opportunities.'; },
       photoPick: 'Choose a photo', photoWorking: 'Preparing the photo…', photoReady: function (kb) { return 'Photo ready (' + kb + ' KB after resizing).'; },
       photoBad: 'This image cannot be read. Choose a JPG or PNG photo.', photoAdded: 'Photo added ✓', photoUpload: 'The photo could not be sent. Check your connection and try again.',
@@ -247,7 +247,7 @@
     }
     say(L.loading);
     var slug = param('e') || body.getAttribute('data-event');   // page d'un organisateur : l'événement choisi par la page
-    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later, price_usd, pay_hours, access_starts_at, access_ends_at)').eq('is_published', true).order('starts_at');
+    var q = sb.from('events').select('id, slug, title, description, venue, starts_at, ends_at, payment_number, payment_methods, questions, organizations(slug, name, logo_url, brand_color, accent_color), ticket_types(id, key, name, description, price_htg, sort, questions, requires_approval, is_open, session_pick, session_rules, pay_later, price_usd, pay_hours, access_starts_at, access_ends_at, email_required)').eq('is_published', true).order('starts_at');
     var orgSlug = body.getAttribute('data-org');
     var preview = param('preview');
     /* Liste publique de la billetterie BiZ : seulement les événements qui acceptent d'y figurer */
@@ -551,13 +551,14 @@
     var laterNote = h('p', { class: 'later-line', hidden: true });
     /* Formulaire en étapes (pages clients) : Vous → Profil → Ateliers → Confirmation, avec barre de progression */
     var recap = h('div', { class: 'wz-recap', hidden: true });
+    var emailLbl = document.createTextNode(L.email);
     var steps = [
       h('div', { class: 'wz-step', 'data-k': 'you' }, [
         h('div', { class: 'row' }, [
           h('label', null, [L.name, h('input', { name: 'name', required: true, autocomplete: 'name', minlength: 2, maxlength: 120 })]),
           h('label', null, [L.phone, h('input', { name: 'phone', type: 'tel', inputmode: 'tel', required: true, autocomplete: 'tel', placeholder: '+509 ____ ____', minlength: 8, maxlength: 20 })])
         ]),
-        h('label', null, [L.email, h('input', { name: 'email', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 160 })])
+        h('label', null, [emailLbl, h('input', { name: 'email', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 160 })])
       ]),
       h('div', { class: 'wz-step', 'data-k': 'profile' }, [qBox]),
       h('div', { class: 'wz-step', 'data-k': 'sessions' }, [sBox]),
@@ -789,6 +790,8 @@
       if (SINGLE || review) qty.value = '1';              // une inscription = une personne, un stand ou une candidature
       qtyLabel.hidden = SINGLE || review;
       var later = payLater();
+      /* E-mail obligatoire si le type le demande (la confirmation part par e-mail) */
+      var eReq = !!(current() || {}).email_required; form.email.required = eReq; emailLbl.nodeValue = eReq ? L.emailReq : L.email;
       payBox.hidden = free || later; payRow.hidden = free || later; proofRow.hidden = free || later; form.ref.required = !free && !later;
       laterNote.hidden = !later;
       freeNote.hidden = !(free && !review); applyNote.hidden = !review;
