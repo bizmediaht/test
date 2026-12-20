@@ -762,7 +762,7 @@
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
           h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), volProfile(o) ? h('small', { class: 'vol-prof', text: volProfile(o) }) : null, st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
-          h('td', null, [answer(o, 'poste') || '—', answer(o, 'poste2') ? h('small', { text: '2e choix : ' + answer(o, 'poste2') }) : null]),
+          h('td', null, [answer(o, 'poste') || '—', h('small', { class: 'vol-p2' + (answer(o, 'poste2') ? '' : ' none'), text: '2e choix : ' + (answer(o, 'poste2') || '—'), title: answer(o, 'poste2') ? null : 'Pas de 2e choix (candidature envoyée avant l’ajout de la question)' })]),
           h('td', null, [poste]), h('td', null, [chef])
         ].concat(days.map(function (d) {
           if (!volAvail(o, d)) return h('td', null, [h('small', { text: 'non disponible' })]);
