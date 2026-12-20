@@ -532,3 +532,5 @@ img.ct-logo-box{padding:8px 12px}
 .q-bad legend,.q-bad>.q-lbl,label.q-bad{color:#b91c1c}
 .q-bad .q-photo-btn{border-color:#dc2626;color:#b91c1c}
 .q-bad .chips span{border-color:#dc2626}
+.q-diff{display:block;font-size:12.5px;font-weight:400;color:var(--gray,#64748b);margin:-2px 0 2px}
+.q-diff.warn{color:#b45309;font-weight:600}
