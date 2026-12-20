@@ -985,3 +985,13 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .crm-ph-st{font-size:11px;color:#64748b;text-align:center;max-width:90px}
 .crm-ph-chg{font-size:11.5px;padding:0}
 .vol-thumb.none{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#64748b;border:1.5px dashed #cbd5e1;box-sizing:border-box}
+
+/* Photo agrandie (CRM, inscriptions) */
+.lb{position:fixed;inset:0;z-index:1000;background:rgba(2,12,27,.86);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;animation:lbIn .15s ease}
+.lb-img{max-width:min(92vw,900px);max-height:88vh;object-fit:contain;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff;cursor:default}
+.lb-x{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;color:#0f172a;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.lb-x:hover{background:#f1f5f9}
+body.lb-on{overflow:hidden}
+.vol-thumb:not(.none){cursor:zoom-in}
+.ans-photo,.crm-ph-img{cursor:zoom-in}
+@keyframes lbIn{from{opacity:0}to{opacity:1}}

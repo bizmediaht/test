@@ -18,6 +18,22 @@
 
   /* ---------- utilitaires ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
+  /* Photo agrandie sur la même page (fermeture : ×, clic à côté ou Échap) */
+  function openPhoto(src, alt) {
+    if (!src) return;
+    var prev = document.activeElement;
+    var close = h('button', { class: 'lb-x', type: 'button', 'aria-label': 'Fermer', text: '×' });
+    var box = h('div', { class: 'lb', role: 'dialog', 'aria-modal': 'true', 'aria-label': alt || 'Photo' }, [h('img', { class: 'lb-img', src: src, alt: alt || 'Photo' }), close]);
+    function done() { box.remove(); document.removeEventListener('keydown', key, true); document.body.classList.remove('lb-on'); if (prev && prev.focus) prev.focus(); }
+    function key(e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); done(); } }
+    box.addEventListener('click', function (e) { if (e.target === box || e.target === close) done(); });
+    document.addEventListener('keydown', key, true);
+    document.body.append(box); document.body.classList.add('lb-on'); close.focus();
+  }
+  function photoLink(a, alt) {
+    a.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); openPhoto(a.href, alt); });
+    return a;
+  }
   /* Réponse « photo » : chemin privé → image (lien signé, valable 1 h) */
   /* Date de naissance enregistrée AAAA-MM-JJ → « 14/03/2001 », avec l'âge si demandé */
   function ageOf(v) {
@@ -32,7 +48,7 @@
   function ansNode(q, v) {
     if (q.type === 'birth') return h('dd', { text: birthText(v, true) });
     if (q.type !== 'photo' || !v || v === 'photo') return h('dd', { text: v === 'photo' ? '—' : v });
-    var img = h('img', { class: 'ans-photo', alt: 'Photo', loading: 'lazy' }), a = h('a', { target: '_blank', rel: 'noopener' }, [img]);
+    var img = h('img', { class: 'ans-photo', alt: 'Photo', loading: 'lazy' }), a = photoLink(h('a', { href: '#', title: 'Agrandir la photo' }, [img]), q.label);
     sb.storage.from('photos').createSignedUrl(v, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
     return h('dd', null, [a]);
   }
@@ -615,7 +631,7 @@
     } });
     if (path && path !== 'photo') {
       var img = h('img', { class: 'crm-ph-img', alt: 'Photo de ' + o.buyer_name });
-      var a = h('a', { target: '_blank', rel: 'noopener', title: 'Ouvrir la photo' }, [img]);
+      var a = photoLink(h('a', { href: '#', title: 'Agrandir la photo' }, [img]), 'Photo de ' + o.buyer_name);
       sb.storage.from('photos').createSignedUrl(path, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
       box.append(a, h('button', { class: 'linkbtn dark crm-ph-chg', type: 'button', text: 'Changer', onclick: function () { fin.click(); } }), fin, st);
     } else {
@@ -638,7 +654,7 @@
   function volProfile(o) { var ag = ageOf(answer(o, 'naissance')); return [ag === null ? '' : ag + ' ans', answer(o, 'statut'), answer(o, 'domaine')].filter(Boolean).join(' · '); }
   var THUMBS = {};
   function volThumb(path) {
-    var img = h('img', { class: 'vol-thumb', alt: '' });
+    var img = h('img', { class: 'vol-thumb', alt: '', title: 'Agrandir la photo', onclick: function (e) { e.stopPropagation(); openPhoto(img.src); } });
     if (THUMBS[path]) img.src = THUMBS[path];
     else sb.storage.from('photos').createSignedUrl(path, 3600).then(function (r) { if (r.data) { THUMBS[path] = r.data.signedUrl; img.src = r.data.signedUrl; } });
     return img;
