@@ -493,6 +493,8 @@
       acts.push(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Refuser', onclick: function () { reject(o); } }));
     }
     if (o.proof_path) acts.push(h('button', { class: 'btn btn-ghost-dark', type: 'button', text: 'Voir la preuve', onclick: function () { proof(o); } }));
+    /* Suppression définitive d'une candidature de bénévole (responsables seulement) */
+    if (S.mgr && t.key === 'benevole') acts.push(h('button', { class: 'btn btn-danger', type: 'button', text: 'Supprimer', onclick: function (e) { volDelete(o, e.target, ast); } }));
     var sec = [];
     if (o.buyer_email && o.status !== 'rejected') sec.push(h('button', { class: 'btn btn-ghost-dark sm', type: 'button', text: 'Nouveau code par e-mail', onclick: function () { resendAccess(o, 'email', ast); } }));
     if (S.mgr && o.status !== 'rejected') sec.push(h('button', { class: 'btn btn-ghost-dark sm', type: 'button', text: 'Nouveau code par WhatsApp', onclick: function () { resendAccess(o, 'whatsapp', ast); } }));
@@ -522,6 +524,15 @@
       h('div', { class: 'crm-sec' }, [h('h3', { text: 'Notes de l’équipe' }), nf2, nst]),
       h('div', { class: 'crm-sec' }, [h('h3', { text: 'Historique' }), h('ol', { class: 'crm-tl' }, ev.map(function (x) { return h('li', { class: x.bad ? 'bad' : null }, [h('span', { class: 'crm-tli', 'aria-hidden': 'true', text: x.i }), h('div', null, [h('b', { text: x.t }), h('small', { text: when(x.at) })])]); }))])
     ].filter(Boolean));
+  }
+  async function volDelete(o, btn, st) {
+    if (!confirm('Supprimer définitivement la candidature de ' + o.buyer_name + ' ?\n\nSes réponses, sa photo, son affectation et ses notes seront effacées. Cette action est irréversible.')) return;
+    btn.disabled = true;
+    var r = await sb.rpc('vol_delete', { p_order: o.id });
+    if (r.error) { btn.disabled = false; return msg(st, r.error.message, 'err'); }
+    if (r.data && r.data !== 'photo') { try { await sb.storage.from('photos').remove([r.data]); } catch (e) {} }
+    S.orders = S.orders.filter(function (x) { return x.id !== o.id; });
+    closeFiche(); render();
   }
   function escClose(e) { if (e.key === 'Escape') closeFiche(); }
   function closeFiche() { var d = $('.crm-drawer'); if (d) d.remove(); S.open = null; document.removeEventListener('keydown', escClose); }
@@ -816,7 +827,7 @@
   var ACT = { approve: 'Paiement / inscription validé', approval_request: 'Validation demandée (sans preuve)', reject: 'Inscription refusée',
     checkin: 'Entrée scannée', scan_repeat: 'Badge scanné une 2e fois', scan_revoked: 'Badge annulé présenté à l’entrée',
     secrets_view: 'Badge ou espace consulté', access_resend: 'Nouveau code d’accès', ticket_revoke: 'Badge annulé et remplacé',
-    assign: 'Dossier attribué', export: 'Liste exportée', photo_set: 'Photo ajoutée par l’équipe', volunteer_assign: 'Bénévole : affectation modifiée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
+    assign: 'Dossier attribué', export: 'Liste exportée', photo_set: 'Photo ajoutée par l’équipe', volunteer_delete: 'Candidature de bénévole supprimée', volunteer_assign: 'Bénévole : affectation modifiée', point_payment: 'Paiement encaissé au guichet', point_code_fail: 'Code erroné au guichet', point_create: 'Point de paiement créé' };
   function logText(l) {
     var d = l.detail || {}, x = ACT[l.action] || l.action;
     if (d.nom) x += ' — ' + d.nom;
