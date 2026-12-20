@@ -77,6 +77,7 @@
       pickUpTo: function (m) { return 'Choisissez jusqu’à ' + m + ' réponses'; }, chosen: function (n, m) { return n + ' sur ' + m + ' choisi' + (n > 1 ? 's' : ''); },
       pickAtLeast: 'Choisissez au moins une réponse.',
       missingOne: 'Il manque une information :', missingMany: 'Il manque des informations :', whyEmail: 'adresse e-mail invalide', whyPhone: 'numéro invalide', whyShort: 'trop court', whyInvalid: 'réponse invalide',
+      dmy: ['Jour', 'Mois', 'Année'], months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], badDate: 'cette date n’existe pas',
       ticketing: 'Billetterie', pitchTitle: 'Vous organisez un événement ?', pitchText: 'Billetterie, inscriptions et scan des billets avec BiZ Insider.', pitchLink: 'Découvrir →', poweredShort: 'Propulsé par',
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
@@ -135,6 +136,7 @@
       pickUpTo: function (m) { return 'Choose up to ' + m + ' answers'; }, chosen: function (n, m) { return n + ' of ' + m + ' chosen'; },
       pickAtLeast: 'Choose at least one answer.',
       missingOne: 'One piece of information is missing:', missingMany: 'Some information is missing:', whyEmail: 'invalid email address', whyPhone: 'invalid number', whyShort: 'too short', whyInvalid: 'invalid answer',
+      dmy: ['Day', 'Month', 'Year'], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], badDate: 'this date does not exist',
       ticketing: 'Ticketing', pitchTitle: 'Organising an event?', pitchText: 'Ticketing, registration and ticket scanning with BiZ Insider.', pitchLink: 'Discover →', poweredShort: 'Powered by',
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
@@ -163,6 +165,13 @@
     (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return el;
   }
+  /* Date de naissance : trois listes (jour, mois, année) → AAAA-MM-JJ, ou '' si incomplète ou impossible (31 février) */
+  function isoDate(y, m, d) {
+    y = Number(y); m = Number(m); d = Number(d); if (!y || !m || !d) return '';
+    var t = new Date(y, m - 1, d);
+    return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d ? y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2) : '';
+  }
+  function showDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Number(m[3]) + ' ' + L.months[Number(m[2]) - 1] + ' ' + m[1] : (v || ''); }
   function usd(n) { return EN ? 'US$' + n : new Intl.NumberFormat('fr-FR').format(n) + '\u00a0$ US'; }
   /* Prix affiché : en dollars américains quand le type en a un (le montant en gourdes reste visible, en petit) */
   function priceNode(usdAmt, htg) {
@@ -399,10 +408,28 @@
             return h('label', null, [sn[0], h('input', { name: name + '_' + sn[1], maxlength: 120, placeholder: sn[2], autocomplete: 'off' })]);
           })));
         }
+        if (qq.type === 'birth') {
+          /* Date de naissance : jour, mois, année dans trois listes (plus simple qu'un calendrier sur téléphone) */
+          var yNow = new Date().getFullYear(), bOpts = [[], L.months.map(function (mn, j) { return [j + 1, mn]; }), []], bi;
+          for (bi = 1; bi <= 31; bi++) bOpts[0].push([bi, String(bi)]);
+          for (bi = yNow - 10; bi >= yNow - 85; bi--) bOpts[2].push([bi, String(bi)]);
+          var bSel = ['d', 'm', 'y'].map(function (k, n) {
+            return h('select', { name: name + '_' + k, required: req, 'aria-label': qq.label + ' : ' + L.dmy[n].toLowerCase() },
+              [h('option', { value: '', text: L.dmy[n] })].concat(bOpts[n].map(function (o) { return h('option', { value: String(o[0]), text: o[1] }); })));
+          });
+          var bBox = h('fieldset', { class: 'q-field q-wide q-birth', 'data-q': qq.id }, [h('legend', { text: lbl }), h('div', { class: 'q-birth-row' }, bSel)]);
+          bBox.addEventListener('change', function () {
+            var full = bSel.every(function (x) { return x.value; });
+            bSel[0].setCustomValidity(full && !isoDate(bSel[2].value, bSel[1].value, bSel[0].value) ? L.badDate : '');
+          });
+          return bBox;
+        }
         if (qq.type === 'select') input = h('select', { name: name, required: req }, [h('option', { value: '', text: L.choose })].concat((qq.options || []).map(function (o) { return h('option', { value: o, text: o }); })));
         else if (qq.type === 'textarea') input = h('textarea', { name: name, required: req, maxlength: 600, rows: 4 });
         else input = h('input', { name: name, required: req, maxlength: 200 });
-        return h('label', { class: qq.type === 'textarea' ? 'q-wide' : null, 'data-q': qq.id }, [lbl, input]);
+        /* Liste dont un choix est long : toute la largeur, pour que le choix retenu se lise en entier */
+        var wideSel = qq.type === 'select' && opts.some(function (o) { return String(o).length > 24; });
+        return h('label', { class: qq.type === 'textarea' || wideSel ? 'q-wide' : null, 'data-q': qq.id }, [lbl, input]);
       }));
       qBox.hidden = !list.length;
       applyShowIf();
@@ -481,6 +508,10 @@
         var box = qBox.querySelector('[data-q="' + qq.id + '"]');
         if (box && box.hidden) return;
         if (qq.type === 'photo') { if (photos[qq.id]) a[qq.id] = 'photo'; return; }
+        if (qq.type === 'birth') {
+          var bd = isoDate((form.elements['q_' + qq.id + '_y'] || {}).value, (form.elements['q_' + qq.id + '_m'] || {}).value, (form.elements['q_' + qq.id + '_d'] || {}).value);
+          if (bd) a[qq.id] = bd; return;
+        }
         var v = qq.type === 'multi'
           ? Array.prototype.map.call(form.querySelectorAll('input[name="q_' + qq.id + '"]:checked'), function (i) { return i.value; }).join(' · ')
           : qq.type === 'socials'
@@ -580,7 +611,7 @@
       Array.prototype.forEach.call(st.querySelectorAll('input, select, textarea'), function (el) {
         if (el.disabled || el.closest('[hidden]') || el.checkValidity()) return;
         var v = el.validity, why = '';
-        if (!v.valueMissing) why = el.type === 'email' ? L.whyEmail : el.type === 'tel' || el.name === 'phone' ? L.whyPhone : v.tooShort ? L.whyShort : L.whyInvalid;
+        if (!v.valueMissing) why = v.customError ? el.validationMessage : el.type === 'email' ? L.whyEmail : el.type === 'tel' || el.name === 'phone' ? L.whyPhone : v.tooShort ? L.whyShort : L.whyInvalid;
         add(fieldBox(el), fieldName(el), why);
       });
       Array.prototype.forEach.call(st.querySelectorAll('[data-multi][data-req]'), function (fs) { if (!fs.querySelector('input:checked')) add(fs, fieldName(fs.querySelector('input'))); });
@@ -601,7 +632,7 @@
     function fillRecap() {
       var t = current(), a = answers(), rows = [[L.name, form.name.value], [L.phone, form.phone.value]];
       if (form.email.value) rows.push([L.email.replace(/\s*\(.*\)$/, ''), form.email.value]);
-      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label.replace(/\s*\?$/, ''), qq.type === 'photo' ? L.photoAdded : a[qq.id], qq.type === 'multi']); });
+      currentQuestions().forEach(function (qq) { if (a[qq.id]) rows.push([qq.label.replace(/\s*\?$/, ''), qq.type === 'photo' ? L.photoAdded : qq.type === 'birth' ? showDate(a[qq.id]) : a[qq.id], qq.type === 'multi']); });
       var kids = [h('h4', { text: L.recapTitle }), h('dl', null, rows.map(function (r) {
         var multi = r[2], vals = multi ? r[1].split(' · ') : null;
         return h('div', { class: multi || r[1].length > 34 || r[0].length > 38 ? 'wide' : null }, [h('dt', { text: r[0] }),
@@ -646,6 +677,11 @@
       currentQuestions().forEach(function (qq) {
         var v = (d.answers || {})[qq.id]; if (!v || qq.type === 'photo') return;
         if (qq.type === 'socials') { SOCIALS.forEach(function (sn) { var m = v.split(' · ').filter(function (x) { return x.indexOf(sn[0] + ' : ') === 0; })[0]; var el = form.elements['q_' + qq.id + '_' + sn[1]]; if (el && m) el.value = m.slice(sn[0].length + 3); }); return; }
+        if (qq.type === 'birth') {
+          var bp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!bp) return;
+          [['y', bp[1]], ['m', String(Number(bp[2]))], ['d', String(Number(bp[3]))]].forEach(function (x) { var el = form.elements['q_' + qq.id + '_' + x[0]]; if (el) el.value = x[1]; });
+          return;
+        }
         var els = form.querySelectorAll('[name="q_' + qq.id + '"]');
         if (qq.type === 'multi') {
           var vals = v.split(' · ');

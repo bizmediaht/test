@@ -32,7 +32,18 @@
 
   function $(s, el) { return (el || document).querySelector(s); }
   /* Réponse « photo » : chemin privé → image (lien signé, valable 1 h) */
+  /* Date de naissance enregistrée AAAA-MM-JJ → « 14/03/2001 », avec l'âge si demandé */
+  function ageOf(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return null;
+    var n = new Date(); return n.getFullYear() - m[1] - (n.getMonth() + 1 < +m[2] || (n.getMonth() + 1 === +m[2] && n.getDate() < +m[3]) ? 1 : 0);
+  }
+  function birthText(v, withAge) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return v || '';
+    return m[3] + '/' + m[2] + '/' + m[1] + (withAge ? ' (' + ageOf(v) + ' ans)' : '');
+  }
+  function ansText(q, v) { return q.type === 'birth' ? birthText(v) : (v || ''); }
   function ansNode(q, v) {
+    if (q.type === 'birth') return h('dd', { text: birthText(v, true) });
     if (q.type !== 'photo' || !v || v === 'photo') return h('dd', { text: v === 'photo' ? '—' : v });
     var img = h('img', { class: 'ans-photo', alt: 'Photo', loading: 'lazy' }), a = h('a', { target: '_blank', rel: 'noopener' }, [img]);
     sb.storage.from('photos').createSignedUrl(v, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
@@ -423,7 +434,7 @@
         h('thead', null, [h('tr', null, ['Nom', 'Téléphone', 'Billet'].concat(qs.map(function (q) { return q.label; }), ['Présent', 'Contact BiZ']).map(function (t) { return h('th', { text: t }); }))]),
         h('tbody', null, f.map(function (o) {
           return h('tr', { class: 'crm-row', tabindex: 0, title: 'Ouvrir la fiche', onclick: function () { personPanel(o, c, card); }, onkeydown: function (e) { if (e.key === 'Enter') personPanel(o, c, card); } }, [o.buyer_name, o.buyer_phone, o.quantity + ' × ' + o.ticket_types.name].concat(
-            qs.map(function (q) { return (o.answers || {})[q.id] || ''; }), [present(c, o) ? '✓' : '', o.consent_biz ? 'oui' : 'non']
+            qs.map(function (q) { return ansText(q, (o.answers || {})[q.id]); }), [present(c, o) ? '✓' : '', o.consent_biz ? 'oui' : 'non']
           ).map(function (v) { return h('td', { text: String(v) }); }));
         }))
       ]));
@@ -471,7 +482,7 @@
     var head = ['Nom', 'Téléphone', 'E-mail', 'Billet', 'Quantité', 'Montant HTG', 'Statut', 'Paiement', 'Référence', 'Date'].concat(qs.map(function (q) { return q.label; }), ['Présent', 'Accepte contact BiZ']);
     var lines = [head].concat(c.orders.map(function (o) {
       return [o.buyer_name, o.buyer_phone, o.buyer_email || '', o.ticket_types.name, o.quantity, o.amount_htg, o.status, o.payment_method || 'à payer', o.payment_ref || '', o.created_at]
-        .concat(qs.map(function (q) { return (o.answers || {})[q.id] || ''; }), [present(c, o) ? 'oui' : 'non', o.consent_biz ? 'oui' : 'non']);
+        .concat(qs.map(function (q) { return ansText(q, (o.answers || {})[q.id]); }), [present(c, o) ? 'oui' : 'non', o.consent_biz ? 'oui' : 'non']);
     }));
     var csv = '\ufeff' + lines.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[";\n,]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\r\n');
     var a = document.createElement('a');

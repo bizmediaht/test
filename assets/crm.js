@@ -19,7 +19,18 @@
   /* ---------- utilitaires ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
   /* Réponse « photo » : chemin privé → image (lien signé, valable 1 h) */
+  /* Date de naissance enregistrée AAAA-MM-JJ → « 14/03/2001 », avec l'âge si demandé */
+  function ageOf(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return null;
+    var n = new Date(); return n.getFullYear() - m[1] - (n.getMonth() + 1 < +m[2] || (n.getMonth() + 1 === +m[2] && n.getDate() < +m[3]) ? 1 : 0);
+  }
+  function birthText(v, withAge) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return v || '';
+    return m[3] + '/' + m[2] + '/' + m[1] + (withAge ? ' (' + ageOf(v) + ' ans)' : '');
+  }
+  function ansText(q, v) { return q.type === 'birth' ? birthText(v) : (v || ''); }
   function ansNode(q, v) {
+    if (q.type === 'birth') return h('dd', { text: birthText(v, true) });
     if (q.type !== 'photo' || !v || v === 'photo') return h('dd', { text: v === 'photo' ? '—' : v });
     var img = h('img', { class: 'ans-photo', alt: 'Photo', loading: 'lazy' }), a = h('a', { target: '_blank', rel: 'noopener' }, [img]);
     sb.storage.from('photos').createSignedUrl(v, 3600).then(function (r) { if (r.data) { img.src = r.data.signedUrl; a.href = r.data.signedUrl; } });
@@ -197,7 +208,7 @@
     var lines = [head].concat(rows.map(function (o) {
       return [o.buyer_name, o.buyer_phone, o.buyer_email || '', (o.ticket_types || {}).name, stageInfo(stageOf(o)).short, o.amount_htg, o.payment_method || '', o.payment_ref || '',
         sessionsOf(o).map(function (s) { return hm(s.starts_at) + ' ' + s.title; }).join(' | '), groupOf(o), o.assigned_to || '', (o.tags || []).join(', '), when(o.created_at)]
-        .concat(qs.map(function (q) { return answer(o, q.id); }));
+        .concat(qs.map(function (q) { return ansText(q, answer(o, q.id)); }));
     }));
     var csv = '﻿' + lines.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[";\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');
     var a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'inscriptions-' + (S.ev.slug || 'evenement') + '.csv' });
@@ -623,6 +634,8 @@
   function volState(o) { return o.status === 'rejected' ? 'Refusé' : o.status === 'paid' ? 'Accepté' : 'À examiner'; }
   function volList() { return S.orders.filter(function (o) { return (o.ticket_types || {}).key === 'benevole'; }); }
   function volA(o) { return S.vol.a[o.id] || {}; }
+  /* Profil en une ligne : âge, situation, domaine (quand le bénévole les a donnés) */
+  function volProfile(o) { var ag = ageOf(answer(o, 'naissance')); return [ag === null ? '' : ag + ' ans', answer(o, 'statut'), answer(o, 'domaine')].filter(Boolean).join(' · '); }
   var THUMBS = {};
   function volThumb(path) {
     var img = h('img', { class: 'vol-thumb', alt: '' });
@@ -696,10 +709,10 @@
       if (f.poste === '-' && a.poste) return false;
       if (f.poste && f.poste !== '-' && a.poste !== f.poste) return false;
       if (f.day) { var d = days.filter(function (x) { return x.k === f.day; })[0]; if (d && !volAvail(o, d)) return false; }
-      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste')].join(' ').toLowerCase().indexOf(q) < 0) return false;
+      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste'), answer(o, 'statut'), answer(o, 'domaine')].join(' ').toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
-    var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, ville…', value: f.q || '', 'aria-label': 'Rechercher un bénévole',
+    var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, ville, domaine…', value: f.q || '', 'aria-label': 'Rechercher un bénévole',
       oninput: function (e) { f.q = e.target.value; clearTimeout(search._t); search._t = setTimeout(function () { volView(body); setTimeout(function () { var s2 = body.querySelector('.vol-search'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } }, 0); }, 300); } });
     search.classList.add('vol-search');
     var bar = h('div', { class: 'crm-filters' }, [
@@ -724,7 +737,7 @@
         var form = h('input', { type: 'checkbox', checked: !!a.formation, onclick: stop, 'aria-label': 'Formation suivie', onchange: function (e) { volSave(o, { formation: e.target.checked }, st).then(function () { volView(body); }); } });
         var notes = h('input', { type: 'text', value: a.notes || '', maxlength: 500, placeholder: '…', onclick: stop, 'aria-label': 'Notes', onchange: function (e) { volSave(o, { notes: e.target.value }, st); } });
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
-          h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), st]),
+          h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), volProfile(o) ? h('small', { class: 'vol-prof', text: volProfile(o) }) : null, st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
           h('td', { text: answer(o, 'poste') || '—' }),
           h('td', null, [poste]), h('td', null, [chef])
@@ -763,10 +776,11 @@
   }
   function volExport(rows, days) {
     sb.rpc('crm_log', { p_event: S.ev.id, p_action: 'export', p_detail: { lignes: rows.length, liste: 'bénévoles' } });
-    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Disponibilité', 'Poste souhaité', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
+    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Date de naissance', 'Âge', 'Situation', 'Domaine', 'Disponibilité', 'Poste souhaité', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
     var lines = [head].concat(rows.map(function (o) {
       var a = volA(o);
-      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), answer(o, 'disponibilite'), answer(o, 'poste'), a.poste || '', a.chef ? 'Oui' : '']
+      var ag = ageOf(answer(o, 'naissance'));
+      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), birthText(answer(o, 'naissance')), ag === null ? '' : ag, answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'disponibilite'), answer(o, 'poste'), a.poste || '', a.chef ? 'Oui' : '']
         .concat(days.map(function (d) { return a['creneau_' + d.k] || ''; })).concat([a.formation ? 'Oui' : '', volState(o), live(o).some(function (k) { return k.checked_in_at; }) ? 'Oui' : '', a.notes || '']);
     }));
     var csv = '\ufeff' + lines.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[";\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');

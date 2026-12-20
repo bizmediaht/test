@@ -435,6 +435,10 @@ footer .note{flex-basis:100%;font-size:12px;color:#94A3B8}
 .pay.free{background:#ECFDF5;border-color:#A7F3D0;color:#065F46;font-weight:700;margin:0}
 .pay.apply{background:#EFF6FF;border-color:#BFDBFE;color:#1E3A8A;font-weight:700;margin:0}
 .q-wide{grid-column:1/-1}
+.q-birth{border:0;padding:0;margin:0;min-width:0}
+.q-birth legend{font-weight:700;font-size:14px;padding:0;margin-bottom:8px}
+.q-birth-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.q-birth-row select{min-width:0;width:100%}
 /* Administration : réponses d'une candidature (ex. bénévole) */
 .oc-answers{margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;font-size:13px}
 .oc-answers dt{color:var(--slate);font-weight:700}
@@ -942,6 +946,8 @@ button.crm-kpi:hover{transform:translateY(-2px)}
 .vol-table input[type=checkbox]{width:18px;height:18px;accent-color:#0f172a}
 .vol-table tbody tr{cursor:default}
 .vol-table td b{cursor:pointer}
+.vol-table td:first-child{min-width:230px}
+.vol-table td .vol-prof{margin-left:54px;color:#475569;font-weight:600}
 .vol-st .note{margin:4px 0 0;font-size:12px;padding:2px 8px}
 .vol-need{width:72px;font:inherit;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px}
 .vol-cov td,.vol-cov th{white-space:nowrap}
