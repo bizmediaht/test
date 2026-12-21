@@ -77,7 +77,7 @@
       pickUpTo: function (m) { return 'Choisissez jusqu’à ' + m + ' réponses'; }, chosen: function (n, m) { return n + ' sur ' + m + ' choisi' + (n > 1 ? 's' : ''); },
       pickAtLeast: 'Choisissez au moins une réponse.',
       missingOne: 'Il manque une information :', missingMany: 'Il manque des informations :', whyEmail: 'adresse e-mail invalide', whyPhone: 'numéro invalide', whyShort: 'trop court', whyInvalid: 'réponse invalide',
-      dmy: ['Jour', 'Mois', 'Année'], months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], badDate: 'cette date n’existe pas', sameChoice: 'choisissez un poste différent du 1er choix', diffHelp: 'Choisissez un poste différent de votre 1er choix.', diffTaken: ' (déjà votre 1er choix)', diffReset: function (v) { return '« ' + v + ' » est déjà votre 1er choix : choisissez un autre poste ici.'; },
+      dmy: ['Jour', 'Mois', 'Année'], months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], badDate: 'cette date n’existe pas', already: 'Vous avez déjà postulé avec ce numéro. Inutile d’envoyer une nouvelle candidature : l’équipe l’examine et vous répondra sur WhatsApp.', checking: 'Vérification…', sameChoice: 'choisissez un poste différent du 1er choix', diffHelp: 'Choisissez un poste différent de votre 1er choix.', diffTaken: ' (déjà votre 1er choix)', diffReset: function (v) { return '« ' + v + ' » est déjà votre 1er choix : choisissez un autre poste ici.'; },
       ticketing: 'Billetterie', pitchTitle: 'Vous organisez un événement ?', pitchText: 'Billetterie, inscriptions et scan des billets avec BiZ Insider.', pitchLink: 'Découvrir →', poweredShort: 'Propulsé par',
       download: 'Télécharger mon billet', downloading: 'Préparation de l’image…', ticketOf: 'Billet', poweredBy: 'Billetterie BiZ Insider',
       reserve: 'Réserver ma place', laterNote: 'Réservez maintenant, payez ensuite : votre place et vos ateliers sont gardés. La réservation est confirmée dès que votre paiement est vérifié.',
@@ -136,7 +136,7 @@
       pickUpTo: function (m) { return 'Choose up to ' + m + ' answers'; }, chosen: function (n, m) { return n + ' of ' + m + ' chosen'; },
       pickAtLeast: 'Choose at least one answer.',
       missingOne: 'One piece of information is missing:', missingMany: 'Some information is missing:', whyEmail: 'invalid email address', whyPhone: 'invalid number', whyShort: 'too short', whyInvalid: 'invalid answer',
-      dmy: ['Day', 'Month', 'Year'], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], badDate: 'this date does not exist', sameChoice: 'choose a different role from your 1st choice', diffHelp: 'Choose a role different from your 1st choice.', diffTaken: ' (already your 1st choice)', diffReset: function (v) { return '“' + v + '” is already your 1st choice: pick another role here.'; },
+      dmy: ['Day', 'Month', 'Year'], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], badDate: 'this date does not exist', already: 'You have already applied with this number. No need to send a new application: the team is reviewing it and will reply on WhatsApp.', checking: 'Checking…', sameChoice: 'choose a different role from your 1st choice', diffHelp: 'Choose a role different from your 1st choice.', diffTaken: ' (already your 1st choice)', diffReset: function (v) { return '“' + v + '” is already your 1st choice: pick another role here.'; },
       ticketing: 'Ticketing', pitchTitle: 'Organising an event?', pitchText: 'Ticketing, registration and ticket scanning with BiZ Insider.', pitchLink: 'Discover →', poweredShort: 'Powered by',
       download: 'Download my ticket', downloading: 'Preparing the image…', ticketOf: 'Ticket', poweredBy: 'Ticketing by BiZ Insider',
       reserve: 'Book my place', laterNote: 'Book now, pay later: your place and workshops are held. Your booking is confirmed as soon as your payment is verified.',
@@ -231,7 +231,7 @@
     ].filter(Boolean));
   }
   function msg(el, text, kind) { el.replaceChildren(h('p', { class: 'note ' + (kind || ''), text: text })); }
-  function errText(e) { var m = (e && (e.message || e.error_description)) || ''; return /places|Quantité|introuvable|invalide|Consentement|seats/i.test(m) ? m : L.errGeneric; }
+  function errText(e) { var m = (e && (e.message || e.error_description)) || ''; if (/DEJA_POSTULE/.test(m)) return L.already; return /places|Quantité|introuvable|invalide|Consentement|seats/i.test(m) ? m : L.errGeneric; }
 
   /* ---------- Liste + achat ---------- */
   var shopSeq = 0;   // numéro du formulaire dans la page (une page client peut en contenir plusieurs)
@@ -730,12 +730,25 @@
         updateSessInfo(); wzShow(0, false);
       } });
     }
-    nextBtn.addEventListener('click', function () { if (stepValid(wz.list[wz.i])) wzShow(wz.i + 1, true); });
+    /* Étape 1 : si ce numéro a déjà postulé (types « une candidature par personne »), on le dit tout de suite */
+    async function alreadyApplied() {
+      var t = current(); if (!t || preview || wz.list[wz.i].getAttribute('data-k') !== 'you') return false;
+      var r = await sb.rpc('already_applied', { p_ticket_type: t.id, p_phone: form.phone.value });
+      if (r.error || !r.data) return false;
+      msg(wzErr, L.already, 'warn'); fieldBox(form.phone).classList.add('q-bad'); wzErr.scrollIntoView({ block: 'center', behavior: 'smooth' }); return true;
+    }
+    nextBtn.addEventListener('click', async function () {
+      if (!stepValid(wz.list[wz.i])) return;
+      nextBtn.disabled = true; var old = nextBtn.textContent; nextBtn.textContent = L.checking;
+      var dup = await alreadyApplied().catch(function () { return false; });
+      nextBtn.disabled = false; nextBtn.textContent = old;
+      if (!dup) wzShow(wz.i + 1, true);
+    });
     backBtn.addEventListener('click', function () { wzShow(wz.i - 1, true); });
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       /* Touche Entrée au milieu des étapes : on passe à l'étape suivante */
-      if (wz.on && wz.i < wz.list.length - 1) { if (stepValid(wz.list[wz.i])) wzShow(wz.i + 1, true); return; }
+      if (wz.on && wz.i < wz.list.length - 1) { nextBtn.click(); return; }
       if (!wz.on) { var bad = Array.prototype.filter.call(form.querySelectorAll('input, select, textarea'), function (el) { return !el.disabled && !el.closest('[hidden]') && !el.checkValidity(); })[0]; if (bad) { bad.reportValidity(); return; } }
       if (!stepValid(wz.list[wz.i])) return;
       if (preview) { msg(status, L.previewSubmit, 'warn'); status.scrollIntoView({ block: 'center' }); return; }

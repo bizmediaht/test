@@ -398,6 +398,7 @@ img.ct-logo-box{padding:8px 12px}
 .wz-recap .linkbtn{align-self:flex-start}
 @media (max-width:640px){
   .buy-form .row{flex-direction:column;gap:18px}
+  .buy-form .row>label{flex:0 0 auto}
   .buy-form input,.buy-form select,.buy-form textarea{font-size:16px;min-height:48px}
   .wz-nav{position:sticky;bottom:0;z-index:5;background:#fff;margin:0 -18px -24px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px -12px rgba(0,37,72,.25)}
 }
