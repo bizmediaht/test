@@ -740,10 +740,11 @@
       var a = volA(o);
       if (f.state && volState(o) !== f.state) return false;
       if (f.chef && !a.chef) return false;
+      if (f.xp && answer(o, 'benevolat') !== f.xp) return false;
       if (f.poste === '-' && a.poste) return false;
       if (f.poste && f.poste !== '-' && a.poste !== f.poste) return false;
       if (f.day) { var d = days.filter(function (x) { return x.k === f.day; })[0]; if (d && !volAvail(o, d)) return false; }
-      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste'), answer(o, 'poste2'), answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'langues')].join(' ').toLowerCase().indexOf(q) < 0) return false;
+      if (q && [o.buyer_name, o.buyer_phone, o.buyer_email, answer(o, 'ville'), answer(o, 'poste'), answer(o, 'poste2'), answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'langues'), answer(o, 'benevolat_ou')].join(' ').toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var search = h('input', { type: 'search', placeholder: 'Nom, téléphone, ville, domaine…', value: f.q || '', 'aria-label': 'Rechercher un bénévole',
@@ -757,11 +758,12 @@
       h('div', { class: 'crm-frow crm-sel' }, [
         sel('state', 'Statut', [['À examiner', 'À examiner'], ['Accepté', 'Accepté'], ['Refusé', 'Refusé']]),
         sel('poste', 'Poste attribué', [['-', 'Sans poste']].concat(postes.map(function (p) { return [p, p]; }))),
-        sel('day', 'Disponible', days.map(function (d) { return [d.k, d.label]; }))
+        sel('day', 'Disponible', days.map(function (d) { return [d.k, d.label]; })),
+        sel('xp', 'Déjà bénévole', [['Oui', 'Oui'], ['Non', 'Non']])
       ])]);
     // liste
     var table = h('table', { class: 'crm-table vol-table' }, [
-      h('thead', null, [h('tr', null, ['Bénévole', 'Disponibilité', 'Langues', 'Poste souhaité', 'Poste attribué', 'Chef'].concat(days.map(function (d) { return 'Créneau · ' + d.label; })).concat(['Formé', 'Statut', 'Notes']).map(function (t) { return h('th', { text: t }); }))]),
+      h('thead', null, [h('tr', null, ['Bénévole', 'Disponibilité', 'Déjà bénévole', 'Langues', 'Poste souhaité', 'Poste attribué', 'Chef'].concat(days.map(function (d) { return 'Créneau · ' + d.label; })).concat(['Formé', 'Statut', 'Notes']).map(function (t) { return h('th', { text: t }); }))]),
       h('tbody', null, rows.length ? rows.map(function (o) {
         var a = volA(o), st = h('span', { class: 'vol-st', 'aria-live': 'polite' }), here = live(o).some(function (k) { return k.checked_in_at; });
         function stop(e) { e.stopPropagation(); }
@@ -773,6 +775,8 @@
         return h('tr', { tabindex: '0', onclick: function () { openFiche(o.id); }, onkeydown: function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) openFiche(o.id); } }, [
           h('td', null, [answer(o, 'photo') && answer(o, 'photo') !== 'photo' ? volThumb(answer(o, 'photo')) : h('span', { class: 'vol-thumb none', title: 'Pas encore de photo', text: initials(o.buyer_name) }), h('b', { text: o.buyer_name }), h('small', null, [h('a', { href: 'https://wa.me/' + waNum(o.buyer_phone), target: '_blank', rel: 'noopener', onclick: stop, text: o.buyer_phone }), answer(o, 'ville') ? ' · ' + answer(o, 'ville') : '']), volProfile(o) ? h('small', { class: 'vol-prof', text: volProfile(o) }) : null, st]),
           h('td', { text: answer(o, 'disponibilite') || '—' }),
+          (function () { var x = answer(o, 'benevolat'), w = answer(o, 'benevolat_ou');
+            return h('td', { class: 'vol-xp' }, x === 'Oui' ? [h('span', { class: 'xp-yes', text: 'Oui' }), w ? h('small', { text: w, title: w }) : null] : x === 'Non' ? [h('span', { class: 'xp-no', text: 'Non' })] : [h('small', { text: '—' })]); })(),
           h('td', { class: 'vol-lang' }, answer(o, 'langues') ? answer(o, 'langues').split(' · ').map(function (l) { return h('span', { text: l }); }) : [h('small', { text: '—' })]),
           h('td', null, [answer(o, 'poste') || '—', h('small', { class: 'vol-p2' + (answer(o, 'poste2') ? '' : ' none'), text: '2e choix : ' + (answer(o, 'poste2') || '—'), title: answer(o, 'poste2') ? null : 'Pas de 2e choix (candidature envoyée avant l’ajout de la question)' })]),
           h('td', null, [poste]), h('td', null, [chef])
@@ -785,7 +789,7 @@
           h('td', null, [h('span', { class: 'crm-pill', style: '--c:' + ({ 'Accepté': '#16a34a', 'Refusé': '#94a3b8' }[volState(o)] || '#f59e0b'), text: volState(o) }), here ? h('small', { text: 'présent' }) : null]),
           h('td', null, [notes])
         ]));
-      }) : [h('tr', null, [h('td', { colspan: 8 + days.length, text: all.length ? 'Aucun bénévole avec ces filtres.' : 'Aucune candidature de bénévole pour l’instant.' })])])
+      }) : [h('tr', null, [h('td', { colspan: 9 + days.length, text: all.length ? 'Aucun bénévole avec ces filtres.' : 'Aucune candidature de bénévole pour l’instant.' })])])
     ]);
     // message à la sélection
     var mt = h('input', { maxlength: 120, value: 'Cap Talent Lab : votre mission', 'aria-label': 'Titre' });
@@ -811,11 +815,11 @@
   }
   function volExport(rows, days) {
     sb.rpc('crm_log', { p_event: S.ev.id, p_action: 'export', p_detail: { lignes: rows.length, liste: 'bénévoles' } });
-    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Date de naissance', 'Âge', 'Situation', 'Domaine', 'Langues', 'Disponibilité', 'Poste souhaité (1er choix)', '2e choix', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
+    var head = ['Nom', 'WhatsApp', 'E-mail', 'Ville', 'Date de naissance', 'Âge', 'Situation', 'Domaine', 'Langues', 'Déjà bénévole', 'Où (bénévolat)', 'Disponibilité', 'Poste souhaité (1er choix)', '2e choix', 'Poste attribué', 'Chef d’équipe'].concat(days.map(function (d) { return 'Créneau ' + d.label; })).concat(['Formé', 'Statut', 'Présent', 'Notes']);
     var lines = [head].concat(rows.map(function (o) {
       var a = volA(o);
       var ag = ageOf(answer(o, 'naissance'));
-      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), birthText(answer(o, 'naissance')), ag === null ? '' : ag, answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'langues'), answer(o, 'disponibilite'), answer(o, 'poste'), answer(o, 'poste2'), a.poste || '', a.chef ? 'Oui' : '']
+      return [o.buyer_name, o.buyer_phone, o.buyer_email || '', answer(o, 'ville'), birthText(answer(o, 'naissance')), ag === null ? '' : ag, answer(o, 'statut'), answer(o, 'domaine'), answer(o, 'langues'), answer(o, 'benevolat'), answer(o, 'benevolat_ou'), answer(o, 'disponibilite'), answer(o, 'poste'), answer(o, 'poste2'), a.poste || '', a.chef ? 'Oui' : '']
         .concat(days.map(function (d) { return a['creneau_' + d.k] || ''; })).concat([a.formation ? 'Oui' : '', volState(o), live(o).some(function (k) { return k.checked_in_at; }) ? 'Oui' : '', a.notes || '']);
     }));
     var csv = '\ufeff' + lines.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[";\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');

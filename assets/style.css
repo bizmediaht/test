@@ -1002,3 +1002,8 @@ body.lb-on{overflow:hidden}
 .vol-table td small.vol-p2{margin-top:4px;color:#0f172a;font-weight:600}
 .vol-table td small.vol-p2.none{color:#94a3b8;font-weight:400}
 .vol-lang span{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:99px;background:#eef2f7;font-size:12px;font-weight:600;color:#0f172a;white-space:nowrap}
+.vol-xp{min-width:150px;max-width:220px}
+.vol-xp span{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.vol-xp .xp-yes{background:#dcfce7;color:#166534}
+.vol-xp .xp-no{background:#f1f5f9;color:#64748b}
+.vol-table td.vol-xp small{display:block;margin-top:4px;color:#334155;font-size:12px;line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
